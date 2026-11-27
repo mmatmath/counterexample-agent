@@ -20,7 +20,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from hb.config import Config
-from hb.execute import CompileError, compile_program
+from hb.compare import same_answer
+from hb.execute import CompileError, compile_program, run
 from hb.hunt import Hunter, State
 from hb.judge import Judge
 from hb.llm import LLM, BudgetExceeded
@@ -75,6 +76,17 @@ def setup_task(cfg, llm, log, task):
     prep = Prep(cfg, llm, log, task, statement, wdir)
     spec = prep.get_spec()
     tl, ml = float(spec["time_limit_sec"]), int(spec["memory_limit_mb"])
+    # Deterministic multiple-answer detection: if the author's output on a statement sample differs
+    # from the sample output, exact comparison is unsafe -> a checker is required.
+    for s in spec.get("samples") or []:
+        if isinstance(s, dict) and s.get("input") and s.get("output"):
+            r = run(author, s["input"].strip().encode() + b"\n", tl=max(tl * 3, 5), ml_mb=ml)
+            if r.ok and not same_answer(s["output"].encode(), r.out):
+                if not spec.get("multiple_answers"):
+                    log.say(f"task {task.id}: author output differs from sample -> multiple answers")
+                spec["multiple_answers"] = True
+                prep.spec = spec
+                break
     validator = prep.get_validator()
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)

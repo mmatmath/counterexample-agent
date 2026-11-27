@@ -27,6 +27,41 @@ def _regex_limits(statement):
     return tl, ml
 
 
+_IN_LABEL = re.compile(r"(ввод|входные|input|stdin)", re.I)
+_OUT_LABEL = re.compile(r"(вывод|выходные|output|stdout|ответ)", re.I)
+
+
+def regex_samples(statement):
+    """Deterministic sample extraction from markdown: ``` blocks labelled Ввод/Вывод (Input/Output).
+    Falls back to pairing consecutive code blocks after a 'Пример/Example' heading."""
+    blocks = [(m.start(), m.group(1)) for m in re.finditer(r"```[^\n]*\n(.*?)```", statement, flags=re.S)]
+    if not blocks:
+        return []
+    labelled, prev_end = [], 0
+    for start, body in blocks:
+        ctx = statement[max(prev_end, start - 120):start]
+        kind = None
+        mi, mo = list(_IN_LABEL.finditer(ctx)), list(_OUT_LABEL.finditer(ctx))
+        if mi or mo:   # the label closest to the block wins
+            kind = "in" if (mi[-1].start() if mi else -1) > (mo[-1].start() if mo else -1) else "out"
+        labelled.append((kind, body))
+        prev_end = start + len(body)
+    samples = []
+    if all(k is not None for k, _ in labelled):
+        cur = None
+        for k, body in labelled:
+            if k == "in":
+                cur = body
+            elif cur is not None:
+                samples.append({"input": cur, "output": body})
+                cur = None
+    if not samples:
+        first = re.search(r"#+\s*(пример|example|sample)", statement, re.I)
+        tail = [b for s, b in blocks if first and s > first.start()]
+        samples = [{"input": tail[i], "output": tail[i + 1]} for i in range(0, len(tail) - 1, 2)]
+    return [s for s in samples if s["input"].strip()]
+
+
 def _write_code(path, code):
     with open(path, "w", encoding="utf-8") as f:
         f.write(code)
@@ -70,6 +105,9 @@ class Prep:
         # regex first: it is deterministic, the LLM sometimes misreads limits
         spec["time_limit_sec"] = rtl or spec.get("time_limit_sec") or self.cfg.default_tl
         spec["memory_limit_mb"] = rml or spec.get("memory_limit_mb") or self.cfg.default_ml
+        rs = regex_samples(self.statement)
+        if rs:   # deterministic parse beats the LLM copy (which may drop newlines/spaces)
+            spec["samples"] = rs
         spec.setdefault("samples", [])
         spec.setdefault("multiple_answers", False)
         self.spec = spec
