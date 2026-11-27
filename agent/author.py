@@ -1,0 +1,274 @@
+"""The model writes validate.py, gen.py and (if needed) checker.py for a new problem.
+
+Order and self-checks:
+ 1. validate.py (statement only, written before and independently of the generator):
+    must accept every statement sample and reject the invalid inputs the model
+    wrote together with it.
+ 2. gen.py: every mode must run, and its tests must pass the validator.
+ 3. checker: the model says EXACT or writes checker.py; the checker must accept the
+    reference output and the sample outputs. If sample outputs differ from the
+    reference output, a checker is required.
+Each script gets at most 2 repair rounds with concrete feedback.
+"""
+from __future__ import annotations
+
+import json
+import tempfile
+from pathlib import Path
+
+from . import llm
+from .problem import Problem
+from .tools import Tools, install_llm_tools, normalize, WORK
+from .runner import run_script
+
+MAX_REPAIRS = 2
+
+SYSTEM = ("You are an expert competitive programmer who writes test tooling. "
+          "Follow the requested output format exactly. Use only the Python standard library.")
+
+VALIDATOR_TASK = """Write validate.py for the problem below.
+
+Contract: the program reads ONE test from stdin. Exit with code 0 if the test is valid.
+Otherwise print the reason to stderr and exit with code 1 (e.g. sys.exit("reason")).
+
+Be strict - an invalid test is worthless for us:
+- exact structure: number of lines, number of tokens on each line, single spaces between tokens,
+  lines separated by "\\n" (a single trailing newline is allowed, nothing else extra);
+- integers written canonically (optional '-', no leading zeros, no '+') unless the statement's own
+  examples use another form;
+- every range, every relation between values, and every "it is guaranteed that ..." condition
+  (sortedness, distinctness, connectivity, realizability, simple polygon, etc.);
+- if the statement is ambiguous, choose the STRICTEST reading.
+It must run in a few seconds on the largest allowed input (avoid O(n^2) on huge n when a
+faster check exists; if an exact check is infeasible, reject unless a sufficient condition holds).
+
+After the code block, give 3 INVALID test inputs, each in its own ```text block, each one breaking
+a different, subtle rule (not just garbage).
+
+Reply format: one ```python block with validate.py, then the three ```text blocks.
+
+PROBLEM STATEMENT:
+{statement}
+"""
+
+GEN_TASK = """Write gen.py, a random test generator for the problem below.
+
+Contract: `python gen.py SEED MODE` prints ONE test to stdout in the exact input format.
+- Deterministic for a given SEED: use rnd = random.Random(SEED), no other randomness.
+- MODE is one of:
+  small - tiny tests (sizes 1..8, small values, many repeats and ties) to find wrong answers
+          by comparison with a correct solution; vary the shape a lot between seeds;
+  edge  - boundary cases: minimum and maximum of every parameter, equal values, extreme values,
+          degenerate structures allowed by the statement; vary between seeds;
+  max   - tests near the maximum size allowed (to expose slow or memory-hungry solutions);
+          must be produced in under 5 seconds and respect any total input size limit.
+- EVERY test must satisfy all constraints and guarantees of the statement (strictest reading).
+  Construct guaranteed structures directly (e.g. connected graph = random tree + extra edges,
+  realizable data = simulate the underlying process) instead of generating and hoping.
+- Print with "\\n" line endings, single spaces between tokens.
+
+Reply with exactly one ```python block.
+
+PROBLEM STATEMENT:
+{statement}
+
+A CORRECT SOLUTION (shows how the input is read):
+{reference}
+"""
+
+CHECKER_TASK = """Decide how to judge outputs for the problem below.
+
+If the correct output is unique and comparing whitespace-separated tokens exactly is enough,
+reply with the single word EXACT.
+
+Otherwise (several correct answers are allowed, "print any", floating point tolerance, etc.)
+write checker.py. Contract: `python checker.py INPUT_FILE OUTPUT_FILE REFERENCE_FILE`
+exits 0 if OUTPUT_FILE is a correct answer for INPUT_FILE, and exits 1 with a reason on stderr
+otherwise. REFERENCE_FILE contains the output of a correct solution: use it for values that
+must be optimal (e.g. the optimal length/cost) instead of recomputing them when that is hard.
+Check everything the statement requires of the output. Never crash on malformed output:
+treat it as wrong (exit 1). Reply with one ```python block.
+{extra}
+PROBLEM STATEMENT:
+{statement}
+
+A CORRECT SOLUTION:
+{reference}
+"""
+
+
+def _ask(task: str, tag: str, history: list[dict] | None = None, max_tokens: int = 5000) -> tuple[str, list[dict]]:
+    msgs = history or [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
+    text = llm.chat(msgs, tag=tag, max_tokens=max_tokens)
+    return text, msgs + [{"role": "assistant", "content": text}]
+
+
+def _feedback(history, msg) -> list[dict]:
+    return history + [{"role": "user", "content": msg + "\nReply with the corrected full script in one ```python block."}]
+
+
+def _validate_with(code: str, test: bytes) -> tuple[bool, str]:
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "validate.py"
+        p.write_text(code, encoding="utf-8")
+        r = run_script(p, [], stdin=test, timeout=30)
+    if r.status == "OK":
+        return True, ""
+    return False, (r.stderr.decode(errors="replace").strip()[-300:] or r.short())
+
+
+def author_validator(p: Problem, log) -> str | None:
+    text, hist = _ask(VALIDATOR_TASK.format(statement=p.statement), f"{p.tid}:validator")
+    for attempt in range(MAX_REPAIRS + 1):
+        code = llm.last_python(text)
+        if not code:
+            problems = ["no ```python block in the reply"]
+        else:
+            invalid = [normalize(b.encode()) for b in llm.code_blocks(text, "text")][:3]
+            problems = []
+            for i, (inp, _) in enumerate(p.samples, 1):
+                ok, why = _validate_with(code, normalize(inp.encode()))
+                if not ok:
+                    problems.append(f"statement sample {i} is valid but was rejected: {why}\n{inp[:300]}")
+            for i, bad in enumerate(invalid, 1):
+                ok, _ = _validate_with(code, bad)
+                if ok:
+                    problems.append(f"your invalid example {i} was ACCEPTED:\n{bad.decode()[:300]}")
+            if not p.samples and not invalid:
+                problems.append("no statement samples and no invalid examples to check against")
+        if not problems:
+            log(f"  author: validator ok (attempt {attempt + 1})")
+            return code
+        log(f"  author: validator problems: {problems[0][:120]}")
+        if attempt == MAX_REPAIRS:
+            break
+        text, hist = _ask("", f"{p.tid}:validator-fix", _feedback(hist, "Problems found:\n- " + "\n- ".join(problems)))
+    return None
+
+
+def author_generator(p: Problem, val_code: str, log) -> str | None:
+    task = GEN_TASK.format(statement=p.statement, reference=p.reference.path.read_text(encoding="utf-8", errors="replace"))
+    text, hist = _ask(task, f"{p.tid}:gen")
+    for attempt in range(MAX_REPAIRS + 1):
+        code = llm.last_python(text)
+        problems = []
+        if not code:
+            problems.append("no ```python block in the reply")
+        else:
+            with tempfile.TemporaryDirectory() as td:
+                g = Path(td) / "gen.py"
+                g.write_text(code, encoding="utf-8")
+                for mode, seeds in (("small", range(1, 9)), ("edge", range(1, 7)), ("max", range(1, 3))):
+                    bad = 0
+                    for s in seeds:
+                        r = run_script(g, [str(s), mode], timeout=30 if mode == "max" else 10)
+                        if r.status != "OK" or not r.stdout.strip():
+                            problems.append(f"mode {mode} seed {s}: {r.short()} "
+                                            f"{r.stderr.decode(errors='replace')[-300:]}")
+                            break
+                        ok, why = _validate_with(val_code, normalize(r.stdout))
+                        if not ok:
+                            bad += 1
+                            if bad == 1:
+                                problems.append(f"mode {mode} seed {s}: the validator rejected the test: {why}\n"
+                                                f"test begins with:\n{normalize(r.stdout).decode(errors='replace')[:300]}")
+                    if bad and bad <= len(seeds) // 4 and problems:
+                        problems[-1] = "(rare) " + problems[-1]
+        hard = [x for x in problems if not x.startswith("(rare)")]
+        if not hard:
+            log(f"  author: generator ok (attempt {attempt + 1})" + (f", {len(problems)} rare issues" if problems else ""))
+            return code
+        log(f"  author: generator problems: {hard[0][:120]}")
+        if attempt == MAX_REPAIRS:
+            break
+        text, hist = _ask("", f"{p.tid}:gen-fix", _feedback(hist, "Problems found:\n- " + "\n- ".join(problems[:4])))
+    return None
+
+
+def author_checker(p: Problem, gen_code: str, log) -> tuple[bool, str | None]:
+    """Returns (ok, checker_code or None for exact comparison)."""
+    ref_outs = []
+    mismatch = []
+    for inp, out in p.samples:
+        r = p.reference.run(inp.encode(), timeout=p.time_limit * 3 + 1)
+        ref_outs.append(r.stdout)
+        if r.stdout.split() != out.encode().split():
+            mismatch.append((inp, out, r.stdout.decode(errors="replace")))
+    extra = ""
+    if mismatch:
+        inp, out, got = mismatch[0]
+        extra = ("\nNOTE: on a statement example the correct solution printed a different output than the "
+                 f"statement, so exact comparison is NOT enough.\nInput:\n{inp[:300]}\nStatement output:\n"
+                 f"{out[:300]}\nCorrect solution output:\n{got[:300]}\n")
+    task = CHECKER_TASK.format(statement=p.statement, extra=extra,
+                               reference=p.reference.path.read_text(encoding="utf-8", errors="replace"))
+    text, hist = _ask(task, f"{p.tid}:checker")
+    for attempt in range(MAX_REPAIRS + 1):
+        code = llm.last_python(text)
+        if code is None and "EXACT" in text.upper() and not mismatch:
+            log("  author: exact comparison")
+            return True, None
+        problems = []
+        if code is None:
+            problems.append("exact comparison is not enough here; write checker.py")
+        else:
+            cases = [(inp.encode(), out.encode(), ref) for (inp, out), ref in zip(p.samples, ref_outs)]
+            with tempfile.TemporaryDirectory() as td:
+                g = Path(td) / "gen.py"
+                g.write_text(gen_code, encoding="utf-8")
+                for s in range(1, 5):
+                    r = run_script(g, [str(s), "small"], timeout=10)
+                    if r.status == "OK":
+                        t = normalize(r.stdout)
+                        rr = p.reference.run(t, timeout=p.time_limit * 3 + 1)
+                        if rr.status == "OK":
+                            cases.append((t, rr.stdout, rr.stdout))
+                tools = Tools(Path(td), "llm", g, g, Path(td) / "checker.py")
+                tools.checker.write_text(code, encoding="utf-8")
+                for t, out, ref in cases:
+                    ok, why = tools.judge(t, out, ref)
+                    if not ok:
+                        problems.append(f"a CORRECT output was rejected: {why}\ninput:\n{t.decode()[:200]}\n"
+                                        f"output:\n{out.decode(errors='replace')[:200]}")
+                        break
+                if cases:
+                    ok, _ = tools.judge(cases[0][0], b"", cases[0][2])
+                    if ok:
+                        problems.append("an EMPTY output was accepted")
+        if not problems:
+            log(f"  author: checker ok (attempt {attempt + 1})")
+            return True, code
+        log(f"  author: checker problems: {problems[0][:120]}")
+        if attempt == MAX_REPAIRS:
+            break
+        text, hist = _ask("", f"{p.tid}:checker-fix", _feedback(hist, "Problems found:\n- " + "\n- ".join(problems)))
+    return False, None
+
+
+def author_tools(p: Problem, log=print) -> Tools | None:
+    if not llm.available():
+        log("  author: LLM not configured")
+        return None
+    before = llm.usage()
+    try:
+        val = author_validator(p, log)
+        if not val:
+            return None
+        gen = author_generator(p, val, log)
+        if not gen:
+            return None
+        ok, chk = author_checker(p, gen, log)
+        if not ok:
+            return None
+    except llm.LLMError as e:
+        log(f"  author: LLM error: {e}")
+        return None
+    files = {"validate.py": val, "gen.py": gen}
+    if chk:
+        files["checker.py"] = chk
+    tools = install_llm_tools(p.tid, files)
+    after = llm.usage()
+    (tools.dir / "meta.json").write_text(json.dumps(
+        {"tokens_in": after["in"] - before["in"], "tokens_out": after["out"] - before["out"]}), encoding="utf-8")
+    log(f"  author: tokens in {after['in'] - before['in']}, out {after['out'] - before['out']}")
+    return tools

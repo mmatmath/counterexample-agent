@@ -1,0 +1,108 @@
+"""Minimal OpenAI-compatible client for the contest Qwen endpoint.
+
+Environment:
+    QWEN_API_KEY     team key (never logged, never passed to child processes)
+    QWEN_BASE_URL    e.g. https://host/v1  (with or without the /v1 suffix)
+    QWEN_MODEL       default Qwen/Qwen3-Coder-Next
+    LLM_MAX_INPUT    stop calling the model after this many input tokens per process (default 400000)
+Every call is appended to work/llm_log.jsonl with its token usage.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+
+from .tools import WORK
+
+MODEL = os.environ.get("QWEN_MODEL", "Qwen/Qwen3-Coder-Next")
+LOG = WORK / "llm_log.jsonl"
+_used = {"in": 0, "out": 0}
+
+
+class LLMError(Exception):
+    pass
+
+
+def available() -> bool:
+    return bool(os.environ.get("QWEN_API_KEY") and os.environ.get("QWEN_BASE_URL"))
+
+
+def _url() -> str:
+    base = os.environ["QWEN_BASE_URL"].rstrip("/")
+    if base.endswith("/chat/completions"):
+        return base
+    if not base.endswith("/v1"):
+        base += "/v1"
+    return base + "/chat/completions"
+
+
+def usage() -> dict:
+    return dict(_used)
+
+
+def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: float = 0.3) -> str:
+    limit = int(os.environ.get("LLM_MAX_INPUT", "400000"))
+    if _used["in"] >= limit:
+        raise LLMError(f"input token budget of this run exhausted ({_used['in']} >= {limit})")
+    body = json.dumps({"model": MODEL, "messages": messages, "max_tokens": max_tokens,
+                       "temperature": temperature}).encode()
+    headers = {"Content-Type": "application/json",
+               "Authorization": f"Bearer {os.environ['QWEN_API_KEY']}"}
+    delay = 5.0
+    for attempt in range(6):
+        t0 = time.time()
+        req = urllib.request.Request(_url(), data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                data = json.loads(resp.read())
+            break
+        except urllib.error.HTTPError as e:
+            msg = e.read()[:300].decode(errors="replace")
+            if e.code in (429, 500, 502, 503, 504) and attempt < 5:
+                _log({"tag": tag, "error": e.code, "msg": msg})
+                time.sleep(delay)
+                delay = min(delay * 2, 120)
+                continue
+            raise LLMError(f"HTTP {e.code}: {msg}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt < 5:
+                time.sleep(delay)
+                delay = min(delay * 2, 120)
+                continue
+            raise LLMError(str(e))
+    else:
+        raise LLMError("no response")
+    u = data.get("usage") or {}
+    ti, to = int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0))
+    _used["in"] += ti
+    _used["out"] += to
+    text = data["choices"][0]["message"].get("content") or ""
+    _log({"tag": tag, "in": ti, "out": to, "sec": round(time.time() - t0, 1),
+          "finish": data["choices"][0].get("finish_reason")})
+    return text
+
+
+def _log(rec: dict):
+    WORK.mkdir(exist_ok=True)
+    rec["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def code_blocks(text: str, lang: str | None = None) -> list[str]:
+    """Fenced blocks; lang=None returns all, otherwise those tagged with that language."""
+    blocks = []
+    for m in re.finditer(r"```([A-Za-z0-9_+-]*)[ \t]*\n(.*?)```", text, re.S):
+        tag = m.group(1).lower()
+        if lang is None or tag == lang or (lang == "python" and tag in ("py", "python3")):
+            blocks.append(m.group(2))
+    return blocks
+
+
+def last_python(text: str) -> str | None:
+    b = code_blocks(text, "python")
+    return b[-1] if b else None

@@ -8,17 +8,35 @@
 
 ```
 agent/
-  runner.py    запуск .py/.cpp: таймаут, CPU-время, код возврата, stdout; кеш компиляции
-  stress.py    gen → validate → эталон → все открытые решения → сравнение/чекер → первый взлом
-  llm.py       клиент Qwen (OpenAI-совместимый), лог токенов в jsonl
-  author.py    модель пишет gen.py / validate.py / checker.py по условию, самопроверка
-  targeted.py  устоявшее решение: условие + его код + эталон + что пробовали → гипотеза + тест (≤3 попытки)
-  submit.py    <t>-<s>.in в корень ZIP, отправка через client.py, пауза 30 с, учёт засчитанных
-work/<t>/      gen.py, validate.py, checker.py, найденные тесты, лог      (не в git)
-results.csv    одна строка на решение: способ, тестов, время, токены, вердикт локальный/официальный
+  runner.py    запуск .py/.cpp: таймаут, CPU-время и память (WinAPI / rlimit), кеш компиляции
+  problem.py   загрузка папки задачи: условие, лимиты, примеры, эталон, решения
+  tools.py     контракт gen/validate/checker, сравнение ответов
+  stress.py    gen → validate → эталон → все открытые решения → сравнение/чекер → подтверждение
+  llm.py       клиент Qwen (OpenAI-совместимый, только stdlib), лог токенов в work/llm_log.jsonl
+  author.py    модель пишет validate.py → gen.py → checker.py по условию, самопроверка, ≤2 починки
+  targeted.py  устоявшее решение: условие + его код + эталон → гипотеза + тест или генератор (≤3 попытки)
+  submit.py    сборка <t>-<s>.in в корень ZIP (отправка вручную, пока не уточнён client.py)
+  report.py    work/results.csv и таблица в консоли
+manual/<t>/    ручные gen.py / validate.py / checker.py для онлайн-задач (базовая линия)
+work/          найденные тесты, инструменты модели, логи, results.csv      (не в git)
 ```
 
-Задачи лежат вне репозитория, путь задаётся через `PROBLEMS_DIR` (по умолчанию `../problems`).
+Задачи лежат вне репозитория, путь задаётся через `--problems` или `PROBLEMS_DIR` (по умолчанию `../problems`).
+
+## Запуск
+
+Нужны Python ≥ 3.11 и g++ (переменная `GPP`, `g++` в PATH или `~/tools/mingw64/bin/g++`). Сторонние пакеты не нужны.
+
+```
+python -m agent run --tools manual --no-llm      # базовая линия: ручные генераторы, без модели
+python -m agent run --tools llm                  # автономно: модель пишет инструменты + целевой поиск
+python -m agent run --tasks 2,8 --budget 120     # выбранные задачи, секунд стресса на задачу
+python -m agent report                           # таблица по всем решениям
+python -m agent pack                             # ZIP с надёжными взломами в submissions/
+python -m agent pack --include-doubtful          # плюс сомнительные (TL ниже 3× и т. п.)
+```
+
+Для модели: `QWEN_API_KEY`, `QWEN_BASE_URL`, при необходимости `QWEN_MODEL` и `LLM_MAX_INPUT` (предел входных токенов за запуск). `--tools auto` (по умолчанию) берёт ручные инструменты, если они есть, иначе просит модель. Уже засчитанные решения можно перечислить в `work/official.json` (`{"4-1": "accepted"}`), тогда `pack` их пропустит.
 
 ## Конвейер на одну задачу
 
