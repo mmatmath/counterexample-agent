@@ -16,12 +16,12 @@ MODES = ("tiny", "small", "edge", "max")
 
 def _regex_limits(statement):
     tl = ml = None
-    m = re.search(r"(?:time limit|ограничение по времени|лимит времени)[^\d]{0,40}(\d+(?:[.,]\d+)?)\s*(с|s|сек|sec|секунд|second|мс|ms)", statement, re.I)
+    m = re.search(r"(?:time limit|ограничение по времени|лимит времени|лимиты[^\n:]{0,40}:)[^\d\n]{0,40}(\d+(?:[.,]\d+)?)\s*(мс|ms|с|s|сек|sec|секунд|second)", statement, re.I)
     if m:
         tl = float(m.group(1).replace(",", "."))
         if m.group(2).lower() in ("мс", "ms"):
             tl /= 1000
-    m = re.search(r"(?:memory limit|ограничение по памяти|лимит памяти)[^\d]{0,40}(\d+)\s*(мб|mb|megabytes|мегабайт|мегабайта)", statement, re.I)
+    m = re.search(r"(?:memory limit|ограничение по памяти|лимит памяти|секунд\w*\s*cpu,)[^\d\n]{0,40}(\d+)\s*(миб|мб|mib|mb|megabytes|мегабайт)", statement, re.I)
     if m:
         ml = int(m.group(1))
     return tl, ml
@@ -67,8 +67,9 @@ class Prep:
         if not isinstance(spec, dict):
             spec = {}
         rtl, rml = _regex_limits(self.statement)
-        spec["time_limit_sec"] = spec.get("time_limit_sec") or rtl or self.cfg.default_tl
-        spec["memory_limit_mb"] = spec.get("memory_limit_mb") or rml or self.cfg.default_ml
+        # regex first: it is deterministic, the LLM sometimes misreads limits
+        spec["time_limit_sec"] = rtl or spec.get("time_limit_sec") or self.cfg.default_tl
+        spec["memory_limit_mb"] = rml or spec.get("memory_limit_mb") or self.cfg.default_ml
         spec.setdefault("samples", [])
         spec.setdefault("multiple_answers", False)
         self.spec = spec
