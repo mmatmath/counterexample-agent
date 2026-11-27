@@ -1,0 +1,230 @@
+"""Hack search strategies, cheapest first. A solution leaves `alive` as soon as it is broken."""
+import difflib
+import json
+import os
+import threading
+import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+
+from . import prompts as P
+from .execute import compile_program, run
+from .llm import BudgetExceeded, extract_code, extract_json
+
+
+class State:
+    """out/state.json — which solutions are hacked locally and which hacks were submitted."""
+
+    def __init__(self, out_dir):
+        self.path = os.path.join(out_dir, "state.json")
+        self.lock = threading.Lock()
+        self.data = json.load(open(self.path)) if os.path.exists(self.path) else {"hacks": {}}
+
+    def save(self):
+        with self.lock:
+            tmp = self.path + ".tmp"
+            json.dump(self.data, open(tmp, "w"), ensure_ascii=False, indent=1)
+            os.replace(tmp, self.path)
+
+    def hacked(self, key):
+        return key in self.data["hacks"]
+
+
+def code_diff(a_path, b_path, limit=80):
+    def norm(p):
+        return [l.rstrip() for l in open(p, encoding="utf-8", errors="replace").read().splitlines() if l.strip()]
+    d = list(difflib.unified_diff(norm(a_path), norm(b_path), "author", "wrong", n=2, lineterm=""))
+    return "\n".join(d) if 0 < len(d) <= limit else ""
+
+
+class Hunter:
+    def __init__(self, cfg, llm, log, task, judge, gen, prep, state, statement):
+        self.cfg, self.llm, self.log, self.task = cfg, llm, log, task
+        self.judge, self.gen, self.prep, self.state = judge, gen, prep, state
+        self.statement = statement[:30000]
+        self.hack_dir = os.path.join(cfg.out_dir, "hacks")
+        os.makedirs(self.hack_dir, exist_ok=True)
+        self.alive = {s for s in judge.wrongs if not state.hacked(f"{task.id}-{s}")}
+        self.lock = threading.Lock()
+        self.seed_base = 0
+
+    # ---------------- bookkeeping ----------------
+    def key(self, sol):
+        return f"{self.task.id}-{sol}"
+
+    def record(self, sol, inp, verdict, strategy, info):
+        with self.lock:
+            if sol not in self.alive:
+                return
+            self.alive.discard(sol)
+        path = os.path.join(self.hack_dir, self.key(sol) + ".in")
+        open(path, "wb").write(inp)
+        self.state.data["hacks"][self.key(sol)] = {"verdict": verdict, "strategy": strategy, "info": info,
+                                                   "size": len(inp), "t": time.time(), "submitted": False}
+        self.state.save()
+        self.log.event("hack", task=self.task.id, sol=sol, verdict=verdict, strategy=strategy, info=info, size=len(inp))
+        self.log.say(f"  [+] {self.key(sol)} {verdict} via {strategy} ({info})")
+
+    def try_input(self, inp, strategy, sols=None):
+        """Check one concrete input against alive solutions. Returns {sol: verdict} of NEW hacks."""
+        sols = [s for s in (sols or list(self.alive)) if s in self.alive]
+        if not sols or not inp.strip():
+            return {}
+        a, raw = self.judge.author_ok(inp)
+        if a is None:
+            return {}
+        found = {}
+        for s in sols:
+            v, _ = self.judge.verdict(s, inp, a)
+            if v:
+                cv, info = self.judge.confirm(s, inp)
+                if cv:
+                    self.record(s, inp, cv, strategy, info)
+                    found[s] = cv
+        return found
+
+    # ---------------- strategy: statement samples ----------------
+    def samples(self):
+        for inp in self.prep.sample_inputs():
+            self.try_input(inp, "samples")
+
+    # ---------------- strategy: generator-driven stress ----------------
+    def stress(self, gen, modes, seconds, strategy, sols=None, gen_args=None):
+        """Run generator tests in parallel against alive solutions until time is up or all are broken."""
+        if gen is None:
+            return
+        target = set(sols) if sols else None
+        deadline = time.time() + seconds
+        stats = {"tests": 0, "invalid_gen": 0, "author_rejects": 0}
+        best_ratio = {}
+
+        def alive_targets():
+            return [s for s in self.alive if target is None or s in target]
+
+        def job(seed, mode):
+            args = gen_args(seed) if gen_args else (str(seed), mode)
+            g = run(gen, b"", tl=10, ml_mb=2048, args=args)
+            if not g.ok or not g.out.strip():
+                return "gen_fail", None, []
+            a, _ = self.judge.author_ok(g.out)
+            if a is None:
+                return "author", None, []
+            hits = []
+            for s in alive_targets():
+                v, w = self.judge.verdict(s, g.out, a)
+                if v:
+                    hits.append((s, v))
+                elif mode == "max" and a.time > 0.01:
+                    r = w.time / a.time
+                    if r > best_ratio.get(s, 0):
+                        best_ratio[s] = r
+            return "ok", g.out, hits
+
+        seed = self.seed_base
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            pending = set()
+            while time.time() < deadline and alive_targets():
+                while len(pending) < self.cfg.workers * 2:
+                    mode = modes[seed % len(modes)]
+                    pending.add(ex.submit(job, seed, mode))
+                    seed += 1
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for fut in done:
+                    status, inp, hits = fut.result()
+                    stats["tests"] += 1
+                    if status == "gen_fail":
+                        stats["invalid_gen"] += 1
+                    elif status == "author":
+                        stats["author_rejects"] += 1
+                    for s, v in hits:
+                        if s in self.alive:
+                            cv, info = self.judge.confirm(s, inp)
+                            if cv:
+                                self.record(s, inp, cv, strategy, info)
+            for f in pending:
+                f.cancel()
+        self.seed_base = seed + 1
+        self.log.event("stress", task=self.task.id, strategy=strategy, modes=list(modes), seconds=seconds,
+                       alive_after=sorted(self.alive), best_slowdown={k: round(v, 1) for k, v in best_ratio.items()}, **stats)
+
+    # ---------------- strategy: LLM analyst + targeted generators ----------------
+    def llm_hunt(self, sol):
+        if self.llm is None:
+            return
+        wrong_path = self.judge.wrongs[sol].src
+        correct = open(self.task.correct, encoding="utf-8", errors="replace").read()[:15000]
+        wrong = open(wrong_path, encoding="utf-8", errors="replace").read()[:15000]
+        diff = code_diff(self.task.correct, wrong_path)
+        diff_txt = f"\n=== DIFF author -> wrong (the bug is most likely here) ===\n{diff}\n=== END ===\n" if diff else ""
+        facts = []
+        for rnd in range(self.cfg.llm_rounds):
+            if sol not in self.alive:
+                return
+            fb = P.FEEDBACK_MISS.format(facts="\n".join(facts[-8:])) if facts else ""
+            prompt = P.ANALYST.format(tl=self.judge.tl, statement=self.statement, correct=correct, wrong=wrong,
+                                      diff=diff_txt, feedback=fb)
+            msgs = self.prep.msgs(prompt)
+            with ThreadPoolExecutor(self.cfg.llm_hypotheses) as ex:
+                texts = list(ex.map(lambda i: self.llm.chat(msgs, temperature=0.8, sample=rnd * 10 + i,
+                                                            tag=f"{self.key(sol)}:analyst"),
+                                    range(self.cfg.llm_hypotheses)))
+            hyps = []
+            for t in texts:
+                js = extract_json(t)
+                if isinstance(js, dict):
+                    js = [js]
+                if isinstance(js, list):
+                    hyps += [h for h in js if isinstance(h, dict)]
+            self.log.event("analyst", task=self.task.id, sol=sol, round=rnd, hypotheses=len(hyps),
+                           kinds=[h.get("kind") for h in hyps])
+            # 1) concrete small tests suggested by the model — free to check
+            for h in hyps:
+                test = (h.get("test") or "").strip()
+                if not test:
+                    continue
+                inp = test.encode() + b"\n"
+                ok, why = self.judge.validate(inp)
+                if not ok:
+                    facts.append(f"- test for '{h.get('bug')}' is INVALID: {why.strip()[:150]}")
+                    continue
+                if self.try_input(inp, f"llm_direct_{h.get('kind', '?')}", [sol]):
+                    return
+                a = self.judge.run_author(inp)
+                w = self.judge.run_wrong(sol, inp)
+                facts.append(f"- hypothesis '{h.get('bug')}': input {test[:120]!r} -> author {a.out[:80]!r}, "
+                             f"wrong {w.out[:80]!r} (same, not a counterexample)")
+            # 2) targeted generators for the distinct hypotheses
+            seen = set()
+            for h in hyps[:4]:
+                if sol not in self.alive:
+                    return
+                bug = str(h.get("bug", ""))[:300]
+                if bug in seen:
+                    continue
+                seen.add(bug)
+                tg = self._targeted_gen(sol, h, wrong, rnd)
+                if tg is None:
+                    facts.append(f"- generator for '{bug}' failed to produce valid tests")
+                    continue
+                self.stress(tg, ("t",), self.cfg.targeted_seconds, f"llm_targeted_{h.get('kind', '?')}", [sol],
+                            gen_args=lambda s: (str(s),))
+                if sol in self.alive:
+                    facts.append(f"- {self.cfg.targeted_seconds:.0f}s of tests from a generator for '{bug}' "
+                                 f"({h.get('generator_idea', '')[:150]}) did not break it")
+
+    def _targeted_gen(self, sol, h, wrong, rnd):
+        prompt = P.TARGETED.format(statement=self.statement, constraints=self.prep.constraints, wrong=wrong,
+                                   kind=h.get("kind", "WA"), bug=h.get("bug", ""), idea=h.get("generator_idea", ""),
+                                   feedback="")
+        text = self.llm.chat(self.prep.msgs(prompt), temperature=0.6, sample=rnd, tag=f"{self.key(sol)}:tgen")
+        lang, code = extract_code(text, prefer=("python", "py"))
+        if not code or lang != "py":
+            return None
+        d = os.path.join(self.prep.wdir, "tgen")
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, f"tgen_{sol}_{abs(hash(code)) % 10**8}.py")
+        open(path, "w").write(code)
+        p = compile_program(path, self.prep.build, "tgen")
+        g = run(p, b"", tl=10, ml_mb=2048, args=("1",))
+        if not g.ok or not self.judge.validate(g.out)[0]:
+            return None
+        return p

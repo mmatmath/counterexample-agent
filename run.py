@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""hackbot — baseline hack agent.
+
+  python run.py inspect --tasks TASKS_DIR          # check task discovery (do this first!)
+  python run.py hunt    --tasks TASKS_DIR          # find hacks, save to out/hacks/*.in
+  python run.py all     --tasks TASKS_DIR          # hunt + submit after the cheap phase and at the end
+  python run.py pack                               # build the ZIP from out/hacks
+  python run.py submit  [--cmd "python client.py submit {zip}"]
+  python run.py report                             # summary for the defence
+
+Useful flags: --only 3,7   --no-llm   --stress-seconds 120   --workers 8
+"""
+import argparse
+import collections
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from hb.config import Config
+from hb.execute import CompileError, compile_program
+from hb.hunt import Hunter, State
+from hb.judge import Judge
+from hb.llm import LLM, BudgetExceeded
+from hb.log import Log
+from hb.prepare import Prep
+from hb.submit import pack, submit
+from hb.tasks import discover, read_text
+
+
+def build_cfg(a):
+    cfg = Config()
+    for k in ("workers", "stress_seconds", "max_seconds", "llm_rounds", "token_budget", "work_dir", "out_dir"):
+        v = getattr(a, k, None)
+        if v is not None:
+            setattr(cfg, k, v)
+    if getattr(a, "cmd", None):
+        cfg.submit_cmd = a.cmd
+    cfg.use_llm = not getattr(a, "no_llm", False)
+    cfg.only = [x.strip() for x in (getattr(a, "only", "") or "").split(",") if x.strip()]
+    os.makedirs(cfg.out_dir, exist_ok=True)
+    os.makedirs(cfg.work_dir, exist_ok=True)
+    return cfg
+
+
+def cmd_inspect(a, cfg, log):
+    for t in discover(a.tasks):
+        print(f"task {t.id}: dir={t.dir}")
+        print(f"   statement: {t.statement or '!!! NOT FOUND'}")
+        print(f"   correct  : {t.correct or '!!! NOT FOUND'}")
+        for s, p in sorted(t.wrong.items()):
+            print(f"   wrong {s}  : {p}")
+        if len(t.wrong) != 5:
+            print(f"   !!! {len(t.wrong)} wrong solutions found (expected 5) — add task.json if needed")
+
+
+def setup_task(cfg, llm, log, task):
+    """Compile everything and prepare validator/generator/checker. Returns (Hunter, Prep) or None."""
+    wdir = os.path.join(cfg.work_dir, f"task_{task.id}")
+    build = os.path.join(wdir, "build")
+    statement = read_text(task.statement) if task.statement else ""
+    try:
+        author = compile_program(task.correct, build, "author")
+    except CompileError as e:
+        log.say(f"task {task.id}: AUTHOR does not compile:\n{e}")
+        return None
+    wrongs = {}
+    for s, p in task.wrong.items():
+        try:
+            wrongs[s] = compile_program(p, build, f"wrong{s}")
+        except CompileError as e:
+            log.say(f"task {task.id}: wrong {s} does not compile: {str(e)[:300]}")
+    prep = Prep(cfg, llm, log, task, statement, wdir)
+    spec = prep.get_spec()
+    tl, ml = float(spec["time_limit_sec"]), int(spec["memory_limit_mb"])
+    validator = prep.get_validator()
+    gen = prep.get_generator(validator, author, tl)
+    checker = prep.get_checker(author, gen, tl)
+    judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    if spec.get("multiple_answers") and checker is None:
+        judge.wa_trusted = False
+        log.say(f"task {task.id}: multiple answers and no checker -> only RE/TLE hacks")
+    log.event("setup", task=task.id, tl=tl, ml=ml, validator=validator is not None, generator=gen is not None,
+              checker=checker is not None, multiple_answers=bool(spec.get("multiple_answers")),
+              wrong=sorted(wrongs), samples=len(prep.sample_inputs()))
+    log.say(f"task {task.id}: TL={tl}s ML={ml}MB validator={'yes' if validator else 'NO'} "
+            f"gen={'yes' if gen else 'NO'} checker={'yes' if checker else '-'}")
+    return Hunter(cfg, llm, log, task, judge, gen, prep, State(cfg.out_dir), statement)
+
+
+def cmd_hunt(a, cfg, log, do_submit=False):
+    llm = LLM(cfg, log) if cfg.use_llm else None
+    if llm and not cfg.api_key:
+        log.say("HB_KEY is empty: set the team key (export HB_KEY=...) or use --no-llm")
+        return
+    tasks = [t for t in discover(a.tasks) if not cfg.only or t.id in cfg.only]
+    state = State(cfg.out_dir)
+    hunters = []
+    t_start = time.time()
+    # ---- phase 1: preparation + cheap strategies on every task ----
+    for t in tasks:
+        log.say(f"=== task {t.id}: prepare")
+        try:
+            h = setup_task(cfg, llm, log, t)
+        except BudgetExceeded as e:
+            log.say(f"token budget exhausted: {e}")
+            break
+        except Exception as e:  # never let one task kill the run
+            log.say(f"task {t.id}: setup failed: {e!r}")
+            log.event("error", task=t.id, where="setup", err=repr(e))
+            continue
+        if h is None:
+            continue
+        h.state = state
+        hunters.append(h)
+        h.samples()
+        h.stress(h.gen, ("tiny", "small", "edge", "tiny", "small"), cfg.stress_seconds, "stress_small")
+        if h.alive:
+            h.stress(h.gen, ("max", "edge"), cfg.max_seconds, "stress_max")
+        log.say(f"task {t.id}: alive after cheap phase: {sorted(h.alive) or 'none'}")
+    if do_submit:
+        submit(cfg, state, log)
+    # ---- phase 2: LLM analyst for whatever survived ----
+    if llm:
+        for h in hunters:
+            for sol in sorted(h.alive):
+                log.say(f"=== {h.key(sol)}: LLM hunt")
+                try:
+                    h.llm_hunt(sol)
+                except BudgetExceeded as e:
+                    log.say(f"token budget exhausted: {e}")
+                    break
+                except Exception as e:
+                    log.say(f"{h.key(sol)}: llm hunt failed: {e!r}")
+                    log.event("error", task=h.task.id, sol=sol, where="llm_hunt", err=repr(e))
+            if do_submit:
+                submit(cfg, state, log)
+    total = sum(len(h.judge.wrongs) for h in hunters)
+    log.say(f"done in {time.time() - t_start:.0f}s: {len(state.data['hacks'])} hacks / {total} solutions; "
+            f"tokens used: {llm.tokens if llm else 0}")
+    if do_submit:
+        submit(cfg, state, log)
+
+
+def cmd_report(a, cfg, log):
+    state = State(cfg.out_dir)
+    hacks = state.data["hacks"]
+    by_strat = collections.Counter(v["strategy"] for v in hacks.values())
+    by_verdict = collections.Counter(v["verdict"] for v in hacks.values())
+    print(f"hacks: {len(hacks)}  submitted: {sum(v.get('submitted', False) for v in hacks.values())}")
+    print("by strategy:", dict(by_strat.most_common()))
+    print("by verdict :", dict(by_verdict.most_common()))
+    logp = os.path.join(cfg.out_dir, "log.jsonl")
+    if os.path.exists(logp):
+        tin = tout = 0
+        alive = {}
+        for line in open(logp, encoding="utf-8"):
+            e = json.loads(line)
+            if e["kind"] == "llm":
+                tin += e.get("tokens_in", 0)
+                tout += e.get("tokens_out", 0)
+            if e["kind"] == "stress":
+                alive[e["task"]] = e["alive_after"]
+        print(f"tokens: in={tin} out={tout}")
+        left = {k: [s for s in v if f"{k}-{s}" not in hacks] for k, v in alive.items()}
+        print("not hacked:", {k: v for k, v in left.items() if v})
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["inspect", "hunt", "all", "pack", "submit", "report"])
+    ap.add_argument("--tasks", default="tasks")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--no-llm", action="store_true")
+    ap.add_argument("--workers", type=int)
+    ap.add_argument("--stress-seconds", type=float)
+    ap.add_argument("--max-seconds", type=float)
+    ap.add_argument("--llm-rounds", type=int)
+    ap.add_argument("--token-budget", type=int)
+    ap.add_argument("--work-dir")
+    ap.add_argument("--out-dir")
+    ap.add_argument("--cmd", help="submit command template, {zip} is replaced by the archive path")
+    ap.add_argument("--dry", action="store_true", help="submit: only build the ZIP")
+    a = ap.parse_args()
+    cfg = build_cfg(a)
+    log = Log(os.path.join(cfg.out_dir, "log.jsonl"))
+    if a.command == "inspect":
+        cmd_inspect(a, cfg, log)
+    elif a.command == "hunt":
+        cmd_hunt(a, cfg, log)
+    elif a.command == "all":
+        cmd_hunt(a, cfg, log, do_submit=True)
+    elif a.command == "pack":
+        z, keys = pack(cfg, State(cfg.out_dir), only_new=False)
+        print(z or "no hacks yet", keys)
+    elif a.command == "submit":
+        submit(cfg, State(cfg.out_dir), log, dry=a.dry)
+    elif a.command == "report":
+        cmd_report(a, cfg, log)
+
+
+if __name__ == "__main__":
+    main()

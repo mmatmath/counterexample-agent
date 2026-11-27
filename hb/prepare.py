@@ -1,0 +1,233 @@
+"""Per-task preparation: spec, validator, generator, checker — each LLM-written and SELF-CHECKED.
+
+Manual override: put gen.py / validator.py / checker.py into the task folder and they are used as-is.
+"""
+import json
+import os
+import re
+from concurrent.futures import ThreadPoolExecutor
+
+from . import prompts as P
+from .execute import compile_program, run
+from .llm import extract_code, extract_json
+
+MODES = ("tiny", "small", "edge", "max")
+
+
+def _regex_limits(statement):
+    tl = ml = None
+    m = re.search(r"(?:time limit|ограничение по времени|лимит времени)[^\d]{0,40}(\d+(?:[.,]\d+)?)\s*(с|s|сек|sec|секунд|second|мс|ms)", statement, re.I)
+    if m:
+        tl = float(m.group(1).replace(",", "."))
+        if m.group(2).lower() in ("мс", "ms"):
+            tl /= 1000
+    m = re.search(r"(?:memory limit|ограничение по памяти|лимит памяти)[^\d]{0,40}(\d+)\s*(мб|mb|megabytes|мегабайт|мегабайта)", statement, re.I)
+    if m:
+        ml = int(m.group(1))
+    return tl, ml
+
+
+def _write_code(path, code):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(code)
+    return path
+
+
+class Prep:
+    def __init__(self, cfg, llm, log, task, statement, wdir):
+        self.cfg, self.llm, self.log, self.task = cfg, llm, log, task
+        self.statement = statement[:30000]
+        self.wdir = wdir
+        self.build = os.path.join(wdir, "build")
+        os.makedirs(self.build, exist_ok=True)
+        self.spec = {}
+
+    def msgs(self, user):
+        return [{"role": "system", "content": P.SYSTEM}, {"role": "user", "content": user}]
+
+    @property
+    def constraints(self):
+        c = self.spec.get("constraints") or []
+        fmt = self.spec.get("input_format") or ""
+        return (fmt + "\n" + "\n".join(f"- {x}" for x in c)).strip() or "(see statement)"
+
+    # ---------------- spec ----------------
+    def get_spec(self):
+        path = os.path.join(self.wdir, "spec.json")
+        if os.path.exists(path):
+            self.spec = json.load(open(path))
+            return self.spec
+        spec = {}
+        if self.llm:
+            for s in range(2):
+                spec = extract_json(self.llm.chat(self.msgs(P.SPEC.format(statement=self.statement)),
+                                                  temperature=0.2, sample=s, tag=f"{self.task.id}:spec")) or {}
+                if isinstance(spec, dict) and spec:
+                    break
+        if not isinstance(spec, dict):
+            spec = {}
+        rtl, rml = _regex_limits(self.statement)
+        spec["time_limit_sec"] = spec.get("time_limit_sec") or rtl or self.cfg.default_tl
+        spec["memory_limit_mb"] = spec.get("memory_limit_mb") or rml or self.cfg.default_ml
+        spec.setdefault("samples", [])
+        spec.setdefault("multiple_answers", False)
+        self.spec = spec
+        json.dump(spec, open(path, "w"), ensure_ascii=False, indent=1)
+        return spec
+
+    def sample_inputs(self):
+        out = []
+        for s in self.spec.get("samples") or []:
+            if isinstance(s, dict) and s.get("input"):
+                out.append(s["input"].strip().encode() + b"\n")
+        return out
+
+    # ---------------- validator ----------------
+    def get_validator(self):
+        manual = os.path.join(self.task.dir, "validator.py")
+        if os.path.exists(manual):
+            return compile_program(manual, self.build, "validator")
+        cached = os.path.join(self.wdir, "validator.py")
+        if os.path.exists(cached):
+            return compile_program(cached, self.build, "validator")
+        if not self.llm:
+            return None
+        samples = self.sample_inputs()
+        feedback = ""
+        for attempt in range(3):
+            cands = self._sample_code(P.VALIDATOR.format(statement=self.statement, constraints=self.constraints,
+                                                         feedback=feedback), n=2, tag="validator", attempt=attempt)
+            problems = []
+            for code in cands:
+                p = compile_program(_write_code(os.path.join(self.build, "validator_cand.py"), code), self.build, "validator")
+                bad = []
+                for i, s in enumerate(samples):
+                    r = run(p, s, tl=10, ml_mb=2048)
+                    if not r.ok:
+                        bad.append(f"sample {i + 1} REJECTED (it is valid!): {r.err.decode(errors='replace')[-300:]}")
+                if run(p, b"", tl=10, ml_mb=2048).ok:
+                    bad.append("empty input was ACCEPTED (must be rejected)")
+                if not bad:
+                    _write_code(cached, code)
+                    self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=True)
+                    return compile_program(cached, self.build, "validator")
+                problems.extend(bad)
+            feedback = "\nYour previous validator was wrong:\n" + "\n".join(problems[:6]) + "\nFix it.\n"
+            self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=False, problems=problems[:6])
+        return None
+
+    # ---------------- generator ----------------
+    def get_generator(self, validator, author, tl):
+        manual = os.path.join(self.task.dir, "gen.py")
+        if os.path.exists(manual):
+            return compile_program(manual, self.build, "gen")
+        cached = os.path.join(self.wdir, "gen.py")
+        if os.path.exists(cached):
+            return compile_program(cached, self.build, "gen")
+        if not self.llm:
+            return None
+        feedback, best, best_score = "", None, -1
+        for attempt in range(3):
+            cands = self._sample_code(P.GENERATOR.format(statement=self.statement, constraints=self.constraints,
+                                                         feedback=feedback), n=2, tag="gen", attempt=attempt)
+            problems = []
+            for code in cands:
+                p = compile_program(_write_code(os.path.join(self.build, f"gen_cand{attempt}.py"), code), self.build, "gen")
+                score, probs = self.check_generator(p, validator, author, tl)
+                problems += probs
+                if score > best_score:
+                    best, best_score = code, score
+                if score >= 0.9:
+                    break
+            self.log.event("prep", task=self.task.id, what="generator", attempt=attempt, score=round(best_score, 2), problems=problems[:6])
+            if best_score >= 0.9:
+                break
+            feedback = "\nYour previous generator had problems:\n" + "\n".join(problems[:6]) + "\nFix them.\n"
+        if best is None or best_score <= 0:
+            return None
+        _write_code(cached, best)
+        return compile_program(cached, self.build, "gen")
+
+    def check_generator(self, gen, validator, author, tl, per_mode=4):
+        """Score = share of (mode, seed) runs that produce a valid test the author solves within TL."""
+        good, total, problems = 0, 0, []
+        for mode in MODES:
+            for seed in range(per_mode):
+                total += 1
+                g = run(gen, b"", tl=10, ml_mb=2048, args=(str(seed), mode))
+                if not g.ok or not g.out.strip():
+                    problems.append(f"mode={mode} seed={seed}: generator crashed/empty: {g.err.decode(errors='replace')[-300:]}")
+                    continue
+                if validator is not None:
+                    v = run(validator, g.out, tl=10, ml_mb=2048)
+                    if not v.ok:
+                        problems.append(f"mode={mode} seed={seed}: INVALID test ({v.err.decode(errors='replace')[-200:].strip()}); "
+                                        f"test starts with: {g.out[:200]!r}")
+                        continue
+                a = run(author, g.out, tl=max(tl * 3, 5), ml_mb=2048)
+                if not a.ok:
+                    problems.append(f"mode={mode} seed={seed}: author solution {a.status} on this test, the test is probably invalid; "
+                                    f"starts with {g.out[:200]!r}")
+                    continue
+                if a.time > tl * self.cfg.author_slack:
+                    problems.append(f"mode={mode} seed={seed}: author needs {a.time:.2f}s > TL {tl}s: test exceeds constraints?")
+                    continue
+                good += 1
+        return good / max(total, 1), problems
+
+    # ---------------- checker ----------------
+    def get_checker(self, author, gen, tl):
+        manual = os.path.join(self.task.dir, "checker.py")
+        if os.path.exists(manual):
+            return compile_program(manual, self.build, "checker")
+        if not self.spec.get("multiple_answers"):
+            return None
+        cached = os.path.join(self.wdir, "checker.py")
+        if os.path.exists(cached):
+            return compile_program(cached, self.build, "checker")
+        if not self.llm:
+            return None
+        tests = self.sample_inputs()
+        if gen is not None:
+            for seed in range(6):
+                g = run(gen, b"", tl=10, ml_mb=2048, args=(str(seed), "small"))
+                if g.ok:
+                    tests.append(g.out)
+        feedback = ""
+        for attempt in range(3):
+            for code in self._sample_code(P.CHECKER.format(statement=self.statement, feedback=feedback), n=2,
+                                          tag="checker", attempt=attempt):
+                p = compile_program(_write_code(os.path.join(self.build, "checker_cand.py"), code), self.build, "checker")
+                bad = []
+                for t in tests:
+                    a = run(author, t, tl=max(tl * 3, 5), ml_mb=2048)
+                    if not a.ok:
+                        continue
+                    import tempfile
+                    with tempfile.TemporaryDirectory() as d:
+                        fi, fo, fe = os.path.join(d, "in"), os.path.join(d, "ans"), os.path.join(d, "empty")
+                        open(fi, "wb").write(t)
+                        open(fo, "wb").write(a.out)
+                        open(fe, "wb").write(b"")
+                        r = run(p, b"", tl=10, ml_mb=2048, args=(fi, fo, fo))
+                        if not r.ok:
+                            bad.append(f"author output REJECTED on input {t[:150]!r}: {r.err.decode(errors='replace')[-200:]}")
+                        if a.out.strip() and run(p, b"", tl=10, ml_mb=2048, args=(fi, fe, fo)).ok:
+                            bad.append(f"EMPTY contestant output was ACCEPTED on input {t[:150]!r}")
+                if not bad:
+                    _write_code(cached, code)
+                    self.log.event("prep", task=self.task.id, what="checker", attempt=attempt, ok=True)
+                    return compile_program(cached, self.build, "checker")
+                feedback = "\nYour previous checker was wrong:\n" + "\n".join(bad[:5]) + "\n"
+        self.log.event("prep", task=self.task.id, what="checker", ok=False)
+        return None
+
+    # ---------------- helpers ----------------
+    def _sample_code(self, prompt, n, tag, attempt):
+        def one(i):
+            text = self.llm.chat(self.msgs(prompt), temperature=0.4 + 0.3 * i, sample=attempt * 10 + i,
+                                 tag=f"{self.task.id}:{tag}")
+            lang, code = extract_code(text, prefer=("python", "py"))
+            return code if lang == "py" else None
+        with ThreadPoolExecutor(n) as ex:
+            return [c for c in ex.map(one, range(n)) if c]

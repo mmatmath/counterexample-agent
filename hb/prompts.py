@@ -1,0 +1,117 @@
+"""Prompts. Qwen3-Coder-Next has no thinking mode, so every prompt asks for explicit
+step-by-step analysis BEFORE the final code/JSON block."""
+
+SYSTEM = ("You are a world-class competitive programmer and problem setter (Codeforces red, ICPC judge). "
+          "You write correct, simple, fast code. You always follow the requested output format exactly.")
+
+SPEC = """Read the problem statement below and extract machine-readable facts.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+
+Return ONLY a JSON object in a ```json block with keys:
+- "time_limit_sec": number or null (as stated; null if not stated)
+- "memory_limit_mb": number or null
+- "multiple_answers": true if several different outputs can be correct for one input (any valid answer accepted / special checker / floating output is NOT enough), else false
+- "input_format": short precise description of the input format
+- "constraints": list of all constraints on input values (strings), including hidden ones from the legend (e.g. "graph is connected", "all a_i distinct", "sum of n over tests <= 2e5")
+- "samples": list of {{"input": "...", "output": "..."}} exactly as in the statement (keep newlines)"""
+
+VALIDATOR = """Write a STRICT input validator for this competitive programming problem.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+Extracted constraints (may be incomplete, the statement is the source of truth):
+{constraints}
+
+Requirements:
+- Python 3, reads the whole input from stdin.
+- Exit code 0 if the input satisfies the format and ALL constraints, otherwise print the reason to stderr and exit with code 1.
+- Check: token counts, integer ranges, string alphabets/lengths, structural guarantees (tree is a tree, graph connected/no multi-edges if stated, permutation is a permutation, sums over test cases, distinctness, sortedness, etc.).
+- Be strict about extra/missing tokens, but tolerant to whitespace differences (spaces vs newlines, trailing newline).
+- Must run in < 2 seconds on the maximal input. Use sys.stdin.buffer.read().split().
+{feedback}
+First list every constraint you will check, then give the code in one ```python block."""
+
+GENERATOR = """Write a random test generator for this competitive programming problem.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+Constraints:
+{constraints}
+
+Interface (mandatory): `python3 gen.py SEED MODE` prints ONE valid test to stdout.
+SEED is an integer (use random.seed(SEED)). MODE is one of:
+- tiny   : the smallest sizes (n = 1..4), tiny values (e.g. 0..3 or 1..3) — maximises equal values and degenerate cases
+- small  : n up to 8-10, values up to ~10 (or the full range with probability 1/4)
+- edge   : pick randomly among special structures: minimum n, all equal, sorted, reverse sorted, alternating, max values, min values, negative extremes, chain/path, star, complete graph, single character strings, palindromes ... (whatever is meaningful for THIS problem)
+- max    : maximal allowed sizes and values (the worst case for slow solutions). Randomly choose among several shapes (random, sorted, all equal, path/bamboo tree, star, dense graph ...). Must be produced in < 3 seconds: build the output with list joins / sys.stdout.write once.
+If the input has several test cases (t), respect the limit on t and on the sum of sizes; in tiny/small modes use several test cases.
+EVERY test MUST satisfy ALL constraints (including structural guarantees). Never print anything except the test.
+{feedback}
+First briefly explain how you guarantee validity in each mode, then give the code in one ```python block."""
+
+CHECKER = """This problem accepts multiple correct outputs. Write a checker.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+
+Interface: `python3 checker.py INPUT_FILE CONTESTANT_OUTPUT_FILE JURY_OUTPUT_FILE`
+Exit 0 if the contestant output is a correct answer for the input, exit 1 otherwise (print reason to stderr).
+Use the jury output only as the reference for the optimal value (if the problem is an optimisation), never require identical output.
+Validate the contestant output fully: format, ranges, that the construction really satisfies the statement, and its value vs the jury value.
+{feedback}
+First explain what you check, then the code in one ```python block."""
+
+ANALYST = """You are hacking a WRONG solution of a competitive programming problem, like in the Codeforces hacking phase.
+A correct (author) solution is given for reference. The wrong solution fails on some valid input:
+wrong answer, runtime error, or time limit exceeded (time limit {tl} s).
+
+=== STATEMENT ===
+{statement}
+=== END ===
+
+=== AUTHOR (CORRECT) SOLUTION ===
+{correct}
+=== END ===
+
+=== WRONG SOLUTION ===
+{wrong}
+=== END ===
+{diff}{feedback}
+Think step by step:
+1. In 2-3 sentences: what is the intended algorithm and its complexity.
+2. Compare the wrong solution with it line by line. List concrete suspicious places: off-by-one, wrong bounds, int overflow (values up to the max constraints!), uninitialized/stale data between test cases, wrong special case (n=1, all equal, zero, negative), wrong greedy, missing modulo, precision, wrong loop order, complexity worse than allowed (estimate operations at max constraints), deep recursion, array too small.
+3. For the most likely bugs, construct a concrete counterexample and trace BOTH solutions on it to show different outputs (or estimate running time for TLE).
+
+Finally output a ```json block: a list (most likely first, at most 4) of objects:
+{{"kind": "WA|RE|TLE", "bug": "<one sentence>", "test": "<a concrete small valid input, exactly as it would appear in the input file, or empty string if the bug needs a big input>", "generator_idea": "<how to generate inputs that trigger the bug, incl. sizes>"}}"""
+
+TARGETED = """Write a generator of inputs that trigger a specific bug in a wrong solution.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+Constraints:
+{constraints}
+
+=== WRONG SOLUTION ===
+{wrong}
+=== END ===
+
+Suspected bug ({kind}): {bug}
+Idea: {idea}
+{feedback}
+Interface (mandatory): `python3 tgen.py SEED` prints ONE valid test to stdout; use random.seed(SEED) and vary the test with the seed
+(randomise everything that does not matter for the bug). ALL constraints must hold. For TLE use maximal sizes and build output with one write.
+Briefly explain, then give the code in one ```python block."""
+
+FEEDBACK_MISS = """
+Previous attempt did NOT break the wrong solution. Facts from actually running the code:
+{facts}
+Reconsider: the bug may be elsewhere, or the trigger needs a different structure.
+"""

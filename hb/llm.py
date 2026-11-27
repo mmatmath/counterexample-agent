@@ -1,0 +1,100 @@
+"""Minimal OpenAI-compatible client (stdlib only) with disk cache, retries and a token budget."""
+import hashlib
+import json
+import os
+import random
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+
+
+class BudgetExceeded(Exception):
+    pass
+
+
+class LLM:
+    def __init__(self, cfg, log=None):
+        self.cfg = cfg
+        self.log = log
+        self.cache_dir = os.path.join(cfg.work_dir, "llm_cache")
+        os.makedirs(self.cache_dir, exist_ok=True)
+        self.lock = threading.Lock()
+        self.tokens_in = 0
+        self.tokens_out = 0
+        self.sem = threading.Semaphore(cfg.llm_parallel)
+
+    @property
+    def tokens(self):
+        return self.tokens_in + self.tokens_out
+
+    def chat(self, messages, temperature=0.7, sample=0, max_tokens=None, tag=""):
+        """One completion. `sample` makes otherwise identical requests distinct (and cacheable)."""
+        if self.tokens >= self.cfg.token_budget:
+            raise BudgetExceeded(f"{self.tokens} tokens used")
+        body = {"model": self.cfg.model, "messages": messages, "temperature": temperature,
+                "max_tokens": max_tokens or self.cfg.max_tokens}
+        key = hashlib.sha1(json.dumps([body, sample], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        path = os.path.join(self.cache_dir, key + ".json")
+        if os.path.exists(path):
+            return json.load(open(path))["text"]
+        url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
+        data = json.dumps(body).encode()
+        delay = 5.0
+        for attempt in range(8):
+            req = urllib.request.Request(url, data=data, method="POST", headers={
+                "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
+            try:
+                with self.sem:
+                    t0 = time.time()
+                    with urllib.request.urlopen(req, timeout=600) as r:
+                        js = json.loads(r.read())
+                text = js["choices"][0]["message"]["content"] or ""
+                u = js.get("usage") or {}
+                with self.lock:
+                    self.tokens_in += u.get("prompt_tokens", 0)
+                    self.tokens_out += u.get("completion_tokens", 0)
+                json.dump({"text": text, "usage": u, "tag": tag}, open(path, "w"), ensure_ascii=False)
+                if self.log:
+                    self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),
+                                   tokens_out=u.get("completion_tokens", 0), seconds=round(time.time() - t0, 1))
+                return text
+            except urllib.error.HTTPError as e:
+                msg = e.read()[:300]
+                if e.code in (429, 500, 502, 503, 504):
+                    time.sleep(delay + random.random() * 2)
+                    delay = min(delay * 2, 60)
+                    continue
+                raise RuntimeError(f"LLM HTTP {e.code}: {msg!r}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                time.sleep(delay)
+                delay = min(delay * 2, 60)
+        raise RuntimeError("LLM: too many retries")
+
+
+def extract_code(text, prefer=("python", "py", "cpp", "c++")):
+    blocks = re.findall(r"```([\w+]*)\s*\n(.*?)```", text, flags=re.S)
+    if not blocks:
+        return None, None
+    for want in prefer:
+        for lang, code in blocks:
+            if lang.lower() == want:
+                return ("cpp" if want in ("cpp", "c++") else "py"), code
+    lang, code = max(blocks, key=lambda b: len(b[1]))
+    return ("cpp" if "#include" in code else "py"), code
+
+
+def extract_json(text):
+    m = re.search(r"```json\s*\n(.*?)```", text, flags=re.S)
+    cand = m.group(1) if m else text
+    start = min([i for i in (cand.find("{"), cand.find("[")) if i >= 0], default=-1)
+    if start < 0:
+        return None
+    for end in range(len(cand), start, -1):
+        if cand[end - 1] in "}]":
+            try:
+                return json.loads(cand[start:end])
+            except json.JSONDecodeError:
+                continue
+    return None

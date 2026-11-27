@@ -1,0 +1,81 @@
+"""Local judge for one task: validator + author solution (oracle) + optional checker."""
+import os
+import subprocess
+import tempfile
+
+from .compare import same_answer
+from .execute import run
+
+
+class Judge:
+    def __init__(self, cfg, task_id, author, wrongs, tl, ml, validator=None, checker=None):
+        self.cfg = cfg
+        self.task_id = task_id
+        self.author = author          # Program
+        self.wrongs = wrongs          # sol_no -> Program
+        self.tl = tl
+        self.ml = ml
+        self.validator = validator    # Program or None
+        self.checker = checker        # Program or None (only for multiple-answer tasks)
+        self.wa_trusted = True        # False if multiple answers and no working checker
+
+    # ---- primitives ----
+    def validate(self, inp: bytes):
+        if self.validator is None:
+            return True, "no validator"
+        r = run(self.validator, inp, tl=10, ml_mb=2048, stack_mb=512)
+        return r.ok, r.err.decode(errors="replace")[-300:]
+
+    def run_author(self, inp: bytes):
+        return run(self.author, inp, tl=max(self.tl * 3, 5), ml_mb=self.ml, stack_mb=self.cfg.stack_mb)
+
+    def run_wrong(self, sol, inp: bytes):
+        return run(self.wrongs[sol], inp, tl=self.tl * self.cfg.tle_factor, ml_mb=self.ml, stack_mb=self.cfg.stack_mb)
+
+    def answers_equal(self, inp, jury_out, out):
+        if self.checker is None:
+            return same_answer(jury_out, out)
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for name, data in (("in", inp), ("out", out), ("ans", jury_out)):
+                p = os.path.join(d, name)
+                open(p, "wb").write(data)
+                paths.append(p)
+            r = run(self.checker, b"", tl=10, ml_mb=2048, args=paths)
+            return r.ok
+
+    # ---- verdicts ----
+    def author_ok(self, inp):
+        """Returns (author_result or None). None = the test is too heavy / breaks the author."""
+        a = self.run_author(inp)
+        if not a.ok or a.time > self.tl * self.cfg.author_slack:
+            return None, a
+        return a, a
+
+    def verdict(self, sol, inp, author_res):
+        """'WA' | 'RE' | 'TLE' | 'MLE' | None (passed)."""
+        w = self.run_wrong(sol, inp)
+        if w.status == "TLE":
+            return "TLE", w
+        if w.status in ("RE", "MLE"):
+            return w.status, w
+        if self.wa_trusted and not self.answers_equal(inp, author_res.out, w.out):
+            return "WA", w
+        return None, w
+
+    def confirm(self, sol, inp):
+        """Full re-check before a test is saved: validator, author fits TL, wrong fails twice for TLE."""
+        ok, why = self.validate(inp)
+        if not ok:
+            return None, f"validator: {why}"
+        a, raw = self.author_ok(inp)
+        if a is None:
+            return None, f"author {raw.status} {raw.time:.2f}s"
+        v, w = self.verdict(sol, inp, a)
+        if v is None:
+            return None, "passes"
+        if v == "TLE":
+            v2, _ = self.verdict(sol, inp, a)
+            if v2 != "TLE":
+                return None, "TLE not reproducible"
+        return v, f"author {a.time:.2f}s, wrong {w.status} {w.time:.2f}s"
