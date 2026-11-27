@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+*.key
+secrets/
+
+# agent working data and outputs
+work/
+submissions/
+*.zip
+logs/
+*.jsonl
+
+# problems are kept outside the repo
+problems/
+
+# build artifacts
+*.exe
+*.o
+*.out
+bin/
+build/
+__pycache__/
+*.pyc
+.venv/
