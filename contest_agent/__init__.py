@@ -1,0 +1,2 @@
+"""Contest counterexample runner."""
+
