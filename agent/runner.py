@@ -246,7 +246,7 @@ class Program:
 
     def command(self, opt: str = "-O2") -> list[str]:
         if self.lang == "py":
-            return [sys.executable, "-I", str(self.path)]
+            return [sys.executable, "-I", "-X", "utf8", str(self.path)]
         if self.lang == "cpp":
             return [str(compile_cpp(self.path, opt))]
         raise CompileError(f"unsupported language: {self.path.name}")
@@ -263,4 +263,4 @@ class Program:
 def run_script(path: Path, args: list[str], stdin: bytes = b"", timeout: float = 20.0) -> RunResult:
     """Run a helper Python script (generator, validator, checker) in isolation."""
     with tempfile.TemporaryDirectory() as td:
-        return run([sys.executable, "-I", str(path), *args], stdin, timeout, cwd=td)
+        return run([sys.executable, "-I", "-X", "utf8", str(path), *args], stdin, timeout, cwd=td)

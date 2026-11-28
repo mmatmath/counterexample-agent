@@ -134,7 +134,13 @@ def code_blocks(text: str, lang: str | None = None) -> list[str]:
     blocks = []
     for m in re.finditer(r"```([A-Za-z0-9_+-]*)[ \t]*\n(.*?)```", text, re.S):
         tag = m.group(1).lower()
-        if lang is None or tag == lang or (lang == "python" and tag in ("py", "python3")):
+        if lang == "python":
+            ok = tag in ("python", "py", "python3")
+        elif lang == "text":  # a literal test may come in any non-code fence
+            ok = tag in ("", "text", "txt", "plaintext", "plain", "input", "in", "stdin", "console")
+        else:
+            ok = lang is None or tag == lang
+        if ok:
             blocks.append(m.group(2))
     return blocks
 

@@ -130,10 +130,18 @@ def author_validator(p: Problem, log) -> str | None:
                 ok, why = _validate_with(code, normalize(inp.encode()))
                 if not ok:
                     problems.append(f"statement sample {i} is valid but was rejected: {why}\n{inp[:300]}")
+            accepted = []
             for i, bad in enumerate(invalid, 1):
                 ok, _ = _validate_with(code, bad)
                 if ok:
-                    problems.append(f"your invalid example {i} was ACCEPTED:\n{bad.decode()[:300]}")
+                    accepted.append(f"your invalid example {i} was ACCEPTED (fix the validator, or the example "
+                                    f"if it is actually valid):\n{bad.decode(errors='replace')[:300]}")
+            # The model's "invalid" examples are sometimes valid (e.g. contradictory data the statement
+            # allows). One disputed example is tolerated when the samples pass.
+            if len(accepted) == 1 and len(invalid) >= 2 and not problems:
+                log(f"  author: validator accepts 1 of {len(invalid)} 'invalid' examples; tolerated")
+            else:
+                problems.extend(accepted)
             if not p.samples and not invalid:
                 problems.append("no statement samples and no invalid examples to check against")
         if not problems:

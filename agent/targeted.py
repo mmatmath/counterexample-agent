@@ -81,8 +81,11 @@ def _attempt(s: Session, sid: str, text: str, stats: StressStats) -> tuple[bool,
             invalid, err, last = 0, "", None
             for seed in range(1, GEN_SEEDS + 1):
                 r = run_script(g, [str(seed)], timeout=30)
-                if r.status != "OK" or not r.stdout.strip():
-                    return False, f"Your generator failed: {r.short()} {r.stderr.decode(errors='replace')[-300:]}"
+                if r.status != "OK":
+                    return False, f"Your generator crashed: {r.stderr.decode(errors='replace')[-400:]}"
+                if not r.stdout.strip():
+                    return False, ("Your generator printed nothing. It must print the test to stdout when run as "
+                                   "`python gen.py SEED` (call your main function at module level).")
                 test = normalize(r.stdout)
                 ok, why = s.tools.is_valid(test)
                 if not ok:
