@@ -56,7 +56,7 @@ class LLM:
             try:
                 with self.sem:
                     t0 = time.time()
-                    with urllib.request.urlopen(req, timeout=600) as r:
+                    with urllib.request.urlopen(req, timeout=float(os.environ.get("HB_LLM_TIMEOUT", 600))) as r:
                         js = json.loads(r.read())
                 text = js["choices"][0]["message"]["content"] or ""
                 u = js.get("usage") or {}
