@@ -162,6 +162,9 @@ def setup_task(cfg, llm, log, task):
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    from hb.judge import output_shapes
+    judge.sample_shapes = output_shapes(s["output"] for s in spec.get("samples") or []
+                                        if isinstance(s, dict) and s.get("output"))
     eps = statement_eps(statement)
     if eps:
         judge.eps = max(eps, 1e-9)

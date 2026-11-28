@@ -9,6 +9,23 @@ from .compare import same_answer
 from .execute import STRICT_ENV, run
 
 
+_INT = re.compile(r"-?\d+")
+_FLOAT = re.compile(r"-?(\d+\.\d*|\.\d+)([eE][-+]?\d+)?|-?\d+[eE][-+]?\d+")
+
+
+def token_shape(t):
+    """Shape of an output token. Plain numbers and words are free; MIXED tokens (dates, times, 'a-b' pairs ...)
+    get a compact pattern: digits -> 9, letters -> a."""
+    if _INT.fullmatch(t) or _FLOAT.fullmatch(t):
+        return None
+    shape = re.sub(r"[A-Za-z]+", "a", re.sub(r"\d+", "9", t))
+    return shape if ("9" in shape and shape != "9") else None
+
+
+def output_shapes(outputs):
+    return {s for o in outputs for t in o.split() for s in [token_shape(t)] if s}
+
+
 class Judge:
     def __init__(self, cfg, task_id, author, wrongs, tl, ml, validator=None, checker=None):
         self.cfg = cfg
@@ -21,6 +38,7 @@ class Judge:
         self.checker = checker        # Program or None (only for multiple-answer tasks)
         self.extra_checkers = []      # independent checkers that also passed every probe (consensus)
         self.eps = 1e-6               # float tolerance (statement value if stated)
+        self.sample_shapes = set()    # shapes of mixed tokens in the statement's sample outputs
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
         self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
@@ -71,6 +89,13 @@ class Judge:
         a = self.run_author(inp)
         if not a.ok or a.time > self.tl * self.cfg.author_slack:
             return None, a
+        # Output-shape sanity: on inputs that violate a guarantee ("it is guaranteed that the answer exists") the
+        # author often prints GARBAGE with exit code 0 (UB). If the samples' answers contain mixed tokens such as
+        # dates "13-12-2013" and the author prints a mixed token of a shape never seen there, the input is invalid.
+        if self.sample_shapes:
+            odd = {s for t in a.out.decode(errors="replace").split() for s in [token_shape(t)] if s} - self.sample_shapes
+            if odd:
+                return None, a
         # If our checker rejects the AUTHOR's own answer, the input is almost surely invalid
         # (e.g. "a valid tournament exists" guarantee violated -> hack 7-5 got INVALID_TEST on the server).
         if self.checker is not None and not self.answers_equal(inp, a.out, a.out):
@@ -98,6 +123,11 @@ class Judge:
         a, raw = self.author_ok(inp)
         if a is None:
             return None, f"author {raw.status} {raw.time:.2f}s"
+        # Determinism check: an input that violates a guarantee often makes the author read uninitialised memory
+        # (UB) and print DIFFERENT answers on identical runs. A correct solution on a valid input is deterministic.
+        a2 = self.run_author(inp)
+        if not a2.ok or not same_answer(a.out, a2.out, eps=self.eps):
+            return None, "author is nondeterministic on this input (guarantee violated?)"
         v, w = self.verdict(sol, inp, a)
         if v is None:
             return None, "passes"
