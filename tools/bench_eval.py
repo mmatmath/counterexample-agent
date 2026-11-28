@@ -4,7 +4,7 @@ A hack <id>-<k>.in is CONFIRMED if the oracle and both hidden judge solutions fi
 crashes or gives a different answer. TLE hacks are counted separately (machine-speed dependent).
 usage: python bench_eval.py BENCH_DIR JUDGE_DIR OUT_DIR [OUT_DIR ...]  -> prints a table, writes OUT_DIR0/bench_eval.json"""
 import glob, json, os, subprocess, sys, tempfile
-sys.path.insert(0, os.path.expanduser("~/hack/hackbot"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from hb.compare import same_answer
 
 bench, jud, outs = sys.argv[1], sys.argv[2], sys.argv[3:]

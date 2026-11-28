@@ -16,7 +16,7 @@ import concurrent.futures as cf
 import json, os, random, re, shutil, subprocess, sys, tempfile
 import pyarrow.parquet as pq
 
-sys.path.insert(0, os.path.expanduser("~/hack/hackbot"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from hb.compare import same_answer
 
 OUT, JUD, MAXT = sys.argv[1], sys.argv[2], int(sys.argv[3])
