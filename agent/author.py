@@ -13,6 +13,7 @@ Each script gets at most 2 repair rounds with concrete feedback.
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -236,6 +237,13 @@ def author_generator(p: Problem, val_code: str, log) -> tuple[str | None, list[s
     return None, []
 
 
+MULTI_ANSWER = re.compile(
+    r"(выведите люб\w*|выведите одн\w+ из|любо[йею] из (них|возможных|оптимальных)|люб\w+ из ответов|"
+    r"несколько (оптимальных|правильных|возможных|допустимых)|если (таких|ответов|решений) несколько|"
+    r"any of them|print any|output any|any (valid|correct|optimal) (answer|solution|one)|"
+    r"multiple (correct|valid|possible) (answers|outputs|solutions)|any [a-z ]{0,30}is accepted)", re.I)
+
+
 def author_checker(p: Problem, gen_code: str, log) -> tuple[bool, str | None]:
     """Returns (ok, checker_code or None for exact comparison)."""
     ref_outs = []
@@ -246,6 +254,11 @@ def author_checker(p: Problem, gen_code: str, log) -> tuple[bool, str | None]:
         if r.stdout.split() != out.encode().split():
             mismatch.append((inp, out, r.stdout.decode(errors="replace")))
     extra = ""
+    multi = MULTI_ANSWER.search(p.statement)
+    if multi:
+        extra = (f"\nNOTE: the statement says \"{multi.group(0)}\": several different outputs can be correct, "
+                 "so exact comparison is NOT enough. Write checker.py that accepts EVERY correct output "
+                 "(verify the output itself, and compare only the optimal value with REFERENCE_FILE).\n")
     if mismatch:
         inp, out, got = mismatch[0]
         extra = ("\nNOTE: on a statement example the correct solution printed a different output than the "
@@ -256,7 +269,7 @@ def author_checker(p: Problem, gen_code: str, log) -> tuple[bool, str | None]:
     text, hist = _ask(task, f"{p.tid}:checker")
     for attempt in range(MAX_REPAIRS + 1):
         code = llm.last_python(text)
-        if code is None and "EXACT" in text.upper() and not mismatch:
+        if code is None and "EXACT" in text.upper() and not mismatch and not multi:
             log("  author: exact comparison")
             return True, None
         problems = []
