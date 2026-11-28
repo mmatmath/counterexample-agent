@@ -2,6 +2,7 @@
 import difflib
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -34,6 +35,20 @@ def code_diff(a_path, b_path, limit=80):
         return [l.rstrip() for l in open(p, encoding="utf-8", errors="replace").read().splitlines() if l.strip()]
     d = list(difflib.unified_diff(norm(a_path), norm(b_path), "author", "wrong", n=2, lineterm=""))
     return "\n".join(d) if 0 < len(d) <= limit else ""
+
+
+_LEN_RE = re.compile(r"(\d[\d\s]*)\s*(?:десятичн\w*\s*)?(?:цифр|знак|символ|digits?|characters?|letters?)", re.I)
+
+
+def length_bounds(statement):
+    """Length bounds stated in the statement text, e.g. 'не превосходит 5000 цифр' -> {5000}."""
+    out = set()
+    for m in _LEN_RE.finditer(statement or ""):
+        try:
+            out.add(int(re.sub(r"\s", "", m.group(1))))
+        except ValueError:
+            pass
+    return out
 
 
 class Hunter:
@@ -215,11 +230,15 @@ class Hunter:
             seen.update(int(m.group()) for m in num.finditer(s))
         vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)))
         rnd = _r.Random(1234)
+        # boundary LENGTHS: 32/64-bit type limits, the CPython 4300-digit int<->str limit, and every length bound
+        # stated in THIS statement ("не более K цифр", "at most K digits") -- nothing task-specific in the code
+        lengths = [10, 11, 19, 20, 4301] + sorted({k + d for k in length_bounds(self.statement) for d in (-1, 0)
+                                                   if 1 < k + d <= 200000})
 
         def draw(v):
             x = rnd.random()
-            if x < 0.04:   # boundary LENGTHS: type limits and the CPython 4300-digit int<->str limit
-                L = rnd.choice([10, 11, 19, 20, 4301, 4500, 4999, 5000, 2 * len(str(abs(v))) + 1])
+            if x < 0.04:
+                L = rnd.choice(lengths + [2 * len(str(abs(v))) + 1])
                 return int(str(rnd.randint(1, 9)) + "".join(rnd.choice("0123456789") for _ in range(L - 1)))
             if x < 0.45:
                 return rnd.randint(1, 5)
