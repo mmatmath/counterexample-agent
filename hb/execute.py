@@ -128,13 +128,18 @@ def _limits(ml_mb, stack_mb, lang):
     return fn
 
 
+# Server-like environment. Python >= 3.11 limits int<->str conversion to 4300 digits; the judge does not
+# (hack 9-3 was RE locally on a 4526-digit number but NOT_HACKED on the server), so disable the limit.
+_RUN_ENV = dict(os.environ, PYTHONINTMAXSTRDIGITS="0")
+
+
 def run(prog: Program, inp: bytes, tl: float, ml_mb: int = 256, stack_mb: int = 256, args=()) -> RunResult:
     """tl = CPU time limit in seconds; wall-clock kill at max(tl*2, tl+1)."""
     with tempfile.TemporaryFile() as fin, tempfile.TemporaryFile() as fout, tempfile.TemporaryFile() as ferr:
         fin.write(inp)
         fin.seek(0)
         t0 = time.monotonic()
-        p = subprocess.Popen(list(prog.cmd) + list(args), stdin=fin, stdout=fout, stderr=ferr,
+        p = subprocess.Popen(list(prog.cmd) + list(args), stdin=fin, stdout=fout, stderr=ferr, env=_RUN_ENV,
                              preexec_fn=_limits(ml_mb + (64 if prog.lang == "py" else 0), stack_mb, prog.lang))
         killed = {"v": False}
 

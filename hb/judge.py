@@ -50,6 +50,10 @@ class Judge:
         a = self.run_author(inp)
         if not a.ok or a.time > self.tl * self.cfg.author_slack:
             return None, a
+        # If our checker rejects the AUTHOR's own answer, the input is almost surely invalid
+        # (e.g. "a valid tournament exists" guarantee violated -> hack 7-5 got INVALID_TEST on the server).
+        if self.checker is not None and not self.answers_equal(inp, a.out, a.out):
+            return None, a
         return a, a
 
     def verdict(self, sol, inp, author_res):
