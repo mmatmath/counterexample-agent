@@ -16,15 +16,27 @@ from .runner import run_script
 from .stress import Session, StressStats, run_timeout
 from .tools import WORK, normalize
 
-ATTEMPTS = 3
+ATTEMPTS = 4
 GEN_SEEDS = 30
+REPLY_TOKENS = 2000
+# One angle per attempt (after Andrey's ROLE_GUIDANCE): different hypotheses instead of the same one.
+ANGLES = [
+    ("logic", "Trace the decisive branches and conditions of the target code. Find the wrong assumption and "
+              "exhaust a small domain around it."),
+    ("numeric", "Probe allowed signs, magnitudes, digit lengths, rounding, integer overflow, precision and "
+                "modular arithmetic (values congruent modulo a constant used in the code)."),
+    ("relations", "Construct exact equalities, ties, coincidences, empty or degenerate cases, and cases just on "
+                  "either side of every comparison in the code."),
+    ("scale", "Stress the suspect running time or memory: the largest allowed sizes and worst-case shapes "
+              "(long chains, many equal values, deep recursion). Only a clear time-limit failure counts."),
+]
 
 TASK = """A solution to the problem below is believed to be WRONG, but it agreed with the correct
 solution on {tests} random tests (tiny random tests, boundary tests and a few maximum-size tests).
 Find a VALID input on which it fails: wrong answer, runtime error, or more than {tl3} seconds of
 CPU time (the limit is {tl} s; only clear time-limit failures count).
 
-Be brief (your whole reply must fit in 3000 tokens). First, in at most 5 sentences, name the concrete bug (line, condition, overflow, precision,
+Be brief (your whole reply must fit in {reply} tokens). First, in at most 5 sentences, name the concrete bug (line, condition, overflow, precision,
 complexity...) and the input that triggers it. Then give EITHER
 - the test itself in one ```text block (only if it is short), OR
 - a generator in one ```python block: `python gen.py SEED` prints one test
@@ -39,6 +51,8 @@ CORRECT SOLUTION:
 
 SOLUTION TO BREAK ({name}):
 {solution}
+
+ANGLE FOR THIS ATTEMPT - {angle}: {angle_text}
 """
 
 
@@ -110,7 +124,7 @@ def targeted_search(s: Session, log=print, attempts: int = ATTEMPTS):
     for sid in list(s.open_solutions()):
         prog = s.p.solutions[sid]
         stats = StressStats()
-        task = TASK.format(tests=s.tests_total, tl=s.p.time_limit, tl3=s.p.time_limit * 3, seeds=GEN_SEEDS,
+        task = TASK.format(reply=REPLY_TOKENS, angle=ANGLES[0][0], angle_text=ANGLES[0][1], tests=s.tests_total, tl=s.p.time_limit, tl3=s.p.time_limit * 3, seeds=GEN_SEEDS,
                            statement=s.p.statement, reference=ref_code, name=prog.path.name,
                            solution=prog.path.read_text(encoding="utf-8", errors="replace"))
         hist = [{"role": "system", "content": "You are an expert at breaking competitive programming solutions."},
@@ -118,7 +132,7 @@ def targeted_search(s: Session, log=print, attempts: int = ATTEMPTS):
         before = llm.usage()
         for k in range(attempts):
             try:
-                text = llm.chat(hist, tag=f"{s.p.tid}-{sid}:targeted{k + 1}", max_tokens=3000)
+                text = llm.chat(hist, tag=f"{s.p.tid}-{sid}:targeted{k + 1}", max_tokens=REPLY_TOKENS)
             except llm.LLMError as e:
                 log(f"  targeted {s.p.tid}-{sid}: LLM error {e}")
                 break
@@ -128,6 +142,7 @@ def targeted_search(s: Session, log=print, attempts: int = ATTEMPTS):
                 log(f"  targeted {s.p.tid}-{sid}: hacked on attempt {k + 1}")
                 break
             log(f"  targeted {s.p.tid}-{sid}: attempt {k + 1} failed: {fb.splitlines()[0][:100]}")
-            hist.append({"role": "user", "content": fb + "\nThink again about the bug and try a different test."})
+            angle, angle_text = ANGLES[(k + 1) % len(ANGLES)]
+            hist.append({"role": "user", "content": fb + f"\nTry a DIFFERENT hypothesis. New angle - {angle}: {angle_text}"})
         after = llm.usage()
         _add_tokens(f"{s.p.tid}-{sid}", after["in"] - before["in"], after["out"] - before["out"])

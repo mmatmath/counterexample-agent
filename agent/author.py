@@ -94,7 +94,10 @@ exits 0 if OUTPUT_FILE is a correct answer for INPUT_FILE, and exits 1 with a re
 otherwise. REFERENCE_FILE contains the output of a correct solution: use it for values that
 must be optimal (e.g. the optimal length/cost) instead of recomputing them when that is hard.
 Check everything the statement requires of the output. Never crash on malformed output:
-treat it as wrong (exit 1). Reply with one ```python block.
+treat it as wrong (exit 1). Reply with one ```python block, then give 2 WRONG outputs for the
+FIRST example input of the statement, each in its own ```text block: plausible near-misses
+(e.g. a non-optimal answer, a broken move, an off-by-one value), not garbage. Your checker
+must reject both.
 {extra}
 PROBLEM STATEMENT:
 {statement}
@@ -299,6 +302,22 @@ def author_checker(p: Problem, gen_code: str, log) -> tuple[bool, str | None]:
                     ok, _ = tools.judge(cases[0][0], b"", cases[0][2])
                     if ok:
                         problems.append("an EMPTY output was accepted")
+                # negative probes: the model's own near-miss wrong outputs for the first sample
+                if p.samples and not problems:
+                    probes = [normalize(b.encode()) for b in llm.code_blocks(text, "text")][:2]
+                    s_in = p.samples[0][0].encode()
+                    leaked = []
+                    for i, wrong in enumerate(probes, 1):
+                        if wrong.split() == ref_outs[0].split():
+                            continue  # identical to the reference: not a wrong output
+                        ok, _ = tools.judge(s_in, wrong, ref_outs[0])
+                        if ok:
+                            leaked.append(f"your WRONG output {i} for the first example was ACCEPTED (fix the "
+                                          f"checker, or the probe if it is actually correct):\n"
+                                          f"{wrong.decode(errors='replace')[:300]}")
+                    # a disputed probe is tolerated on the last attempt when the other one is rejected
+                    if leaked and not (attempt == MAX_REPAIRS and len(leaked) < len(probes)):
+                        problems.extend(leaked)
         if not problems:
             log(f"  author: checker ok (attempt {attempt + 1})")
             return True, code

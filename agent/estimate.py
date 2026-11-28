@@ -12,7 +12,7 @@ from . import author, targeted
 from .llm import estimate_tokens as est
 
 OUT_SCRIPT = 1500   # planned output of one generated script
-OUT_TARGET = 1500
+OUT_TARGET = 2000
 FEEDBACK = 300      # repair / feedback message
 
 
@@ -32,7 +32,7 @@ def problem_cost(p) -> dict:
     worst = [_rounds(x, OUT_SCRIPT, 1 + author.MAX_REPAIRS) for x in (v, g, c)]
     per_sol = []
     for sid, prog in p.solutions.items():
-        t = est(targeted.TASK.format(tests=1000, tl=p.time_limit, tl3=p.time_limit * 3, seeds=targeted.GEN_SEEDS,
+        t = est(targeted.TASK.format(reply=targeted.REPLY_TOKENS, angle="logic", angle_text=targeted.ANGLES[0][1], tests=1000, tl=p.time_limit, tl3=p.time_limit * 3, seeds=targeted.GEN_SEEDS,
                                      statement=p.statement, reference=ref, name=prog.path.name,
                                      solution=prog.path.read_text(encoding="utf-8", errors="replace"))) + 20
         per_sol.append((sid, t, _rounds(t, OUT_TARGET, 1), _rounds(t, OUT_TARGET, targeted.ATTEMPTS)))
