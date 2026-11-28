@@ -218,6 +218,9 @@ class Hunter:
 
         def draw(v):
             x = rnd.random()
+            if x < 0.04:   # boundary LENGTHS: type limits and the CPython 4300-digit int<->str limit
+                L = rnd.choice([10, 11, 19, 20, 4301, 4500, 4999, 5000, 2 * len(str(abs(v))) + 1])
+                return int(str(rnd.randint(1, 9)) + "".join(rnd.choice("0123456789") for _ in range(L - 1)))
             if x < 0.45:
                 return rnd.randint(1, 5)
             if x < 0.6:
@@ -257,6 +260,13 @@ class Hunter:
             if a is None:
                 return "invalid", None, []
             hits = [(s, v) for s in list(self.alive) for v in [self.judge.verdict(s, inp, a)[0]] if v]
+            hit_sols = {s for s, _ in hits}
+            for s in list(self.alive):
+                if s not in hit_sols and self.judge.strict_env_failure(s, inp):
+                    # breaks only in the strict environment -> server-checked candidate (top priority)
+                    # prefer the LONGEST number: the judge's limit is unknown (a 4526-digit probe was not enough)
+                    longest = max(len(m.group()) for m in num.finditer(inp))
+                    self.offer_candidate(s, inp, self.judge.tle_limit * (1 + longest / 1e5), "env_strict_int_digits")
             return "ok", inp, hits
 
         with ThreadPoolExecutor(self.cfg.workers) as ex:

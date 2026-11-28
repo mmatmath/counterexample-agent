@@ -382,22 +382,23 @@ if __name__ == "__main__":
         ctx = self._ctx(sol)
         prompt = self.WORST_PROMPT.format(ctx=ctx) + (
             f"\n\nGive {shapes} DIFFERENT candidate shapes (different hypotheses about the slow path), each as its own "
-            f"complete ```python block with its own PARAMS and gen.")
-        text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": prompt}],
-                             temperature=0.6, sample=0, max_tokens=8000, tag=f"{self.h.key(sol)}:worst")
+            f"complete ```python block with its own PARAMS and gen. Keep the analysis SHORT (at most 15 lines in "
+            f"total) — the code blocks are what matters. Knob ranges must be real ranges (low < high), not pinned.")
+        msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": prompt}]
+        text = self.llm.chat(msgs, temperature=0.6, sample=0, max_tokens=12000, tag=f"{self.h.key(sol)}:worst")
         codes = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
+        if not codes:   # the model reasoned until the length limit -> ask for the code only (cheap: output tokens)
+            msgs += [{"role": "assistant", "content": text[-6000:]},
+                     {"role": "user", "content": "Now output ONLY the code blocks (PARAMS + gen) for your best shapes."}]
+            text = self.llm.chat(msgs, temperature=0.3, sample=1, max_tokens=6000, tag=f"{self.h.key(sol)}:worst_code")
+            codes = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
         progs = []
         for i, code in enumerate(codes[:shapes + 1]):
             if not code or "PARAMS" not in code or "def gen" not in code:
                 continue
-            path = self._write(f"worst_{sol}_{i}.py", self.WORST_HARNESS.format(code=code))
-            try:
-                prog = compile_program(path, os.path.join(self.dir, "build"), f"worst{sol}")
-                r = run(prog, b"", tl=10, args=("params",))
-                params = {k: [int(v[0]), int(v[1])] for k, v in json.loads(r.out).items()}
-                progs.append((prog, params))
-            except Exception:
-                continue
+            got = self._worst_program(sol, i, code, msgs)
+            if got:
+                progs.append(got)
         best_overall = 0.0
         per = seconds / max(1, len(progs))
         for prog, params in progs:
@@ -410,6 +411,48 @@ if __name__ == "__main__":
             self.h.add_fact(sol, f"structured worst-case search ({len(progs)} shapes proposed by the model) reached "
                                  f"{best_overall:.2f}s, threshold {self.judge.tle_limit:.2f}s")
         return sol not in self.h.alive
+
+    def _worst_program(self, sol, i, code, msgs, repairs=2):
+        """Compile a shape generator and SELF-CHECK it: the upper corner and a random point of the knob space must
+        give inputs our validator accepts. Validator errors go back to the model (like for every other artifact)."""
+        for attempt in range(repairs + 1):
+            path = self._write(f"worst_{sol}_{i}_{attempt}.py", self.WORST_HARNESS.format(code=code))
+            err = None
+            try:
+                prog = compile_program(path, os.path.join(self.dir, "build"), f"worst{sol}")
+                r = run(prog, b"", tl=10, args=("params",))
+                params = {}
+                for k, v in json.loads(r.out).items():
+                    lo, hi = int(v[0]), int(v[1])
+                    params[k] = [min(lo, hi), max(lo, hi)]
+                rnd = random.Random(attempt)
+                probes = [{k: v[1] for k, v in params.items()}, {k: rnd.randint(*v) for k, v in params.items()}]
+                for p in probes:
+                    g = run(prog, b"", tl=15, ml_mb=4096, args=("1", json.dumps(p)))
+                    if not g.ok or not g.out.strip():
+                        err = f"gen({p}) crashed: {g.err.decode(errors='replace')[-400:]}"
+                        break
+                    ok, why = self.judge.validate(g.out)
+                    if not ok:
+                        err = f"gen({p}) produced an INVALID input: {why.strip()[-300:]}; input starts {g.out[:150]!r}"
+                        break
+                if err is None:
+                    return prog, params
+            except Exception as e:
+                err = f"harness error: {e!r}"
+            if attempt == repairs:
+                break
+            fix = msgs + [{"role": "assistant", "content": f"```python\n{code}\n```"},
+                          {"role": "user", "content": f"Running it failed: {err}\nFix it (keep the same shape idea). "
+                                                      f"Output only the corrected ```python block."}]
+            text = self.llm.chat(fix, temperature=0.3, sample=attempt, max_tokens=5000,
+                                 tag=f"{self.h.key(sol)}:worst_fix")
+            blocks = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
+            if not blocks:
+                break
+            code = blocks[0]
+        self.log.event("role_artifact_failed", task=self.h.task.id, sol=sol, what="worst_gen", err=(err or "")[:200])
+        return None
 
     def _param_search(self, sol, prog, params, seconds):
         """Random search + hill climbing over integer knobs; fitness = wrong CPU time on a valid input that the

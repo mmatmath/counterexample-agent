@@ -131,15 +131,18 @@ def _limits(ml_mb, stack_mb, lang):
 # Server-like environment. Python >= 3.11 limits int<->str conversion to 4300 digits; the judge does not
 # (hack 9-3 was RE locally on a 4526-digit number but NOT_HACKED on the server), so disable the limit.
 _RUN_ENV = dict(os.environ, PYTHONINTMAXSTRDIGITS="0")
+# "Strict" alternative environment: CPython defaults (4300-digit int<->str limit). The judge's exact setup is
+# unknown, so inputs that break a solution only here become server-checked CANDIDATES, not hacks.
+STRICT_ENV = {k: v for k, v in os.environ.items() if k != "PYTHONINTMAXSTRDIGITS"}
 
 
-def run(prog: Program, inp: bytes, tl: float, ml_mb: int = 256, stack_mb: int = 256, args=()) -> RunResult:
+def run(prog: Program, inp: bytes, tl: float, ml_mb: int = 256, stack_mb: int = 256, args=(), env=None) -> RunResult:
     """tl = CPU time limit in seconds; wall-clock kill at max(tl*2, tl+1)."""
     with tempfile.TemporaryFile() as fin, tempfile.TemporaryFile() as fout, tempfile.TemporaryFile() as ferr:
         fin.write(inp)
         fin.seek(0)
         t0 = time.monotonic()
-        p = subprocess.Popen(list(prog.cmd) + list(args), stdin=fin, stdout=fout, stderr=ferr, env=_RUN_ENV,
+        p = subprocess.Popen(list(prog.cmd) + list(args), stdin=fin, stdout=fout, stderr=ferr, env=env or _RUN_ENV,
                              preexec_fn=_limits(ml_mb + (64 if prog.lang == "py" else 0), stack_mb, prog.lang))
         killed = {"v": False}
 

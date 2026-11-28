@@ -3,8 +3,10 @@ import os
 import subprocess
 import tempfile
 
+import re
+
 from .compare import same_answer
-from .execute import run
+from .execute import STRICT_ENV, run
 
 
 class Judge:
@@ -44,6 +46,17 @@ class Judge:
                 paths.append(p)
             r = run(self.checker, b"", tl=10, ml_mb=2048, args=paths)
             return r.ok
+
+    def strict_env_failure(self, sol, inp):
+        """Environment-sensitive check: does the wrong solution fail under CPython's default int-digit limit?
+        Only meaningful for Python solutions and inputs containing a > 4300-digit number."""
+        w = self.wrongs[sol]
+        if w.lang != "py" or not re.search(rb"\d{4301}", inp):
+            return None
+        r = run(w, inp, tl=self.tle_limit, ml_mb=self.ml, stack_mb=self.cfg.stack_mb, env=STRICT_ENV)
+        if r.status == "RE" and b"Exceeds the limit" in r.err:
+            return "RE(strict-env int digits)"
+        return None
 
     # ---- verdicts ----
     def author_ok(self, inp):
