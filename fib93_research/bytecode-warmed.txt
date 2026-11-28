@@ -1,0 +1,242 @@
+  0           0 RESUME                   0
+
+  1           2 LOAD_CONST               0 (0)
+              4 LOAD_CONST               1 (None)
+              6 IMPORT_NAME              0 (random)
+              8 STORE_NAME               0 (random)
+
+  2          10 LOAD_CONST               0 (0)
+             12 LOAD_CONST               1 (None)
+             14 IMPORT_NAME              1 (sys)
+             16 STORE_NAME               1 (sys)
+
+  3          18 LOAD_CONST               0 (0)
+             20 LOAD_CONST               1 (None)
+             22 IMPORT_NAME              2 (copy)
+             24 STORE_NAME               2 (copy)
+
+  4          26 LOAD_CONST               0 (0)
+             28 LOAD_CONST               2 (('deque',))
+             30 IMPORT_NAME              3 (collections)
+             32 IMPORT_FROM              4 (deque)
+             34 STORE_NAME               4 (deque)
+             36 POP_TOP
+
+  5          38 LOAD_CONST               0 (0)
+             40 LOAD_CONST               1 (None)
+             42 IMPORT_NAME              5 (re)
+             44 STORE_NAME               5 (re)
+
+  7          46 LOAD_CONST               0 (0)
+             48 LOAD_CONST               1 (None)
+             50 IMPORT_NAME              6 (math)
+             52 STORE_NAME               6 (math)
+
+  8          54 LOAD_CONST               0 (0)
+             56 LOAD_CONST               1 (None)
+             58 IMPORT_NAME              0 (random)
+             60 STORE_NAME               0 (random)
+
+  9          62 LOAD_CONST               0 (0)
+             64 LOAD_CONST               1 (None)
+             66 IMPORT_NAME              1 (sys)
+             68 STORE_NAME               1 (sys)
+
+ 10          70 LOAD_CONST               0 (0)
+             72 LOAD_CONST               1 (None)
+             74 IMPORT_NAME              2 (copy)
+             76 STORE_NAME               2 (copy)
+
+ 11          78 LOAD_CONST               0 (0)
+             80 LOAD_CONST               2 (('deque',))
+             82 IMPORT_NAME              3 (collections)
+             84 IMPORT_FROM              4 (deque)
+             86 STORE_NAME               4 (deque)
+             88 POP_TOP
+
+ 14          90 LOAD_CONST               3 (100000)
+             92 STORE_NAME               7 (mod)
+
+ 15          94 PUSH_NULL
+             96 LOAD_NAME                8 (range)
+             98 LOAD_NAME                7 (mod)
+            100 CALL                     1
+            102 CACHE                    0 (counter: 1)
+            104 CACHE                    0 (func_version: 0)
+            106 CACHE                    0
+            108 GET_ITER
+            110 LOAD_FAST_AND_CLEAR      0 (i)
+            112 SWAP                     2
+            114 BUILD_LIST               0
+            116 SWAP                     2
+        >>  118 FOR_ITER_RANGE           4 (to 130)
+            120 CACHE                    0 (counter: 832)
+            122 STORE_FAST               0 (i)
+            124 BUILD_LIST               0
+            126 LIST_APPEND              2
+            128 JUMP_BACKWARD            6 (to 118)
+        >>  130 END_FOR
+            132 SWAP                     2
+            134 STORE_FAST               0 (i)
+            136 STORE_NAME               9 (a)
+
+ 16         138 LOAD_CONST               4 ((1, 1))
+            140 UNPACK_SEQUENCE          2
+            142 CACHE                    0 (counter: 1)
+            144 STORE_NAME              10 (f1)
+            146 STORE_NAME              11 (f2)
+
+ 17         148 LOAD_NAME                9 (a)
+            150 LOAD_CONST               5 (1)
+            152 BINARY_SUBSCR
+            154 CACHE                    0 (counter: 1)
+            156 LOAD_ATTR               25 (NULL|self + append)
+            158 CACHE                    0 (counter: 1)
+            160 CACHE                    0 (version: 0)
+            162 CACHE                    0
+            164 CACHE                    0 (keys_version: 0)
+            166 CACHE                    0
+            168 CACHE                    0 (descr: 0)
+            170 CACHE                    0
+            172 CACHE                    0
+            174 CACHE                    0
+            176 LOAD_CONST               5 (1)
+            178 CALL                     1
+            180 CACHE                    0 (counter: 1)
+            182 CACHE                    0 (func_version: 0)
+            184 CACHE                    0
+            186 POP_TOP
+
+ 18         188 LOAD_NAME               11 (f2)
+            190 LOAD_CONST               6 (10)
+            192 LOAD_CONST               7 (5001)
+            194 BINARY_OP                8 (**)
+            196 CACHE                    0 (counter: 1)
+            198 COMPARE_OP               2 (<)
+            200 CACHE                    0 (counter: 1)
+            202 POP_JUMP_IF_FALSE       40 (to 284)
+
+ 19     >>  204 LOAD_NAME               11 (f2)
+            206 LOAD_NAME               10 (f1)
+            208 LOAD_NAME               11 (f2)
+            210 BINARY_OP_ADD_INT        0 (+)
+            212 CACHE                    0 (counter: 832)
+            214 SWAP                     2
+            216 STORE_NAME              10 (f1)
+            218 STORE_NAME              11 (f2)
+
+ 20         220 LOAD_NAME                9 (a)
+            222 LOAD_NAME               11 (f2)
+            224 LOAD_NAME                7 (mod)
+            226 BINARY_OP                6 (%)
+            228 CACHE                    0 (counter: 10060)
+            230 BINARY_SUBSCR_LIST_INT
+            232 CACHE                    0 (counter: 832)
+            234 LOAD_ATTR_METHOD_NO_DICT    25 (NULL|self + append)
+            236 CACHE                    0 (counter: 832)
+            238 CACHE                    0 (version: 43)
+            240 CACHE                    0
+            242 CACHE                    0 (keys_version: 0)
+            244 CACHE                    0
+            246 CACHE                    0 (descr: 2017528893008)
+            248 CACHE                    0
+            250 CACHE                    0
+            252 CACHE                    0
+            254 LOAD_NAME               11 (f2)
+            256 CALL_NO_KW_LIST_APPEND     1
+            258 CACHE                    0 (counter: 832)
+            260 CACHE                    0 (func_version: 0)
+            262 CACHE                    0
+            264 POP_TOP
+
+ 18         266 LOAD_NAME               11 (f2)
+            268 LOAD_CONST               6 (10)
+            270 LOAD_CONST               7 (5001)
+            272 BINARY_OP                8 (**)
+            274 CACHE                    0 (counter: 10060)
+            276 COMPARE_OP               2 (<)
+            278 CACHE                    0 (counter: 10060)
+            280 POP_JUMP_IF_FALSE        1 (to 284)
+            282 JUMP_BACKWARD           40 (to 204)
+
+ 21     >>  284 PUSH_NULL
+            286 LOAD_NAME               13 (int)
+            288 PUSH_NULL
+            290 LOAD_NAME               14 (input)
+            292 CALL                     0
+            294 CACHE                    0 (counter: 1)
+            296 CACHE                    0 (func_version: 0)
+            298 CACHE                    0
+            300 CALL                     1
+            302 CACHE                    0 (counter: 1)
+            304 CACHE                    0 (func_version: 0)
+            306 CACHE                    0
+            308 STORE_NAME              15 (n)
+
+ 22         310 PUSH_NULL
+            312 LOAD_NAME                8 (range)
+            314 LOAD_NAME               15 (n)
+            316 CALL                     1
+            318 CACHE                    0 (counter: 1)
+            320 CACHE                    0 (func_version: 0)
+            322 CACHE                    0
+            324 GET_ITER
+        >>  326 FOR_ITER_RANGE          42 (to 414)
+            328 CACHE                    0 (counter: 832)
+            330 STORE_NAME              16 (i)
+
+ 23         332 PUSH_NULL
+            334 LOAD_NAME               13 (int)
+            336 PUSH_NULL
+            338 LOAD_NAME               14 (input)
+            340 CALL                     0
+            342 CACHE                    0 (counter: 1)
+            344 CACHE                    0 (func_version: 0)
+            346 CACHE                    0
+            348 CALL                     1
+            350 CACHE                    0 (counter: 1)
+            352 CACHE                    0 (func_version: 0)
+            354 CACHE                    0
+            356 STORE_NAME              17 (x)
+
+ 24         358 LOAD_NAME               17 (x)
+            360 LOAD_NAME                9 (a)
+            362 LOAD_NAME               17 (x)
+            364 LOAD_NAME                7 (mod)
+            366 BINARY_OP                6 (%)
+            368 CACHE                    0 (counter: 1)
+            370 BINARY_SUBSCR
+            372 CACHE                    0 (counter: 1)
+            374 CONTAINS_OP              0
+            376 POP_JUMP_IF_FALSE        9 (to 396)
+
+ 25         378 PUSH_NULL
+            380 LOAD_NAME               18 (print)
+            382 LOAD_CONST               8 ('Yes')
+            384 CALL                     1
+            386 CACHE                    0 (counter: 1)
+            388 CACHE                    0 (func_version: 0)
+            390 CACHE                    0
+            392 POP_TOP
+            394 JUMP_BACKWARD           35 (to 326)
+
+ 27     >>  396 PUSH_NULL
+            398 LOAD_NAME               18 (print)
+            400 LOAD_CONST               9 ('No')
+            402 CALL                     1
+            404 CACHE                    0 (counter: 17)
+            406 CACHE                    0 (func_version: 0)
+            408 CACHE                    0
+            410 POP_TOP
+            412 JUMP_BACKWARD           44 (to 326)
+
+ 22     >>  414 END_FOR
+            416 RETURN_CONST             1 (None)
+        >>  418 SWAP                     2
+            420 POP_TOP
+
+ 15         422 SWAP                     2
+            424 STORE_FAST               0 (i)
+            426 RERAISE                  0
+ExceptionTable:
+  114 to 130 -> 418 [2]

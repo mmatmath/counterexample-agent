@@ -1,0 +1,3334 @@
+{
+  "seed": 930711,
+  "arguments": {
+    "generations": 2,
+    "offspring": 10,
+    "screen_bytes": 131072,
+    "repeats": 5
+  },
+  "screening": [
+    {
+      "id": "g000",
+      "genome": {
+        "motif": [
+          10
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.5497444113832303e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g000",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 65532,
+        "no": 0,
+        "sha256": "b20be7093875680cdafc27e891bcd2b8ed4ff5ecbfe6b3b6de88962587e1e883",
+        "user_seconds": 1.015625,
+        "system_seconds": 0.15625,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.2702945999999429,
+        "cpu_cycles": 2814354795,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46088192,
+        "page_faults": 13395,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g001",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4305333028152895e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g001",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 0,
+        "no": 65532,
+        "sha256": "a733cf7f3cdaac93965c97c6f0f98c7a6725f0a5a12500b619a2c31ea666999e",
+        "user_seconds": 0.96875,
+        "system_seconds": 0.1875,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.2722449000002598,
+        "cpu_cycles": 2795633582,
+        "peak_working_set_bytes": 52846592,
+        "peak_commit_bytes": 46080000,
+        "page_faults": 13260,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.46875,
+        2.484375
+      ]
+    },
+    {
+      "id": "g002",
+      "genome": {
+        "motif": [
+          9
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4305333028152895e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g002",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 0,
+        "no": 65532,
+        "sha256": "b06c3a670d9d4838acc7e72f112664b2958251c7e650a7f3b39d0c47da95018d",
+        "user_seconds": 1.015625,
+        "system_seconds": 0.140625,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.4630576999998084,
+        "cpu_cycles": 3077685575,
+        "peak_working_set_bytes": 52838400,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13260,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.65625,
+        2.375
+      ]
+    },
+    {
+      "id": "g003",
+      "genome": {
+        "motif": [
+          2
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.5497444113832303e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g003",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 43688,
+        "yes": 0,
+        "no": 43688,
+        "sha256": "99a0f38aa55c05006168b994a0c712ace8e202482a0d4826a0b2c5f93415fe9c",
+        "user_seconds": 1.09375,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.3940090000005512,
+        "cpu_cycles": 2843256735,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13266,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        1.953125,
+        1.984375
+      ]
+    },
+    {
+      "id": "g004",
+      "genome": {
+        "motif": [
+          19
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 9.536888685435264e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g004",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 43688,
+        "yes": 43688,
+        "no": 0,
+        "sha256": "76fd3685d881ce36653442f97406e4f38d7de89edda62109938ee0ec723331c0",
+        "user_seconds": 0.921875,
+        "system_seconds": 0.171875,
+        "cpu_seconds": 1.09375,
+        "wall_seconds": 1.1379464000001462,
+        "cpu_cycles": 2578134614,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13357,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g005",
+      "genome": {
+        "motif": [
+          20
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 8.344777599755856e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g005",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 43688,
+        "yes": 43688,
+        "no": 0,
+        "sha256": "ff4ce962da48a709cb4052248e934cd1a6b70a9442290591b7a3c270f3e0a3e5",
+        "user_seconds": 0.921875,
+        "system_seconds": 0.15625,
+        "cpu_seconds": 1.078125,
+        "wall_seconds": 1.258039700000154,
+        "cpu_cycles": 2700398975,
+        "peak_working_set_bytes": 52781056,
+        "peak_commit_bytes": 46014464,
+        "page_faults": 13276,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        1.921875,
+        2.0
+      ]
+    },
+    {
+      "id": "g006",
+      "genome": {
+        "motif": [
+          22
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 3.576333257038224e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g006",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 32766,
+        "yes": 0,
+        "no": 32766,
+        "sha256": "52c20c764e777b387f7e809b72c209571c95c0bbe9b22ed94158956221329ad7",
+        "user_seconds": 0.84375,
+        "system_seconds": 0.171875,
+        "cpu_seconds": 1.015625,
+        "wall_seconds": 1.21039539999947,
+        "cpu_cycles": 2619420193,
+        "peak_working_set_bytes": 52785152,
+        "peak_commit_bytes": 45998080,
+        "page_faults": 13277,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g007",
+      "genome": {
+        "motif": [
+          23
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 4.768444342717632e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g007",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 32766,
+        "yes": 0,
+        "no": 32766,
+        "sha256": "fdfb7e06ddf724b6e2b75fac85d36ea4fae0b44d3791b9418156825820e8fd83",
+        "user_seconds": 0.890625,
+        "system_seconds": 0.140625,
+        "cpu_seconds": 1.03125,
+        "wall_seconds": 1.1746596000002683,
+        "cpu_cycles": 2595665013,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13358,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g008",
+      "genome": {
+        "motif": [
+          24
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 4.768444342717632e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g008",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 32766,
+        "yes": 0,
+        "no": 32766,
+        "sha256": "fb8a79fc3758b0751fe5651cac05b0415b31e83cc39a58d7f7f034d9acc31484",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.09375,
+        "cpu_seconds": 1.03125,
+        "wall_seconds": 1.1208157000000938,
+        "cpu_cycles": 2546251731,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13359,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g009",
+      "genome": {
+        "motif": [
+          25
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 3.576442403064105e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g009",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131066,
+        "queries": 26212,
+        "yes": 0,
+        "no": 26212,
+        "sha256": "a1012364474dd94b95b9b41c4c2ef8f9466c80bcb2698d7a54fc9d1d6b48ec4d",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 1.015625,
+        "wall_seconds": 1.1763718000001973,
+        "cpu_cycles": 2615233420,
+        "peak_working_set_bytes": 52809728,
+        "peak_commit_bytes": 46026752,
+        "page_faults": 13289,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g010",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 2.0265888456549935e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g010",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 32766,
+        "no": 32766,
+        "sha256": "b68f974e7b75c6af26a212ac47f28d1f1c27cb2645ed864bd9fe5b9ff0427cce",
+        "user_seconds": 1.078125,
+        "system_seconds": 0.15625,
+        "cpu_seconds": 1.234375,
+        "wall_seconds": 1.2849267000001419,
+        "cpu_cycles": 2890442366,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13358,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g011",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 2,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.5497444113832303e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g011",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 32766,
+        "no": 32766,
+        "sha256": "c677806a5d7e02608edf81dfa09dcdac6f37788dbeb94cf9dbcb1fb1f232bce6",
+        "user_seconds": 0.96875,
+        "system_seconds": 0.203125,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.2879518999998254,
+        "cpu_cycles": 2906039916,
+        "peak_working_set_bytes": 52858880,
+        "peak_commit_bytes": 46088192,
+        "page_faults": 13102,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.4375,
+        2.5625
+      ]
+    },
+    {
+      "id": "g012",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 2.0269599987790545e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g012",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131046,
+        "queries": 65520,
+        "yes": 32760,
+        "no": 32760,
+        "sha256": "e9ca61ede08f7a44fa0895c126ee87773929513890c98c01cc0216605744a0fd",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.28125,
+        "cpu_seconds": 1.234375,
+        "wall_seconds": 1.3183101999993596,
+        "cpu_cycles": 2933514610,
+        "peak_working_set_bytes": 52846592,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13261,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.53125,
+        2.421875
+      ]
+    },
+    {
+      "id": "g013",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 64,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.313808075094403e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g013",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130822,
+        "queries": 65408,
+        "yes": 32704,
+        "no": 32704,
+        "sha256": "a0b011138178e6e8b9b37da74309463cdddc36e1f5958b9b26b7167378fe151b",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.1875,
+        "cpu_seconds": 1.140625,
+        "wall_seconds": 1.2527460000001156,
+        "cpu_cycles": 2797042790,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13358,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.5,
+        2.390625
+      ]
+    },
+    {
+      "id": "g014",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4531504301325273e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g014",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 129030,
+        "queries": 64512,
+        "yes": 32256,
+        "no": 32256,
+        "sha256": "6cd7c006ef887a8b9ee23dbd06dc375750ed07f56eca68e772809f5378abc5ea",
+        "user_seconds": 0.90625,
+        "system_seconds": 0.25,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.3185217999998713,
+        "cpu_cycles": 2936020820,
+        "peak_working_set_bytes": 52858880,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13265,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.5,
+        2.390625
+      ]
+    },
+    {
+      "id": "g015",
+      "genome": {
+        "motif": [
+          10,
+          11,
+          12,
+          14,
+          17
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.0729327209192315e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g015",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131066,
+        "queries": 65530,
+        "yes": 65530,
+        "no": 0,
+        "sha256": "fa4a130aee64a5e6fdc488bfd27961f421e7cb9b23abe9068a66a3692ca963eb",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.171875,
+        "cpu_seconds": 1.109375,
+        "wall_seconds": 1.2060096000004705,
+        "cpu_cycles": 2798807463,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46120960,
+        "page_faults": 13052,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.453125,
+        2.46875
+      ]
+    },
+    {
+      "id": "g016",
+      "genome": {
+        "motif": [
+          9,
+          13,
+          15,
+          16,
+          18
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 8.345032273816245e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g016",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131066,
+        "queries": 65530,
+        "yes": 0,
+        "no": 65530,
+        "sha256": "fec2cbc07cffbe413872cb9a11e9b7fba88c7aaa42c4b51c7906c8904518953c",
+        "user_seconds": 0.828125,
+        "system_seconds": 0.25,
+        "cpu_seconds": 1.078125,
+        "wall_seconds": 1.2744235999998637,
+        "cpu_cycles": 2795528505,
+        "peak_working_set_bytes": 52842496,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13259,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.484375,
+        2.359375
+      ]
+    },
+    {
+      "id": "g017",
+      "genome": {
+        "motif": [
+          2,
+          19,
+          20,
+          24
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 5.961055707734684e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g017",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131059,
+        "queries": 40324,
+        "yes": 20162,
+        "no": 20162,
+        "sha256": "668a551c957ec38d738aaea082c6c39cf8a39609813b619d23ae3e90865f6f35",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.109375,
+        "cpu_seconds": 1.046875,
+        "wall_seconds": 1.1167263999996067,
+        "cpu_cycles": 2581230165,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13357,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        1.921875,
+        1.84375
+      ]
+    },
+    {
+      "id": "g018",
+      "genome": {
+        "motif": [
+          29
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 3.576606134594842e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g018",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131060,
+        "queries": 11914,
+        "yes": 0,
+        "no": 11914,
+        "sha256": "533ea3e2f459f9e06f926c2619e33b07b4d64bc62dbe2319eb01c8db0a5f84f5",
+        "user_seconds": 0.890625,
+        "system_seconds": 0.125,
+        "cpu_seconds": 1.015625,
+        "wall_seconds": 1.1285771999991994,
+        "cpu_cycles": 2509728732,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13362,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g019",
+      "genome": {
+        "motif": [
+          30
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g019",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131060,
+        "queries": 11914,
+        "yes": 0,
+        "no": 11914,
+        "sha256": "fd63b85dce66c7082315aaa8fb072252ab770bd092dc13e9f969c55320241a09",
+        "user_seconds": 0.875,
+        "system_seconds": 0.09375,
+        "cpu_seconds": 0.96875,
+        "wall_seconds": 1.1082414000002245,
+        "cpu_cycles": 2440030950,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46116864,
+        "page_faults": 13438,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g020",
+      "genome": {
+        "motif": [
+          31
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 4.768808179459789e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g020",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131060,
+        "queries": 11914,
+        "yes": 0,
+        "no": 11914,
+        "sha256": "4f0e7c662ff0ed064dd01c934f85c9f1f24b5029a883b10ca4f92057717a552d",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.09375,
+        "cpu_seconds": 1.03125,
+        "wall_seconds": 1.1264226000002964,
+        "cpu_cycles": 2431347631,
+        "peak_working_set_bytes": 52891648,
+        "peak_commit_bytes": 46108672,
+        "page_faults": 13401,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g021",
+      "genome": {
+        "motif": [
+          68
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g021",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130768,
+        "queries": 204,
+        "yes": 0,
+        "no": 204,
+        "sha256": "a002b91e194a8bb1bca34342db717295010e5ffe0d7cb9e60c923076a761e273",
+        "user_seconds": 0.890625,
+        "system_seconds": 0.015625,
+        "cpu_seconds": 0.90625,
+        "wall_seconds": 1.051328100000319,
+        "cpu_cycles": 2364325032,
+        "peak_working_set_bytes": 52862976,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13362,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g022",
+      "genome": {
+        "motif": [
+          72
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g022",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130533,
+        "queries": 203,
+        "yes": 0,
+        "no": 203,
+        "sha256": "1d815e33f5837c4bf0b185a52960bdfe397cd9800273d0a6dd8d2c66fbe383c8",
+        "user_seconds": 0.875,
+        "system_seconds": 0.0625,
+        "cpu_seconds": 0.9375,
+        "wall_seconds": 1.0117751999996472,
+        "cpu_cycles": 2349931818,
+        "peak_working_set_bytes": 52867072,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13362,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g023",
+      "genome": {
+        "motif": [
+          45
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g023",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130608,
+        "queries": 206,
+        "yes": 0,
+        "no": 206,
+        "sha256": "d11a7bdc0c9e0ed128e50efe8ff07fa45bb4c6224e1d212dabe6fbfe6018da3c",
+        "user_seconds": 0.921875,
+        "system_seconds": 0.046875,
+        "cpu_seconds": 0.96875,
+        "wall_seconds": 1.0171362000000954,
+        "cpu_cycles": 2370105768,
+        "peak_working_set_bytes": 52805632,
+        "peak_commit_bytes": 46026752,
+        "page_faults": 13283,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g024",
+      "genome": {
+        "motif": [
+          48
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g024",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130402,
+        "queries": 103,
+        "yes": 0,
+        "no": 103,
+        "sha256": "38353c25e565b42fb510160df3efae08bea38fc0b7a419d231faee827445b41c",
+        "user_seconds": 0.890625,
+        "system_seconds": 0.046875,
+        "cpu_seconds": 0.9375,
+        "wall_seconds": 1.0390360999999757,
+        "cpu_cycles": 2345162996,
+        "peak_working_set_bytes": 52858880,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13360,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g025",
+      "genome": {
+        "motif": [
+          104
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g025",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130029,
+        "queries": 26,
+        "yes": 0,
+        "no": 26,
+        "sha256": "f25e0fd2f31d99255e9c823c34dcdff728da1926a5c25629e9654c7e2e758cdd",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.03125,
+        "cpu_seconds": 0.96875,
+        "wall_seconds": 1.0133716000000277,
+        "cpu_cycles": 2354473557,
+        "peak_working_set_bytes": 51941376,
+        "peak_commit_bytes": 45215744,
+        "page_faults": 13112,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g026",
+      "genome": {
+        "motif": [
+          101
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.2016550154196372e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g026",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130029,
+        "queries": 26,
+        "yes": 26,
+        "no": 0,
+        "sha256": "0c3bf8f701502eb61e716ec3c27f1192974d25b15a38717f38797a1dbdf97211",
+        "user_seconds": 0.90625,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 0.984375,
+        "wall_seconds": 1.0782491999998456,
+        "cpu_cycles": 2350926223,
+        "peak_working_set_bytes": 52940800,
+        "peak_commit_bytes": 46206976,
+        "page_faults": 13379,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g027",
+      "genome": {
+        "motif": [
+          10
+        ],
+        "block": 1,
+        "tail": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "fitness_input_cpu_per_byte": 9.536961447787043e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g027",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131069,
+        "queries": 63032,
+        "yes": 63031,
+        "no": 1,
+        "sha256": "4c012128a0a26712a533e4ad09bf9a8e4b57aced73c04055015f76dcfbd7670e",
+        "user_seconds": 0.828125,
+        "system_seconds": 0.265625,
+        "cpu_seconds": 1.09375,
+        "wall_seconds": 1.268412200000057,
+        "cpu_cycles": 2786518648,
+        "peak_working_set_bytes": 52834304,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13259,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.390625,
+        2.5
+      ]
+    },
+    {
+      "id": "g028",
+      "genome": {
+        "motif": [
+          33
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 4.768808179459789e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g028",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131060,
+        "queries": 11914,
+        "yes": 0,
+        "no": 11914,
+        "sha256": "a561d9618113163ff9708b9efc64ea35e34d1d07c5550be739429067bc3e5aa1",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 1.03125,
+        "wall_seconds": 1.052833599999758,
+        "cpu_cycles": 2433924717,
+        "peak_working_set_bytes": 52838400,
+        "peak_commit_bytes": 46055424,
+        "page_faults": 13426,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g029",
+      "genome": {
+        "motif": [
+          10,
+          79
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g029",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 124494,
+        "queries": 118,
+        "yes": 59,
+        "no": 59,
+        "sha256": "d9a6b9e0c0e0db401457489647926c58366a97cb043222ac4f72dccacb399a9d",
+        "user_seconds": 0.890625,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 0.96875,
+        "wall_seconds": 1.1121632000003956,
+        "cpu_cycles": 2361501084,
+        "peak_working_set_bytes": 52858880,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13263,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g030",
+      "genome": {
+        "motif": [
+          10,
+          57
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g030",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131060,
+        "queries": 11396,
+        "yes": 5698,
+        "no": 5698,
+        "sha256": "b87fad4a64825551cb7c1e51b96b85ffe14f22cdb3e2a5bce5ff00d5fb267833",
+        "user_seconds": 0.875,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 0.953125,
+        "wall_seconds": 1.0889078000000154,
+        "cpu_cycles": 2413109082,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46100480,
+        "page_faults": 13396,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g031",
+      "genome": {
+        "motif": [
+          40
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 5.960782817685882e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g031",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131065,
+        "queries": 6553,
+        "yes": 0,
+        "no": 6553,
+        "sha256": "c30c3792ac3a5a3b2abc7669dfff2181365ac4c283d906b56886b3c1b06a4cf0",
+        "user_seconds": 1.0,
+        "system_seconds": 0.046875,
+        "cpu_seconds": 1.046875,
+        "wall_seconds": 1.086778000000777,
+        "cpu_cycles": 2461463335,
+        "peak_working_set_bytes": 52826112,
+        "peak_commit_bytes": 46055424,
+        "page_faults": 13327,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g032",
+      "genome": {
+        "motif": [
+          10,
+          18,
+          43
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g032",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 122886,
+        "queries": 15360,
+        "yes": 5120,
+        "no": 10240,
+        "sha256": "f0681d6b575466e5c4f14f144451a1ba18d00afbda2cfb6ec6f155f83a70052c",
+        "user_seconds": 0.828125,
+        "system_seconds": 0.125,
+        "cpu_seconds": 0.953125,
+        "wall_seconds": 1.0703544000007241,
+        "cpu_cycles": 2404808414,
+        "peak_working_set_bytes": 52793344,
+        "peak_commit_bytes": 46039040,
+        "page_faults": 13280,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g033",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.549839007492637e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g033",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131062,
+        "queries": 65528,
+        "yes": 0,
+        "no": 65528,
+        "sha256": "7ee2158eff221bf3341f14ce87aa4462e4dfd62c17837cb9571a1b905fa15374",
+        "user_seconds": 1.0,
+        "system_seconds": 0.171875,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.3031498000000283,
+        "cpu_cycles": 2938295461,
+        "peak_working_set_bytes": 52842496,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13260,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.46875,
+        2.5
+      ]
+    },
+    {
+      "id": "g034",
+      "genome": {
+        "motif": [
+          91,
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 7.56475429678044e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g034",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 103275,
+        "queries": 48,
+        "yes": 0,
+        "no": 48,
+        "sha256": "7d95f35f4daaacc47bb0cb06492e665113e29b65909bbadd78a4f94507d14a9f",
+        "user_seconds": 0.90625,
+        "system_seconds": 0.140625,
+        "cpu_seconds": 1.046875,
+        "wall_seconds": 1.0835552000007738,
+        "cpu_cycles": 2363445416,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46088192,
+        "page_faults": 13396,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        0.96875,
+        0.953125
+      ]
+    },
+    {
+      "id": "g035",
+      "genome": {
+        "motif": [
+          84
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g035",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130823,
+        "queries": 62,
+        "yes": 0,
+        "no": 62,
+        "sha256": "1c4cee259ac3456f197b063568408a5664198ce3742c75d06acc7175ef9157ef",
+        "user_seconds": 0.84375,
+        "system_seconds": 0.0625,
+        "cpu_seconds": 0.90625,
+        "wall_seconds": 1.0766456999999718,
+        "cpu_cycles": 2374778989,
+        "peak_working_set_bytes": 52760576,
+        "peak_commit_bytes": 45998080,
+        "page_faults": 13276,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g036",
+      "genome": {
+        "motif": [
+          2,
+          58
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 0.0,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g036",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 10922,
+        "yes": 0,
+        "no": 10922,
+        "sha256": "cc9fd7d1f09ecba9709ab05ee6d9acb178ea1443efe2fd9f41228fa65ef4e4de",
+        "user_seconds": 0.71875,
+        "system_seconds": 0.1875,
+        "cpu_seconds": 0.90625,
+        "wall_seconds": 1.1170367000004262,
+        "cpu_cycles": 2467866320,
+        "peak_working_set_bytes": 52826112,
+        "peak_commit_bytes": 46059520,
+        "page_faults": 13327,
+        "status": "ok",
+        "returncode": 0
+      }
+    },
+    {
+      "id": "g037",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4417088286404108e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g037",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130054,
+        "queries": 65024,
+        "yes": 0,
+        "no": 65024,
+        "sha256": "8e771a97a60310880c1ccf3b89bfd0f38af3c5ed698dc62d1eb45b372539ffb6",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.203125,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.2647409000001062,
+        "cpu_cycles": 2883425882,
+        "peak_working_set_bytes": 52842496,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13261,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.46875,
+        2.515625
+      ]
+    },
+    {
+      "id": "g038",
+      "genome": {
+        "motif": [
+          10
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 9.611392190936074e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g038",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130054,
+        "queries": 65024,
+        "yes": 65024,
+        "no": 0,
+        "sha256": "2c66adbe9b8ac19744a8f7f77257bcf0c0353f29e52345ff9461413766fc9b24",
+        "user_seconds": 0.78125,
+        "system_seconds": 0.3125,
+        "cpu_seconds": 1.09375,
+        "wall_seconds": 1.282684099999642,
+        "cpu_cycles": 2823183655,
+        "peak_working_set_bytes": 52817920,
+        "peak_commit_bytes": 46051328,
+        "page_faults": 13324,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.40625,
+        2.5
+      ]
+    }
+  ],
+  "promotion": [
+    {
+      "id": "g002",
+      "genome": {
+        "motif": [
+          9
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4305333028152895e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g002",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 0,
+        "no": 65532,
+        "sha256": "b06c3a670d9d4838acc7e72f112664b2958251c7e650a7f3b39d0c47da95018d",
+        "user_seconds": 1.015625,
+        "system_seconds": 0.140625,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.4630576999998084,
+        "cpu_cycles": 3077685575,
+        "peak_working_set_bytes": 52838400,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13260,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.65625,
+        2.375
+      ]
+    },
+    {
+      "id": "g011",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 2,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.5497444113832303e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g011",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 32766,
+        "no": 32766,
+        "sha256": "c677806a5d7e02608edf81dfa09dcdac6f37788dbeb94cf9dbcb1fb1f232bce6",
+        "user_seconds": 0.96875,
+        "system_seconds": 0.203125,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.2879518999998254,
+        "cpu_cycles": 2906039916,
+        "peak_working_set_bytes": 52858880,
+        "peak_commit_bytes": 46088192,
+        "page_faults": 13102,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.4375,
+        2.5625
+      ]
+    },
+    {
+      "id": "g037",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4417088286404108e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g037",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130054,
+        "queries": 65024,
+        "yes": 0,
+        "no": 65024,
+        "sha256": "8e771a97a60310880c1ccf3b89bfd0f38af3c5ed698dc62d1eb45b372539ffb6",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.203125,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.2647409000001062,
+        "cpu_cycles": 2883425882,
+        "peak_working_set_bytes": 52842496,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13261,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.46875,
+        2.515625
+      ]
+    },
+    {
+      "id": "g033",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.549839007492637e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g033",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131062,
+        "queries": 65528,
+        "yes": 0,
+        "no": 65528,
+        "sha256": "7ee2158eff221bf3341f14ce87aa4462e4dfd62c17837cb9571a1b905fa15374",
+        "user_seconds": 1.0,
+        "system_seconds": 0.171875,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.3031498000000283,
+        "cpu_cycles": 2938295461,
+        "peak_working_set_bytes": 52842496,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13260,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.46875,
+        2.5
+      ]
+    },
+    {
+      "id": "g012",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 2.0269599987790545e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g012",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131046,
+        "queries": 65520,
+        "yes": 32760,
+        "no": 32760,
+        "sha256": "e9ca61ede08f7a44fa0895c126ee87773929513890c98c01cc0216605744a0fd",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.28125,
+        "cpu_seconds": 1.234375,
+        "wall_seconds": 1.3183101999993596,
+        "cpu_cycles": 2933514610,
+        "peak_working_set_bytes": 52846592,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13261,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.53125,
+        2.421875
+      ]
+    },
+    {
+      "id": "g001",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4305333028152895e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g001",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 65532,
+        "yes": 0,
+        "no": 65532,
+        "sha256": "a733cf7f3cdaac93965c97c6f0f98c7a6725f0a5a12500b619a2c31ea666999e",
+        "user_seconds": 0.96875,
+        "system_seconds": 0.1875,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.2722449000002598,
+        "cpu_cycles": 2795633582,
+        "peak_working_set_bytes": 52846592,
+        "peak_commit_bytes": 46080000,
+        "page_faults": 13260,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.46875,
+        2.484375
+      ]
+    },
+    {
+      "id": "g015",
+      "genome": {
+        "motif": [
+          10,
+          11,
+          12,
+          14,
+          17
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.0729327209192315e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g015",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131066,
+        "queries": 65530,
+        "yes": 65530,
+        "no": 0,
+        "sha256": "fa4a130aee64a5e6fdc488bfd27961f421e7cb9b23abe9068a66a3692ca963eb",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.171875,
+        "cpu_seconds": 1.109375,
+        "wall_seconds": 1.2060096000004705,
+        "cpu_cycles": 2798807463,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46120960,
+        "page_faults": 13052,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.453125,
+        2.46875
+      ]
+    },
+    {
+      "id": "g038",
+      "genome": {
+        "motif": [
+          10
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 9.611392190936074e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g038",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130054,
+        "queries": 65024,
+        "yes": 65024,
+        "no": 0,
+        "sha256": "2c66adbe9b8ac19744a8f7f77257bcf0c0353f29e52345ff9461413766fc9b24",
+        "user_seconds": 0.78125,
+        "system_seconds": 0.3125,
+        "cpu_seconds": 1.09375,
+        "wall_seconds": 1.282684099999642,
+        "cpu_cycles": 2823183655,
+        "peak_working_set_bytes": 52817920,
+        "peak_commit_bytes": 46051328,
+        "page_faults": 13324,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.40625,
+        2.5
+      ]
+    },
+    {
+      "id": "g014",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.4531504301325273e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g014",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 129030,
+        "queries": 64512,
+        "yes": 32256,
+        "no": 32256,
+        "sha256": "6cd7c006ef887a8b9ee23dbd06dc375750ed07f56eca68e772809f5378abc5ea",
+        "user_seconds": 0.90625,
+        "system_seconds": 0.25,
+        "cpu_seconds": 1.15625,
+        "wall_seconds": 1.3185217999998713,
+        "cpu_cycles": 2936020820,
+        "peak_working_set_bytes": 52858880,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13265,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.5,
+        2.390625
+      ]
+    },
+    {
+      "id": "g013",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 64,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.313808075094403e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g013",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 130822,
+        "queries": 65408,
+        "yes": 32704,
+        "no": 32704,
+        "sha256": "a0b011138178e6e8b9b37da74309463cdddc36e1f5958b9b26b7167378fe151b",
+        "user_seconds": 0.953125,
+        "system_seconds": 0.1875,
+        "cpu_seconds": 1.140625,
+        "wall_seconds": 1.2527460000001156,
+        "cpu_cycles": 2797042790,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13358,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.5,
+        2.390625
+      ]
+    },
+    {
+      "id": "g027",
+      "genome": {
+        "motif": [
+          10
+        ],
+        "block": 1,
+        "tail": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "fitness_input_cpu_per_byte": 9.536961447787043e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g027",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131069,
+        "queries": 63032,
+        "yes": 63031,
+        "no": 1,
+        "sha256": "4c012128a0a26712a533e4ad09bf9a8e4b57aced73c04055015f76dcfbd7670e",
+        "user_seconds": 0.828125,
+        "system_seconds": 0.265625,
+        "cpu_seconds": 1.09375,
+        "wall_seconds": 1.268412200000057,
+        "cpu_cycles": 2786518648,
+        "peak_working_set_bytes": 52834304,
+        "peak_commit_bytes": 46075904,
+        "page_faults": 13259,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.390625,
+        2.5
+      ]
+    },
+    {
+      "id": "g016",
+      "genome": {
+        "motif": [
+          9,
+          13,
+          15,
+          16,
+          18
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 8.345032273816245e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g016",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131066,
+        "queries": 65530,
+        "yes": 0,
+        "no": 65530,
+        "sha256": "fec2cbc07cffbe413872cb9a11e9b7fba88c7aaa42c4b51c7906c8904518953c",
+        "user_seconds": 0.828125,
+        "system_seconds": 0.25,
+        "cpu_seconds": 1.078125,
+        "wall_seconds": 1.2744235999998637,
+        "cpu_cycles": 2795528505,
+        "peak_working_set_bytes": 52842496,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13259,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        2.484375,
+        2.359375
+      ]
+    },
+    {
+      "id": "g003",
+      "genome": {
+        "motif": [
+          2
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 1.5497444113832303e-06,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g003",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 43688,
+        "yes": 0,
+        "no": 43688,
+        "sha256": "99a0f38aa55c05006168b994a0c712ace8e202482a0d4826a0b2c5f93415fe9c",
+        "user_seconds": 1.09375,
+        "system_seconds": 0.078125,
+        "cpu_seconds": 1.171875,
+        "wall_seconds": 1.3940090000005512,
+        "cpu_cycles": 2843256735,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46071808,
+        "page_faults": 13266,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        1.953125,
+        1.984375
+      ]
+    },
+    {
+      "id": "g005",
+      "genome": {
+        "motif": [
+          20
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 8.344777599755856e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g005",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131070,
+        "queries": 43688,
+        "yes": 43688,
+        "no": 0,
+        "sha256": "ff4ce962da48a709cb4052248e934cd1a6b70a9442290591b7a3c270f3e0a3e5",
+        "user_seconds": 0.921875,
+        "system_seconds": 0.15625,
+        "cpu_seconds": 1.078125,
+        "wall_seconds": 1.258039700000154,
+        "cpu_cycles": 2700398975,
+        "peak_working_set_bytes": 52781056,
+        "peak_commit_bytes": 46014464,
+        "page_faults": 13276,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        1.921875,
+        2.0
+      ]
+    },
+    {
+      "id": "g017",
+      "genome": {
+        "motif": [
+          2,
+          19,
+          20,
+          24
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 5.961055707734684e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g017",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 131059,
+        "queries": 40324,
+        "yes": 20162,
+        "no": 20162,
+        "sha256": "668a551c957ec38d738aaea082c6c39cf8a39609813b619d23ae3e90865f6f35",
+        "user_seconds": 0.9375,
+        "system_seconds": 0.109375,
+        "cpu_seconds": 1.046875,
+        "wall_seconds": 1.1167263999996067,
+        "cpu_cycles": 2581230165,
+        "peak_working_set_bytes": 52854784,
+        "peak_commit_bytes": 46067712,
+        "page_faults": 13357,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        1.921875,
+        1.84375
+      ]
+    },
+    {
+      "id": "g034",
+      "genome": {
+        "motif": [
+          91,
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "fitness_input_cpu_per_byte": 7.56475429678044e-07,
+      "screen": {
+        "phase": "screen",
+        "candidate": "g034",
+        "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "digit_limit": "unlimited",
+        "bytes": 103275,
+        "queries": 48,
+        "yes": 0,
+        "no": 48,
+        "sha256": "7d95f35f4daaacc47bb0cb06492e665113e29b65909bbadd78a4f94507d14a9f",
+        "user_seconds": 0.90625,
+        "system_seconds": 0.140625,
+        "cpu_seconds": 1.046875,
+        "wall_seconds": 1.0835552000007738,
+        "cpu_cycles": 2363445416,
+        "peak_working_set_bytes": 52875264,
+        "peak_commit_bytes": 46088192,
+        "page_faults": 13396,
+        "status": "ok",
+        "returncode": 0
+      },
+      "promotion_cpu_seconds": [
+        0.96875,
+        0.953125
+      ]
+    }
+  ],
+  "finalists": {
+    "01-g002": {
+      "file": "tests/01-g002.in",
+      "genome": {
+        "motif": [
+          9
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048575,
+        "queries": 524284,
+        "yes": 0,
+        "no": 524284,
+        "sha256": "3956281c1c0d3e6a2ba5e0b8d174a94fb0c6d1ac4b691ebc4912bac5e2b06464"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "01-g002",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "3956281c1c0d3e6a2ba5e0b8d174a94fb0c6d1ac4b691ebc4912bac5e2b06464",
+          "user_seconds": 1.421875,
+          "system_seconds": 1.015625,
+          "cpu_seconds": 2.4375,
+          "wall_seconds": 2.750065100000029,
+          "cpu_cycles": 6183132152,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46075904,
+          "page_faults": 13268,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "01-g002",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "3956281c1c0d3e6a2ba5e0b8d174a94fb0c6d1ac4b691ebc4912bac5e2b06464",
+          "user_seconds": 1.484375,
+          "system_seconds": 0.96875,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.667014999999992,
+          "cpu_cycles": 6126144220,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13261,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "01-g002",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "3956281c1c0d3e6a2ba5e0b8d174a94fb0c6d1ac4b691ebc4912bac5e2b06464",
+          "user_seconds": 1.5625,
+          "system_seconds": 0.953125,
+          "cpu_seconds": 2.515625,
+          "wall_seconds": 2.6931644999995115,
+          "cpu_cycles": 6136421789,
+          "peak_working_set_bytes": 52850688,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13261,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "01-g002",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "3956281c1c0d3e6a2ba5e0b8d174a94fb0c6d1ac4b691ebc4912bac5e2b06464",
+          "user_seconds": 1.453125,
+          "system_seconds": 0.90625,
+          "cpu_seconds": 2.359375,
+          "wall_seconds": 2.5879408999999214,
+          "cpu_cycles": 5957300299,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13261,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "01-g002",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "3956281c1c0d3e6a2ba5e0b8d174a94fb0c6d1ac4b691ebc4912bac5e2b06464",
+          "user_seconds": 1.625,
+          "system_seconds": 0.8125,
+          "cpu_seconds": 2.4375,
+          "wall_seconds": 2.554716099999496,
+          "cpu_cycles": 5999489690,
+          "peak_working_set_bytes": 52875264,
+          "peak_commit_bytes": 46096384,
+          "page_faults": 13301,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.4375,
+        "median_user_seconds": 1.484375,
+        "median_system_seconds": 0.953125,
+        "median_wall_seconds": 2.667014999999992,
+        "median_cpu_cycles": 6126144220.0,
+        "cpu_min_seconds": 2.359375,
+        "cpu_max_seconds": 2.515625,
+        "relative_to_control": 0.968944099378882,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52875264.0,
+        "peak_commit_bytes": 46096384.0
+      }
+    },
+    "02-g011": {
+      "file": "tests/02-g011.in",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 2,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048575,
+        "queries": 524284,
+        "yes": 262142,
+        "no": 262142,
+        "sha256": "728c615c1f04436e05bb66a5e7a7c93a24f99f58a9277c278ce5783f8cf11f1d"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "02-g011",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 262142,
+          "no": 262142,
+          "sha256": "728c615c1f04436e05bb66a5e7a7c93a24f99f58a9277c278ce5783f8cf11f1d",
+          "user_seconds": 1.46875,
+          "system_seconds": 1.03125,
+          "cpu_seconds": 2.5,
+          "wall_seconds": 2.7919357000000673,
+          "cpu_cycles": 6116044626,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13262,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "02-g011",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 262142,
+          "no": 262142,
+          "sha256": "728c615c1f04436e05bb66a5e7a7c93a24f99f58a9277c278ce5783f8cf11f1d",
+          "user_seconds": 1.53125,
+          "system_seconds": 1.0625,
+          "cpu_seconds": 2.59375,
+          "wall_seconds": 2.841165299999375,
+          "cpu_cycles": 6382058602,
+          "peak_working_set_bytes": 52764672,
+          "peak_commit_bytes": 45993984,
+          "page_faults": 13079,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "02-g011",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 262142,
+          "no": 262142,
+          "sha256": "728c615c1f04436e05bb66a5e7a7c93a24f99f58a9277c278ce5783f8cf11f1d",
+          "user_seconds": 1.375,
+          "system_seconds": 1.125,
+          "cpu_seconds": 2.5,
+          "wall_seconds": 2.6665225999995528,
+          "cpu_cycles": 6047546433,
+          "peak_working_set_bytes": 52785152,
+          "peak_commit_bytes": 46002176,
+          "page_faults": 13373,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "02-g011",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 262142,
+          "no": 262142,
+          "sha256": "728c615c1f04436e05bb66a5e7a7c93a24f99f58a9277c278ce5783f8cf11f1d",
+          "user_seconds": 1.34375,
+          "system_seconds": 1.109375,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.524254999999357,
+          "cpu_cycles": 5976625569,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13266,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "02-g011",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 262142,
+          "no": 262142,
+          "sha256": "728c615c1f04436e05bb66a5e7a7c93a24f99f58a9277c278ce5783f8cf11f1d",
+          "user_seconds": 1.484375,
+          "system_seconds": 0.84375,
+          "cpu_seconds": 2.328125,
+          "wall_seconds": 2.5730374000004304,
+          "cpu_cycles": 6051021313,
+          "peak_working_set_bytes": 52891648,
+          "peak_commit_bytes": 46116864,
+          "page_faults": 13368,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.5,
+        "median_user_seconds": 1.46875,
+        "median_system_seconds": 1.0625,
+        "median_wall_seconds": 2.6665225999995528,
+        "median_cpu_cycles": 6051021313.0,
+        "cpu_min_seconds": 2.328125,
+        "cpu_max_seconds": 2.59375,
+        "relative_to_control": 0.9937888198757764,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52891648.0,
+        "peak_commit_bytes": 46116864.0
+      }
+    },
+    "03-g037": {
+      "file": "tests/03-g037.in",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1047559,
+        "queries": 523776,
+        "yes": 0,
+        "no": 523776,
+        "sha256": "75bba7ddc525dd7b4057b9bfaa6f841c1a151e0da2169918267fb1167e86d24a"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "03-g037",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 0,
+          "no": 523776,
+          "sha256": "75bba7ddc525dd7b4057b9bfaa6f841c1a151e0da2169918267fb1167e86d24a",
+          "user_seconds": 1.40625,
+          "system_seconds": 1.046875,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.7128131999998004,
+          "cpu_cycles": 6014570297,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46075904,
+          "page_faults": 13359,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "03-g037",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 0,
+          "no": 523776,
+          "sha256": "75bba7ddc525dd7b4057b9bfaa6f841c1a151e0da2169918267fb1167e86d24a",
+          "user_seconds": 1.359375,
+          "system_seconds": 1.0625,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.662278900000274,
+          "cpu_cycles": 6058858774,
+          "peak_working_set_bytes": 52838400,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13260,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "03-g037",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 0,
+          "no": 523776,
+          "sha256": "75bba7ddc525dd7b4057b9bfaa6f841c1a151e0da2169918267fb1167e86d24a",
+          "user_seconds": 1.609375,
+          "system_seconds": 0.890625,
+          "cpu_seconds": 2.5,
+          "wall_seconds": 2.740791299999728,
+          "cpu_cycles": 6125288592,
+          "peak_working_set_bytes": 52826112,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13287,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "03-g037",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 0,
+          "no": 523776,
+          "sha256": "75bba7ddc525dd7b4057b9bfaa6f841c1a151e0da2169918267fb1167e86d24a",
+          "user_seconds": 1.5,
+          "system_seconds": 0.921875,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.6534050000000207,
+          "cpu_cycles": 5972635219,
+          "peak_working_set_bytes": 52809728,
+          "peak_commit_bytes": 46047232,
+          "page_faults": 13381,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "03-g037",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 0,
+          "no": 523776,
+          "sha256": "75bba7ddc525dd7b4057b9bfaa6f841c1a151e0da2169918267fb1167e86d24a",
+          "user_seconds": 1.453125,
+          "system_seconds": 0.96875,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.621512900000198,
+          "cpu_cycles": 6083662611,
+          "peak_working_set_bytes": 52850688,
+          "peak_commit_bytes": 46063616,
+          "page_faults": 13356,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.421875,
+        "median_user_seconds": 1.453125,
+        "median_system_seconds": 0.96875,
+        "median_wall_seconds": 2.662278900000274,
+        "median_cpu_cycles": 6058858774.0,
+        "cpu_min_seconds": 2.421875,
+        "cpu_max_seconds": 2.5,
+        "relative_to_control": 0.9627329192546584,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52854784.0,
+        "peak_commit_bytes": 46075904.0
+      }
+    },
+    "04-g033": {
+      "file": "tests/04-g033.in",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048567,
+        "queries": 524280,
+        "yes": 0,
+        "no": 524280,
+        "sha256": "315a58ca070f51c94fc3d02d8eb5c14fb6ee065b598918b3778222e7e77036f4"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "04-g033",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 0,
+          "no": 524280,
+          "sha256": "315a58ca070f51c94fc3d02d8eb5c14fb6ee065b598918b3778222e7e77036f4",
+          "user_seconds": 1.59375,
+          "system_seconds": 0.828125,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.8433678000001237,
+          "cpu_cycles": 6089822170,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13359,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "04-g033",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 0,
+          "no": 524280,
+          "sha256": "315a58ca070f51c94fc3d02d8eb5c14fb6ee065b598918b3778222e7e77036f4",
+          "user_seconds": 1.359375,
+          "system_seconds": 1.015625,
+          "cpu_seconds": 2.375,
+          "wall_seconds": 2.729785499999707,
+          "cpu_cycles": 6006434506,
+          "peak_working_set_bytes": 52891648,
+          "peak_commit_bytes": 46125056,
+          "page_faults": 13279,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "04-g033",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 0,
+          "no": 524280,
+          "sha256": "315a58ca070f51c94fc3d02d8eb5c14fb6ee065b598918b3778222e7e77036f4",
+          "user_seconds": 1.28125,
+          "system_seconds": 1.140625,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.7573780000002444,
+          "cpu_cycles": 6014404743,
+          "peak_working_set_bytes": 52858880,
+          "peak_commit_bytes": 46084096,
+          "page_faults": 13006,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "04-g033",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 0,
+          "no": 524280,
+          "sha256": "315a58ca070f51c94fc3d02d8eb5c14fb6ee065b598918b3778222e7e77036f4",
+          "user_seconds": 1.359375,
+          "system_seconds": 0.984375,
+          "cpu_seconds": 2.34375,
+          "wall_seconds": 2.758389399999942,
+          "cpu_cycles": 6029736996,
+          "peak_working_set_bytes": 52793344,
+          "peak_commit_bytes": 46006272,
+          "page_faults": 13379,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "04-g033",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 0,
+          "no": 524280,
+          "sha256": "315a58ca070f51c94fc3d02d8eb5c14fb6ee065b598918b3778222e7e77036f4",
+          "user_seconds": 1.40625,
+          "system_seconds": 0.984375,
+          "cpu_seconds": 2.390625,
+          "wall_seconds": 2.714872400000786,
+          "cpu_cycles": 6180280668,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46075904,
+          "page_faults": 13358,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.390625,
+        "median_user_seconds": 1.359375,
+        "median_system_seconds": 0.984375,
+        "median_wall_seconds": 2.7573780000002444,
+        "median_cpu_cycles": 6029736996.0,
+        "cpu_min_seconds": 2.34375,
+        "cpu_max_seconds": 2.421875,
+        "relative_to_control": 0.9503105590062112,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52891648.0,
+        "peak_commit_bytes": 46125056.0
+      }
+    },
+    "05-g012": {
+      "file": "tests/05-g012.in",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 8,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048551,
+        "queries": 524272,
+        "yes": 262136,
+        "no": 262136,
+        "sha256": "1a3d2066fd1285beefd1d42d60a169406cd2acd6dfebde00eff49a6800dd482f"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "05-g012",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048551,
+          "queries": 524272,
+          "yes": 262136,
+          "no": 262136,
+          "sha256": "1a3d2066fd1285beefd1d42d60a169406cd2acd6dfebde00eff49a6800dd482f",
+          "user_seconds": 1.515625,
+          "system_seconds": 1.0,
+          "cpu_seconds": 2.515625,
+          "wall_seconds": 2.662111399999958,
+          "cpu_cycles": 6118833707,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46059520,
+          "page_faults": 13331,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "05-g012",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048551,
+          "queries": 524272,
+          "yes": 262136,
+          "no": 262136,
+          "sha256": "1a3d2066fd1285beefd1d42d60a169406cd2acd6dfebde00eff49a6800dd482f",
+          "user_seconds": 1.359375,
+          "system_seconds": 1.09375,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.694083000000319,
+          "cpu_cycles": 6033841155,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13260,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "05-g012",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048551,
+          "queries": 524272,
+          "yes": 262136,
+          "no": 262136,
+          "sha256": "1a3d2066fd1285beefd1d42d60a169406cd2acd6dfebde00eff49a6800dd482f",
+          "user_seconds": 1.484375,
+          "system_seconds": 0.953125,
+          "cpu_seconds": 2.4375,
+          "wall_seconds": 2.6192790000004607,
+          "cpu_cycles": 6023994654,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46075904,
+          "page_faults": 13264,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "05-g012",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048551,
+          "queries": 524272,
+          "yes": 262136,
+          "no": 262136,
+          "sha256": "1a3d2066fd1285beefd1d42d60a169406cd2acd6dfebde00eff49a6800dd482f",
+          "user_seconds": 1.328125,
+          "system_seconds": 1.09375,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.7636374000003343,
+          "cpu_cycles": 6193453611,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46075904,
+          "page_faults": 13264,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "05-g012",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048551,
+          "queries": 524272,
+          "yes": 262136,
+          "no": 262136,
+          "sha256": "1a3d2066fd1285beefd1d42d60a169406cd2acd6dfebde00eff49a6800dd482f",
+          "user_seconds": 1.546875,
+          "system_seconds": 0.921875,
+          "cpu_seconds": 2.46875,
+          "wall_seconds": 2.606835499999761,
+          "cpu_cycles": 6121858068,
+          "peak_working_set_bytes": 52850688,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13357,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.453125,
+        "median_user_seconds": 1.484375,
+        "median_system_seconds": 1.0,
+        "median_wall_seconds": 2.662111399999958,
+        "median_cpu_cycles": 6118833707.0,
+        "cpu_min_seconds": 2.421875,
+        "cpu_max_seconds": 2.515625,
+        "relative_to_control": 0.9751552795031055,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52854784.0,
+        "peak_commit_bytes": 46075904.0
+      }
+    },
+    "06-g001": {
+      "file": "tests/06-g001.in",
+      "genome": {
+        "motif": [
+          18
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048575,
+        "queries": 524284,
+        "yes": 0,
+        "no": 524284,
+        "sha256": "f3fda211b0ac3e8c266de2199320566e626bc00cc76460746a4d7358aa86c3d8"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "06-g001",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "f3fda211b0ac3e8c266de2199320566e626bc00cc76460746a4d7358aa86c3d8",
+          "user_seconds": 1.328125,
+          "system_seconds": 1.0,
+          "cpu_seconds": 2.328125,
+          "wall_seconds": 2.7900543999994625,
+          "cpu_cycles": 6038453745,
+          "peak_working_set_bytes": 52912128,
+          "peak_commit_bytes": 46153728,
+          "page_faults": 13311,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "06-g001",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "f3fda211b0ac3e8c266de2199320566e626bc00cc76460746a4d7358aa86c3d8",
+          "user_seconds": 1.40625,
+          "system_seconds": 0.9375,
+          "cpu_seconds": 2.34375,
+          "wall_seconds": 2.7618180999998003,
+          "cpu_cycles": 6024217564,
+          "peak_working_set_bytes": 52875264,
+          "peak_commit_bytes": 46092288,
+          "page_faults": 13339,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "06-g001",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "f3fda211b0ac3e8c266de2199320566e626bc00cc76460746a4d7358aa86c3d8",
+          "user_seconds": 1.375,
+          "system_seconds": 1.09375,
+          "cpu_seconds": 2.46875,
+          "wall_seconds": 2.6471729000004416,
+          "cpu_cycles": 6034572953,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13359,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "06-g001",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "f3fda211b0ac3e8c266de2199320566e626bc00cc76460746a4d7358aa86c3d8",
+          "user_seconds": 1.453125,
+          "system_seconds": 1.03125,
+          "cpu_seconds": 2.484375,
+          "wall_seconds": 2.723714900000232,
+          "cpu_cycles": 6021787191,
+          "peak_working_set_bytes": 52858880,
+          "peak_commit_bytes": 46080000,
+          "page_faults": 13007,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "06-g001",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048575,
+          "queries": 524284,
+          "yes": 0,
+          "no": 524284,
+          "sha256": "f3fda211b0ac3e8c266de2199320566e626bc00cc76460746a4d7358aa86c3d8",
+          "user_seconds": 1.484375,
+          "system_seconds": 1.09375,
+          "cpu_seconds": 2.578125,
+          "wall_seconds": 2.9836599000000206,
+          "cpu_cycles": 6448335633,
+          "peak_working_set_bytes": 52838400,
+          "peak_commit_bytes": 46055424,
+          "page_faults": 13331,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.46875,
+        "median_user_seconds": 1.40625,
+        "median_system_seconds": 1.03125,
+        "median_wall_seconds": 2.7618180999998003,
+        "median_cpu_cycles": 6034572953.0,
+        "cpu_min_seconds": 2.328125,
+        "cpu_max_seconds": 2.578125,
+        "relative_to_control": 0.9813664596273292,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52912128.0,
+        "peak_commit_bytes": 46153728.0
+      }
+    },
+    "07-g015": {
+      "file": "tests/07-g015.in",
+      "genome": {
+        "motif": [
+          10,
+          11,
+          12,
+          14,
+          17
+        ],
+        "block": 1,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048567,
+        "queries": 524280,
+        "yes": 524280,
+        "no": 0,
+        "sha256": "7ecb95517fb8734f045935966beed4fb849e6c40ff3dfedebc579657080ec9ef"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "07-g015",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 524280,
+          "no": 0,
+          "sha256": "7ecb95517fb8734f045935966beed4fb849e6c40ff3dfedebc579657080ec9ef",
+          "user_seconds": 1.609375,
+          "system_seconds": 0.890625,
+          "cpu_seconds": 2.5,
+          "wall_seconds": 2.71275549999973,
+          "cpu_cycles": 6053706780,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13259,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "07-g015",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 524280,
+          "no": 0,
+          "sha256": "7ecb95517fb8734f045935966beed4fb849e6c40ff3dfedebc579657080ec9ef",
+          "user_seconds": 1.53125,
+          "system_seconds": 0.9375,
+          "cpu_seconds": 2.46875,
+          "wall_seconds": 2.6204538000001776,
+          "cpu_cycles": 6039334592,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13261,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "07-g015",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 524280,
+          "no": 0,
+          "sha256": "7ecb95517fb8734f045935966beed4fb849e6c40ff3dfedebc579657080ec9ef",
+          "user_seconds": 1.46875,
+          "system_seconds": 1.015625,
+          "cpu_seconds": 2.484375,
+          "wall_seconds": 2.705281300000024,
+          "cpu_cycles": 6074564423,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13263,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "07-g015",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 524280,
+          "no": 0,
+          "sha256": "7ecb95517fb8734f045935966beed4fb849e6c40ff3dfedebc579657080ec9ef",
+          "user_seconds": 1.484375,
+          "system_seconds": 0.9375,
+          "cpu_seconds": 2.421875,
+          "wall_seconds": 2.495265300000028,
+          "cpu_cycles": 5935815264,
+          "peak_working_set_bytes": 52887552,
+          "peak_commit_bytes": 46112768,
+          "page_faults": 13367,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "07-g015",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048567,
+          "queries": 524280,
+          "yes": 524280,
+          "no": 0,
+          "sha256": "7ecb95517fb8734f045935966beed4fb849e6c40ff3dfedebc579657080ec9ef",
+          "user_seconds": 1.453125,
+          "system_seconds": 1.0,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.5872870000002877,
+          "cpu_cycles": 6047385640,
+          "peak_working_set_bytes": 52867072,
+          "peak_commit_bytes": 46125056,
+          "page_faults": 13050,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.46875,
+        "median_user_seconds": 1.484375,
+        "median_system_seconds": 0.9375,
+        "median_wall_seconds": 2.6204538000001776,
+        "median_cpu_cycles": 6047385640.0,
+        "cpu_min_seconds": 2.421875,
+        "cpu_max_seconds": 2.5,
+        "relative_to_control": 0.9813664596273292,
+        "paired_wins": 2,
+        "pairs": 5,
+        "peak_working_set_bytes": 52887552.0,
+        "peak_commit_bytes": 46125056.0
+      }
+    },
+    "08-g038": {
+      "file": "tests/08-g038.in",
+      "genome": {
+        "motif": [
+          10
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1047559,
+        "queries": 523776,
+        "yes": 523776,
+        "no": 0,
+        "sha256": "96f3a63c747c9e81ecdbfa608296176ce42dd6cf49d77ebc204283daf9bd54f5"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "08-g038",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 523776,
+          "no": 0,
+          "sha256": "96f3a63c747c9e81ecdbfa608296176ce42dd6cf49d77ebc204283daf9bd54f5",
+          "user_seconds": 1.515625,
+          "system_seconds": 0.890625,
+          "cpu_seconds": 2.40625,
+          "wall_seconds": 2.650188000000526,
+          "cpu_cycles": 6048388351,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46063616,
+          "page_faults": 13263,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "08-g038",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 523776,
+          "no": 0,
+          "sha256": "96f3a63c747c9e81ecdbfa608296176ce42dd6cf49d77ebc204283daf9bd54f5",
+          "user_seconds": 1.34375,
+          "system_seconds": 1.125,
+          "cpu_seconds": 2.46875,
+          "wall_seconds": 2.7467390000001615,
+          "cpu_cycles": 5999653923,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13357,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "08-g038",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 523776,
+          "no": 0,
+          "sha256": "96f3a63c747c9e81ecdbfa608296176ce42dd6cf49d77ebc204283daf9bd54f5",
+          "user_seconds": 1.3125,
+          "system_seconds": 1.140625,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.812648099999933,
+          "cpu_cycles": 6043977102,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46088192,
+          "page_faults": 13293,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "08-g038",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 523776,
+          "no": 0,
+          "sha256": "96f3a63c747c9e81ecdbfa608296176ce42dd6cf49d77ebc204283daf9bd54f5",
+          "user_seconds": 1.578125,
+          "system_seconds": 0.859375,
+          "cpu_seconds": 2.4375,
+          "wall_seconds": 2.7086630000003424,
+          "cpu_cycles": 6064104626,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13360,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "08-g038",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1047559,
+          "queries": 523776,
+          "yes": 523776,
+          "no": 0,
+          "sha256": "96f3a63c747c9e81ecdbfa608296176ce42dd6cf49d77ebc204283daf9bd54f5",
+          "user_seconds": 1.484375,
+          "system_seconds": 1.03125,
+          "cpu_seconds": 2.515625,
+          "wall_seconds": 2.5736955000002126,
+          "cpu_cycles": 6048522875,
+          "peak_working_set_bytes": 52875264,
+          "peak_commit_bytes": 46100480,
+          "page_faults": 13396,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.453125,
+        "median_user_seconds": 1.484375,
+        "median_system_seconds": 1.03125,
+        "median_wall_seconds": 2.7086630000003424,
+        "median_cpu_cycles": 6048388351.0,
+        "cpu_min_seconds": 2.40625,
+        "cpu_max_seconds": 2.515625,
+        "relative_to_control": 0.9751552795031055,
+        "paired_wins": 2,
+        "pairs": 5,
+        "peak_working_set_bytes": 52875264.0,
+        "peak_commit_bytes": 46100480.0
+      }
+    },
+    "09-g014": {
+      "file": "tests/09-g014.in",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 512,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1046535,
+        "queries": 523264,
+        "yes": 261632,
+        "no": 261632,
+        "sha256": "13e8647a1241b4e3e956c953b05a8599a6081d3f30bed5ceb9a45dc4698fc004"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "09-g014",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1046535,
+          "queries": 523264,
+          "yes": 261632,
+          "no": 261632,
+          "sha256": "13e8647a1241b4e3e956c953b05a8599a6081d3f30bed5ceb9a45dc4698fc004",
+          "user_seconds": 1.546875,
+          "system_seconds": 0.9375,
+          "cpu_seconds": 2.484375,
+          "wall_seconds": 2.763630700000249,
+          "cpu_cycles": 5999362865,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46063616,
+          "page_faults": 13357,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "09-g014",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1046535,
+          "queries": 523264,
+          "yes": 261632,
+          "no": 261632,
+          "sha256": "13e8647a1241b4e3e956c953b05a8599a6081d3f30bed5ceb9a45dc4698fc004",
+          "user_seconds": 1.375,
+          "system_seconds": 1.03125,
+          "cpu_seconds": 2.40625,
+          "wall_seconds": 2.7446897999998328,
+          "cpu_cycles": 6051914166,
+          "peak_working_set_bytes": 52838400,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13259,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "09-g014",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1046535,
+          "queries": 523264,
+          "yes": 261632,
+          "no": 261632,
+          "sha256": "13e8647a1241b4e3e956c953b05a8599a6081d3f30bed5ceb9a45dc4698fc004",
+          "user_seconds": 1.40625,
+          "system_seconds": 0.96875,
+          "cpu_seconds": 2.375,
+          "wall_seconds": 2.632100700000592,
+          "cpu_cycles": 5995628315,
+          "peak_working_set_bytes": 52862976,
+          "peak_commit_bytes": 46108672,
+          "page_faults": 13300,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "09-g014",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1046535,
+          "queries": 523264,
+          "yes": 261632,
+          "no": 261632,
+          "sha256": "13e8647a1241b4e3e956c953b05a8599a6081d3f30bed5ceb9a45dc4698fc004",
+          "user_seconds": 1.671875,
+          "system_seconds": 0.765625,
+          "cpu_seconds": 2.4375,
+          "wall_seconds": 2.7085606999999072,
+          "cpu_cycles": 6126834874,
+          "peak_working_set_bytes": 52834304,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13259,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "09-g014",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1046535,
+          "queries": 523264,
+          "yes": 261632,
+          "no": 261632,
+          "sha256": "13e8647a1241b4e3e956c953b05a8599a6081d3f30bed5ceb9a45dc4698fc004",
+          "user_seconds": 1.546875,
+          "system_seconds": 0.9375,
+          "cpu_seconds": 2.484375,
+          "wall_seconds": 2.7506851999996798,
+          "cpu_cycles": 6144862747,
+          "peak_working_set_bytes": 52822016,
+          "peak_commit_bytes": 46034944,
+          "page_faults": 13286,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.4375,
+        "median_user_seconds": 1.546875,
+        "median_system_seconds": 0.9375,
+        "median_wall_seconds": 2.7446897999998328,
+        "median_cpu_cycles": 6051914166.0,
+        "cpu_min_seconds": 2.375,
+        "cpu_max_seconds": 2.484375,
+        "relative_to_control": 0.968944099378882,
+        "paired_wins": 1,
+        "pairs": 5,
+        "peak_working_set_bytes": 52862976.0,
+        "peak_commit_bytes": 46108672.0
+      }
+    },
+    "10-g013": {
+      "file": "tests/10-g013.in",
+      "genome": {
+        "motif": [
+          10,
+          18
+        ],
+        "block": 64,
+        "tail": ""
+      },
+      "input": {
+        "bytes": 1048327,
+        "queries": 524160,
+        "yes": 262080,
+        "no": 262080,
+        "sha256": "9c7d46fcd461360980689a411d5f08db9c87b8c6e06292424d90dd73a4fd9f0f"
+      },
+      "measurements": [
+        {
+          "phase": "final",
+          "candidate": "10-g013",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048327,
+          "queries": 524160,
+          "yes": 262080,
+          "no": 262080,
+          "sha256": "9c7d46fcd461360980689a411d5f08db9c87b8c6e06292424d90dd73a4fd9f0f",
+          "user_seconds": 1.421875,
+          "system_seconds": 1.046875,
+          "cpu_seconds": 2.46875,
+          "wall_seconds": 2.759313700000348,
+          "cpu_cycles": 6104146656,
+          "peak_working_set_bytes": 52838400,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13332,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "10-g013",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048327,
+          "queries": 524160,
+          "yes": 262080,
+          "no": 262080,
+          "sha256": "9c7d46fcd461360980689a411d5f08db9c87b8c6e06292424d90dd73a4fd9f0f",
+          "user_seconds": 1.421875,
+          "system_seconds": 1.03125,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.7387885999996797,
+          "cpu_cycles": 6038367873,
+          "peak_working_set_bytes": 52842496,
+          "peak_commit_bytes": 46067712,
+          "page_faults": 13260,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "10-g013",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048327,
+          "queries": 524160,
+          "yes": 262080,
+          "no": 262080,
+          "sha256": "9c7d46fcd461360980689a411d5f08db9c87b8c6e06292424d90dd73a4fd9f0f",
+          "user_seconds": 1.375,
+          "system_seconds": 1.078125,
+          "cpu_seconds": 2.453125,
+          "wall_seconds": 2.6981580000001486,
+          "cpu_cycles": 6040536129,
+          "peak_working_set_bytes": 52887552,
+          "peak_commit_bytes": 46137344,
+          "page_faults": 13037,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "10-g013",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048327,
+          "queries": 524160,
+          "yes": 262080,
+          "no": 262080,
+          "sha256": "9c7d46fcd461360980689a411d5f08db9c87b8c6e06292424d90dd73a4fd9f0f",
+          "user_seconds": 1.546875,
+          "system_seconds": 1.015625,
+          "cpu_seconds": 2.5625,
+          "wall_seconds": 2.7524060000005193,
+          "cpu_cycles": 6018673443,
+          "peak_working_set_bytes": 52854784,
+          "peak_commit_bytes": 46075904,
+          "page_faults": 13103,
+          "status": "ok",
+          "returncode": 0
+        },
+        {
+          "phase": "final",
+          "candidate": "10-g013",
+          "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "digit_limit": "unlimited",
+          "bytes": 1048327,
+          "queries": 524160,
+          "yes": 262080,
+          "no": 262080,
+          "sha256": "9c7d46fcd461360980689a411d5f08db9c87b8c6e06292424d90dd73a4fd9f0f",
+          "user_seconds": 1.421875,
+          "system_seconds": 1.015625,
+          "cpu_seconds": 2.4375,
+          "wall_seconds": 2.6720452999998088,
+          "cpu_cycles": 6192136176,
+          "peak_working_set_bytes": 52834304,
+          "peak_commit_bytes": 46071808,
+          "page_faults": 13258,
+          "status": "ok",
+          "returncode": 0
+        }
+      ],
+      "summary": {
+        "median_cpu_seconds": 2.453125,
+        "median_user_seconds": 1.421875,
+        "median_system_seconds": 1.03125,
+        "median_wall_seconds": 2.7387885999996797,
+        "median_cpu_cycles": 6040536129.0,
+        "cpu_min_seconds": 2.4375,
+        "cpu_max_seconds": 2.5625,
+        "relative_to_control": 0.9751552795031055,
+        "paired_wins": 2,
+        "pairs": 5,
+        "peak_working_set_bytes": 52887552.0,
+        "peak_commit_bytes": 46137344.0
+      }
+    }
+  },
+  "startup_cpu_seconds": [
+    0.9375,
+    0.96875,
+    0.96875
+  ]
+}

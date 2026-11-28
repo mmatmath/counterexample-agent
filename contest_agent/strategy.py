@@ -125,10 +125,21 @@ def js_call(source: str, function: str, *args):
         ctx = quickjs.Context()
         ctx.set_memory_limit(96 * 1024 * 1024)
         ctx.set_max_stack_size(512 * 1024)
-        ctx.set_time_limit(0.45)
-        ctx.eval("'use strict';\n" + HELPERS + "\n" + source)
-        encoded = json.dumps(args, ensure_ascii=True)
-        result = ctx.eval(f"JSON.stringify({function}(...{encoded}))")
+        text_size = sum(len(arg) for arg in args if isinstance(arg, str))
+        ctx.set_time_limit(0.45 + min(1.55, text_size / 750_000) if function in {"valid", "check"} else 0.45)
+        seed = args[0] if function == "generate" else args[1] if function == "mutate" else 0
+        random_source = f"Math.random = (() => {{ const pick = rng({seed & 0xffffffff});"
+        random_source += " return () => pick(0, 4294967295) / 4294967296; })();"
+        ctx.eval("'use strict';\n" + HELPERS + "\n" + random_source + "\n" + source)
+        arguments = []
+        for index, arg in enumerate(args):
+            if isinstance(arg, str) and "\0" not in arg:
+                name = f"__contest_arg_{index}"
+                ctx.set(name, arg)
+                arguments.append(name)
+            else:
+                arguments.append(json.dumps(arg, ensure_ascii=True))
+        result = ctx.eval(f"JSON.stringify({function}({','.join(arguments)}))")
         return json.loads(result) if result is not None else None
     except (quickjs.JSException, TypeError, ValueError) as error:
         detail = str(error).split("\n", 1)[0][:180]
@@ -181,16 +192,23 @@ class Plan:
         return hashlib.sha256(json.dumps(vars(self), sort_keys=True).encode()).hexdigest()
 
     def valid(self, raw: str, cap: int) -> bool:
-        if not raw.strip() or len(raw.encode()) > min(cap, self.max_bytes):
-            return False
+        return self.rejection(raw, cap) is None
+
+    def rejection(self, raw: str, cap: int) -> str | None:
+        if not raw.strip():
+            return "empty input"
+        if len(raw.encode()) > min(cap, self.max_bytes):
+            return "input byte limit exceeded"
         words = raw.split()
         if self.input_tokens == "integers" and not all(INTEGER.fullmatch(word) for word in words):
-            return False
+            return "expected integer tokens"
         if self.layout and not fits_layout(words, self.layout):
-            return False
+            return "token count or field bounds violate the layout"
         if self.mode == "score_matrix" and score_input(words) is None:
-            return False
-        return not self.validator or js_call(self.validator, "valid", raw) is True
+            return "score matrix input is infeasible or malformed"
+        if self.validator and js_call(self.validator, "valid", raw) is not True:
+            return "plan validator did not accept the input"
+        return None
 
     def check(self, raw: str, actual: str, expected: str) -> bool:
         if self.mode == "custom":
@@ -250,6 +268,8 @@ class Plan:
                 raise PlanError(f"checker rejected published sample {index}")
             if self.check(raw, answer + "\n__INVALID_OUTPUT__", answer):
                 raise PlanError("checker accepted additional invalid output")
+            if self.mode == "custom" and self.check(raw, "__INVALID_OUTPUT__", answer):
+                raise PlanError(f"checker accepted entirely malformed output on sample {index}")
         for probe in self.probes:
             if (not isinstance(probe, dict) or type(probe.get("sample")) is not int
                     or not 0 <= probe["sample"] < len(samples)

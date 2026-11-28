@@ -1,0 +1,159 @@
+{
+  "seeds": [
+    11,
+    29,
+    47
+  ],
+  "classes": {
+    "101": [
+      "string runs",
+      [
+        "run length",
+        "boundary"
+      ]
+    ],
+    "102": [
+      "state reachability",
+      [
+        "transition",
+        "forbidden states"
+      ]
+    ],
+    "103": [
+      "minimum graph construction",
+      [
+        "construction",
+        "connectivity"
+      ]
+    ],
+    "grid": [
+      "grid traversal",
+      [
+        "unreachable RE",
+        "illegal diagonal WA"
+      ]
+    ],
+    "interval": [
+      "optimal interval selection",
+      [
+        "touching endpoints",
+        "incorrect greedy order",
+        "correct alternative"
+      ]
+    ],
+    "paths": [
+      "weighted shortest paths",
+      [
+        "unweighted traversal",
+        "parallel edges"
+      ]
+    ],
+    "ranges": [
+      "range queries",
+      [
+        "signed 32-bit overflow",
+        "inclusive bound"
+      ]
+    ]
+  },
+  "arms": {
+    "local": [
+      "--mode",
+      "local",
+      "--ablate",
+      "properties"
+    ],
+    "legacy-one": [
+      "--feedback-rounds",
+      "1"
+    ],
+    "tool-one": [
+      "--feedback-rounds",
+      "0",
+      "--tool-rounds",
+      "1"
+    ],
+    "tool-two": [
+      "--feedback-rounds",
+      "1",
+      "--tool-rounds",
+      "1"
+    ],
+    "tool-two-diff": [
+      "--feedback-rounds",
+      "1",
+      "--tool-rounds",
+      "1",
+      "--code-diff"
+    ]
+  },
+  "base_flags": [
+    "--cases",
+    "8",
+    "--model-cases",
+    "2",
+    "--hypotheses",
+    "2",
+    "--jobs",
+    "2",
+    "--model-jobs",
+    "2",
+    "--timeout",
+    "2",
+    "--wall",
+    "60",
+    "--repair-rounds",
+    "0",
+    "--input-budget",
+    "250000",
+    "--output-budget",
+    "36000",
+    "--audit-inputs"
+  ],
+  "v1_archive_sha256": "e434586764baf5953565dab67f8d09570314592605637c4698ff496ccc72afca",
+  "files": {
+    "experiment.py": "ece33e4900ae29ecc6de5385524e4c9505d76706ffc01cf2fd1ce42e36bca70e",
+    "fixtures.py": "1e46165d97d265caabe7eef6c3ee41ead3d8aad5a775ff8babe3efc599143a7c",
+    "judges/grid/checker.py": "52202b36e17c7609a7bf9b9e9f88844f1573e898bc89a508286aa7b4b854afb4",
+    "judges/grid/validator.py": "5d56114e4f1ac364edcb9730fb3f267b4b08b8bdd8ef3a276779e0c465e5f6f4",
+    "judges/interval/checker.py": "6e65392c6d8b0e99957a726ba290d92b65554a9bc71fcf746d9aadf898222669",
+    "judges/interval/validator.py": "bf3d8b35e8101561300babf3ac35d81af3eebad95e7f59d8851ec8ec89e3294c",
+    "judges/paths/checker.py": "6d17ab9a5c3445ce169d532f2102bca571c45da39d4da2ee08a1da4bd879f67d",
+    "judges/paths/validator.py": "c3b702fadafa2a2f84e5c97086ef02a79297785b55f6b1222a5bb810fd56bd9f",
+    "judges/ranges/checker.py": "26abaa9721d1539ea3f0f2b5709e3ffe3e33b20b37c45a862baded3b85434e03",
+    "judges/ranges/validator.py": "7a451b57296c2f9e275458a6f82f7ebc2a8007fd5546ef5fdc6e7dea83813b99",
+    "tasks/grid/grid-1.py": "9f73736ee3ef8827ce10ba1bbb9f88b7fdf6872ed6c1c3d0f5c75fa7e8c48770",
+    "tasks/grid/grid-2.py": "9da402f733cc37f4905e6413eaddf6c6af25e76700c012ed9bbc7ad30e479700",
+    "tasks/grid/grid-correct.py": "af7b682a51ffb22493ec26e85ff024165de5e0a2c786158c3344decd2c1365f0",
+    "tasks/grid/statement.md": "5c3ec6fba25a0e065fe609840a0e00caaba073b1ca5e2b449fd730d1ff31bc88",
+    "tasks/interval/interval-1.py": "0d69f6346a1dda2976913093bae8826bfe6ab715d9bcfcefdeebcac4d79529dc",
+    "tasks/interval/interval-2.py": "35a6f7ec0b372e7ed2d87a6d229fc1f94c9f8a3be5f7f807e4c3aca4817db185",
+    "tasks/interval/interval-3.py": "5883ecc7fb533b1fb4356f0d14f208c42f9532921672d8299606d264ae38180b",
+    "tasks/interval/interval-correct.py": "12a2dee40be98a51ab0280f2defdb14a667ceddd0447a2924cbde44ea6f91074",
+    "tasks/interval/statement.md": "c204b085782f79d0784db53f2e3828e0ec9ea3634cad6bef2492e12004d512d5",
+    "tasks/paths/paths-1.py": "6e6c1ce76dc792227b8b4299fe1cba21211f755eb5a8cd99a38b349b0a3fe541",
+    "tasks/paths/paths-2.py": "fc130fd88c753124b4b6586dfc332a906f1be130dc72c5c5792f47a231fcf750",
+    "tasks/paths/paths-correct.py": "5877ac76cb4b3d5b212bebe145b4765c5c727600585a26b16192d236d5a125a3",
+    "tasks/paths/statement.md": "fe6d705b6633b766fd6af550e2407bfbcb809a893eaedbf231004b246d7b339d",
+    "tasks/ranges/ranges-1.py": "ad0ec404d92edaf8329af9dfe33b7c3d970a41f293d7ab887777ef50233be3ed",
+    "tasks/ranges/ranges-2.py": "e731eb37380ae10d681dfa0dcfe47a779c25e9f8c054f1fce8ffafdb6f55d269",
+    "tasks/ranges/ranges-correct.py": "37bc079aeddf9a44a54a71a24e59ac410fbf247e2c7a531aaf08f9df3f99cf44",
+    "tasks/ranges/statement.md": "08d4931b52b8a08936d89112924618bacf9bee1220f6cc5c3be2a08e234cc602"
+  },
+  "v1_files": {
+    "plans/5db5b2703f7278a314996288f3efa2520f25a127bd19ecf42dd87aac05aee659.json": "0f2f1054d7bbeff97df64c2b40a2a50d912142ffb39bc0a3cd81e320481146ca",
+    "holdout-metrics-v1/judges/101/validator.py": "36b91fe15842fabf7d60db180d057b07aa3c0b7892a2e935f7e0cba14bff09e1",
+    "holdout-metrics-v1/judges/101/checker.py": "35aa51036f58d5f0bf4a7de3ec6960d8cf7eb59d0c2e22c3c392794d1dbde8cc",
+    "plans/fa1f044bfe5ecc55e0c39649d65c9bc93d81378afd3e4107b28927d2b5117ec0.json": "07030f64878a549b8aea283b4fb63bf20770ac75a7d91d7c7a6a9c1e4bf3649d",
+    "holdout-metrics-v1/judges/102/validator.py": "bc17d8a4b0932f4fc3725782664a3f2ab739616d51f31a87975f1a1f6f11733e",
+    "holdout-metrics-v1/judges/102/checker.py": "35aa51036f58d5f0bf4a7de3ec6960d8cf7eb59d0c2e22c3c392794d1dbde8cc",
+    "plan-failures/7be3266f30d4a000769ac80c0f26474eb8270bdaafba85e772c1e53c7a10ebf7.json": "f62182ec025add5873decdaa6b6d1ff898ddc9962efd4ee01dfdb385d764bafa",
+    "holdout-metrics-v1/judges/103/validator.py": "094d00fd46158cad619a2699e97b010d15eb2f4f99b654c0cc11af28d779fecc",
+    "holdout-metrics-v1/judges/103/checker.py": "2226d17be1d96d7a6883655c7f0f192cee2d7dd372f80531faa5b8c79465e976"
+  },
+  "frozen_at_local": "2026-11-28T14:20:54+03:00",
+  "harness_revision": {
+    "experiment_sha256": "53546fc732bd9e3cd42c12228f509bca7f81cba0c3118c1edeade11fd36d6168",
+    "reason": "Ignore interpreter cache directories when hashing and packaging. Seed, tasks, judges, plans, mock replies and arms are unchanged."
+  }
+}

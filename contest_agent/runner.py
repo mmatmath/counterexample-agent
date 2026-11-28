@@ -24,6 +24,25 @@ class Run:
     stdout: str
     elapsed: float
     returncode: int | None = None
+    cpu_seconds: float | None = None
+
+
+if os.name == "nt":
+    import ctypes
+    from ctypes import wintypes
+
+    _process_times = ctypes.WinDLL("kernel32").GetProcessTimes
+    _process_times.argtypes = (wintypes.HANDLE, *([ctypes.POINTER(wintypes.FILETIME)] * 4))
+    _process_times.restype = wintypes.BOOL
+
+    def process_cpu(proc: subprocess.Popen) -> float | None:
+        stamps = [wintypes.FILETIME() for _ in range(4)]
+        if _process_times(int(proc._handle), *(ctypes.byref(stamp) for stamp in stamps)):
+            return sum((stamp.dwHighDateTime << 32) + stamp.dwLowDateTime for stamp in stamps[2:]) / 10**7
+        return None
+else:
+    def process_cpu(proc: subprocess.Popen) -> float | None:
+        return None
 
 
 def process_env() -> dict[str, str]:
@@ -79,7 +98,8 @@ def invoke(command: list[str], data: str, cwd: Path, timeout: float, limit: int)
                 status = "timeout"
             if overflow.is_set():
                 status = "output_limit"
-            return Run(status, output.decode("utf-8", errors="replace"), time.monotonic() - started, proc.returncode)
+            return Run(status, output.decode("utf-8", errors="replace"), time.monotonic() - started,
+                       proc.returncode, process_cpu(proc))
 
 
 class Runner:
@@ -89,6 +109,7 @@ class Runner:
         self.compiler = shutil.which(compiler)
         self.includes = includes
         self.prlimit = shutil.which("prlimit") if sys.platform.startswith("linux") else None
+        self.deadline = float("inf")
 
     def prepare(self, source: Source) -> list[str]:
         compiler = self.compiler or ""
@@ -111,11 +132,15 @@ class Runner:
                 build_file.write_text(source.code, encoding="utf-8")
                 binary = Path(work) / output.name
                 flags = [argument for header in self.includes for argument in ("-include", header)]
+                remaining = self.deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("wall budget exhausted before C++ build")
                 try:
                     result = subprocess.run([compiler, "-std=c++17", "-O2", *flags, str(build_file), "-o", str(binary)],
-                                            cwd=work, env=process_env(), capture_output=True, timeout=45)
+                                            cwd=work, env=process_env(), capture_output=True, timeout=min(45, remaining))
                 except subprocess.TimeoutExpired:
-                    raise OSError("C++ build exceeded 45 seconds") from None
+                    detail = "wall budget exhausted during C++ build" if remaining < 45 else "C++ build exceeded 45 seconds"
+                    raise TimeoutError(detail) from None
                 if result.returncode:
                     raise OSError("compile: " + result.stderr.decode(errors="replace")[:500])
                 try:
@@ -137,10 +162,16 @@ class Runner:
 
     def run(self, command: list[str], raw: str, cwd: Path, timeout: float | None = None) -> Run:
         wall = timeout if timeout is not None else self.timeout
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            return Run("deadline", "", 0)
         if self.prlimit:
             command = [self.prlimit, "--as=268435456", f"--cpu={int(wall) + 2}",
                        "--fsize=2097152", "--nofile=64", "--", *command]
-        return invoke(command, raw, cwd, wall, 2 * 1024 * 1024)
+        run = invoke(command, raw, cwd, min(wall, remaining), 2 * 1024 * 1024)
+        if run.status == "timeout" and remaining < wall:
+            return Run("deadline", run.stdout, run.elapsed, run.returncode, run.cpu_seconds)
+        return run
 
 
 def hints(program: Source) -> list[int]:

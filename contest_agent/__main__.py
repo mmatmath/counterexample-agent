@@ -14,11 +14,13 @@ from dataclasses import replace
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
-from .agent import ROLE_GUIDANCE, Agent, Settings
-from .model import Caps, Ledger, ModelError, Qwen
+from .agent import ROLE_GUIDANCE, VERDICT_ISSUES, Agent, Settings
+from .model import Caps, Ledger, ModelError, Qwen, QwenFallback
 from .pack import load_tasks
 from .runner import Runner
 from .strategy import FAMILIES
+from .structures import infer_structure
+from .timing import TimingProbes
 from .verify import verify_witnesses
 
 
@@ -63,6 +65,12 @@ def parser() -> argparse.ArgumentParser:
                      help="run and evaluate each specialist before calling the next one for the task")
     run.add_argument("--feedback-rounds", type=nonnegative, default=1,
                      help="bounded rounds of model-written tests and local feedback")
+    run.add_argument("--tool-rounds", type=nonnegative, default=0,
+                     help="additional turns per specialist using detailed local execution feedback")
+    run.add_argument("--timing-candidates", type=nonnegative, default=0,
+                     help="shortlist this many passing slow inputs per open variant and remeasure serially")
+    run.add_argument("--audit-inputs", action="store_true",
+                     help="retain distinct locally admitted inputs for independent validation")
     run.add_argument("--repair-rounds", type=nonnegative, default=1,
                      help="maximum model repair requests per partially calibrated task")
     run.add_argument("--code-diff", action="store_true", help="include a compact source comparison in model follow-ups")
@@ -70,12 +78,20 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--model-cases", type=nonnegative, default=12, help="generated attempts per follow-up")
     run.add_argument("--seed", type=int, default=1)
     run.add_argument("--timeout", type=duration, default=4, help="wall seconds per local process")
-    run.add_argument("--wall", type=duration, default=600, help="time to schedule more work")
+    run.add_argument("--wall", type=duration, default=600, help="search and profiling window in seconds")
     run.add_argument("--max-input-bytes", type=positive, default=15 * 1024 * 1024)
     run.add_argument("--cxx", default=os.environ.get("CXX") or "g++")
     run.add_argument("--cxx-include", action="append", default=[], help="force-include a C++ header; may be repeated")
     run.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
     run.add_argument("--model", default=DEFAULT_MODEL)
+    run.add_argument("--api-key-env", help="explicit environment variable for the primary provider key")
+    run.add_argument("--fallback-endpoint", help="optional OpenAI-compatible endpoint for a second Qwen provider")
+    run.add_argument("--fallback-model", default=DEFAULT_MODEL)
+    run.add_argument("--fallback-key-env", default="QWEN_FALLBACK_API_KEY")
+    run.add_argument("--fallback-hourly-input-limit", type=nonnegative)
+    run.add_argument("--fallback-hourly-output-limit", type=nonnegative)
+    run.add_argument("--fallback-stage-input-limit", type=nonnegative)
+    run.add_argument("--fallback-stage-output-limit", type=nonnegative)
     run.add_argument("--tokenizer", type=Path, help="local Qwen tokenizer.json; needs optional tokenizers package")
     run.add_argument("--input-budget", type=nonnegative, default=25000)
     run.add_argument("--output-budget", type=nonnegative, default=24000)
@@ -86,6 +102,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--stage-input-limit", type=nonnegative, default=2000000)
     run.add_argument("--stage-output-limit", type=nonnegative, default=1000000)
     run.add_argument("--refresh-plans", action="store_true", help="calibrate new plans for this run")
+    run.add_argument("--search-plans", type=Path, help="optional directory of search-only JSON plans named TASK.json")
     run.add_argument("--ablate", action="append", choices=FAMILIES, default=[],
                      help="locally compare the full schedule against removing this family")
     run.add_argument("--shrink-probes", type=nonnegative, default=0,
@@ -140,6 +157,8 @@ def summarize(results: list[dict]) -> dict:
         "families": families,
         "properties": properties,
         "timing_candidates": sum(len(task.get("timing_or_output_candidates", {})) for task in results),
+        "profiled_candidates": sum(len(task.get("profiling", {}).get("candidates", {})) for task in results),
+        "profiled_timeouts": sum(len(task.get("profiling", {}).get("timeouts", {})) for task in results),
     }
 
 
@@ -153,6 +172,25 @@ def compare(full: list[dict], reduced: list[dict], family: str) -> dict:
         "only_without_family": sorted(alternative - original),
         "tasks": reduced,
     }
+
+
+def search_arm(pool, agent, tasks, plans, deadline, timing_limit):
+    agent.runner.deadline = agent.settings.deadline
+    if not timing_limit:
+        return list(pool.map(agent.search, tasks, plans))
+    with tempfile.TemporaryDirectory(prefix="contest-profile-") as work:
+        probes = [TimingProbes(timing_limit, Path(work) / task.id) for task in tasks]
+        results = list(pool.map(agent.search, tasks, plans, probes))
+        # All search futures have finished. Profile one reference/target pair at a time.
+        agent.runner.deadline = deadline
+        for task, plan, timing, result in zip(tasks, plans, probes, results):
+            if plan.plan and not VERDICT_ISSUES.intersection(plan.issues) and result.get("remaining"):
+                evidence = agent.directory / "inputs" / agent.evidence_tag / task.id
+                result["profiling"] = timing.confirm(
+                    agent.runner, plan.plan, result["remaining"], deadline, evidence,
+                    declared_cpu_limit=result.get("declared_cpu_limit_seconds"),
+                    structure=infer_structure(task.statement, task.samples))
+        return results
 
 
 def main() -> int:
@@ -182,27 +220,45 @@ def main() -> int:
             if missing:
                 raise ValueError("unknown tasks: " + ", ".join(sorted(missing)))
             tasks = [task for task in tasks if task.id in args.task]
-        token = os.environ.get("HACK_TOKEN") or os.environ.get("TEAM_API_KEY") or ""
+        if args.search_plans and not args.search_plans.is_dir():
+            raise ValueError("--search-plans must point to a directory")
+        token = (os.environ.get(args.api_key_env, "") if args.api_key_env else
+                 os.environ.get("HACK_TOKEN") or os.environ.get("TEAM_API_KEY") or "")
         if args.ablate:
             if args.refresh_plans:
                 raise ValueError("ablation requires frozen cached plans; omit --refresh-plans")
             args.mode = "local"
-        if args.mode != "local" and args.input_budget and args.output_budget and not token:
-            raise ValueError("set HACK_TOKEN or use --mode local")
         if args.input_budget == 0 or args.output_budget == 0:
             args.mode = "local"
+        if args.mode != "local" and not token and not args.fallback_endpoint:
+            key = args.api_key_env or "HACK_TOKEN or TEAM_API_KEY"
+            raise ValueError(f"set {key} or use --mode local")
         caps = Caps(args.input_budget, args.output_budget, args.hourly_input_limit,
                     args.hourly_output_limit, args.stage_input_limit, args.stage_output_limit)
         ledger = Ledger(directory / "tokens.sqlite3", run_id, caps)
-        model = Qwen(args.endpoint, args.model, token, ledger, min(60, args.wall),
-                     args.tokenizer, args.model_jobs)
-        runner = Runner(directory / "build", args.cxx, args.timeout, tuple(args.cxx_include))
         started = time.monotonic()
+        timing_reserve = min(args.wall * 0.2, 60) if args.timing_candidates else 0
+        deadline = started + args.wall
+        search_deadline = deadline - timing_reserve
+        model = Qwen(args.endpoint, args.model, token, ledger, min(60, args.wall),
+                     args.tokenizer, args.model_jobs, deadline=search_deadline)
+        if args.fallback_endpoint and args.mode != "local":
+            fallback_token = os.environ.get(args.fallback_key_env, "")
+            if not fallback_token:
+                raise ValueError(f"set {args.fallback_key_env} to enable the fallback provider")
+            quota = {name: value for name in ("hourly_input", "hourly_output", "stage_input", "stage_output")
+                     if (value := getattr(args, f"fallback_{name}_limit")) is not None}
+            fallback = Qwen(args.fallback_endpoint, args.fallback_model, fallback_token, ledger, min(60, args.wall),
+                            args.tokenizer, args.model_jobs, provider="fallback", caps=replace(caps, **quota),
+                            deadline=search_deadline)
+            model = QwenFallback(model, fallback)
+        runner = Runner(directory / "build", args.cxx, args.timeout, tuple(args.cxx_include))
         settings = Settings(args.cases, args.model_cases, args.max_input_bytes, args.seed, args.mode,
-                            args.hypotheses, started + args.wall, args.plan_tokens,
+                            args.hypotheses, search_deadline, args.plan_tokens,
                             args.search_tokens, args.refresh_plans, shrink_probes=args.shrink_probes,
                             feedback_rounds=args.feedback_rounds, code_diff=args.code_diff,
-                            serial_specialists=args.serial_specialists)
+                            serial_specialists=args.serial_specialists, tool_rounds=args.tool_rounds,
+                            audit_inputs=args.audit_inputs, search_plans=args.search_plans)
         agent = Agent(directory, runner, settings, model, run_id + "/full")
         comparisons = []
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -213,20 +269,28 @@ def main() -> int:
                         break
                     plans = list(pool.map(agent.prepare, tasks, plans))
             if args.ablate:
-                agent.settings = replace(settings, deadline=time.monotonic() + args.wall)
-            results = list(pool.map(agent.search, tasks, plans))
+                deadline = time.monotonic() + args.wall
+                agent.settings = replace(settings, deadline=deadline - timing_reserve)
+            results = search_arm(pool, agent, tasks, plans, deadline, args.timing_candidates)
             for family in dict.fromkeys(args.ablate):
-                arm = replace(settings, deadline=time.monotonic() + args.wall, omitted=frozenset({family}))
+                deadline = time.monotonic() + args.wall
+                arm = replace(settings, deadline=deadline - timing_reserve, omitted=frozenset({family}))
                 reduced = Agent(directory, runner, arm, model, run_id + f"/without-{family}")
-                comparisons.append(compare(results, list(pool.map(reduced.search, tasks, plans)), family))
+                comparisons.append(compare(results, search_arm(pool, reduced, tasks, plans, deadline,
+                                                               args.timing_candidates), family))
         report = {
             "run_id": run_id, "mode": args.mode, "seed": args.seed,
             "elapsed_seconds": round(time.monotonic() - started, 3),
             "cases_per_task": args.cases, "wall_seconds": args.wall, "process_timeout": args.timeout,
             "shrink_probes_per_witness": args.shrink_probes,
             "feedback_rounds": args.feedback_rounds, "repair_rounds": args.repair_rounds, "code_diff": args.code_diff,
-            "hypotheses": args.hypotheses, "model_jobs": args.model_jobs,
+            "hypotheses": args.hypotheses, "jobs": args.jobs,
+            "model_jobs": args.model_jobs, "tool_rounds": args.tool_rounds,
             "serial_specialists": args.serial_specialists,
+            "model_cases_per_turn": args.model_cases, "token_caps": vars(caps),
+            "plan_tokens": args.plan_tokens, "search_tokens": args.search_tokens,
+            "timing_shortlist_per_target": args.timing_candidates, "timing_reserved_seconds": timing_reserve,
+            "audit_inputs": args.audit_inputs,
             **summarize(results), "tasks": results, "usage": ledger.report(),
         }
         if comparisons:

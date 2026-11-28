@@ -1,0 +1,54 @@
+{
+  "single": [
+    {
+      "preprocessing": 0.875,
+      "queries": 0.0,
+      "bucket_count": 100000,
+      "max_bucket": 2,
+      "fib_count": 23931,
+      "table_bytes": 34225316
+    },
+    {
+      "preprocessing": 0.859375,
+      "queries": 0.0,
+      "bucket_count": 100000,
+      "max_bucket": 2,
+      "fib_count": 23931,
+      "table_bytes": 34225316
+    },
+    {
+      "preprocessing": 0.859375,
+      "queries": 0.0,
+      "bucket_count": 100000,
+      "max_bucket": 2,
+      "fib_count": 23931,
+      "table_bytes": 34225316
+    }
+  ],
+  "control_ones": [
+    {
+      "preprocessing": 0.84375,
+      "queries": 1.765625,
+      "bucket_count": 100000,
+      "max_bucket": 2,
+      "fib_count": 23931,
+      "table_bytes": 34225316
+    },
+    {
+      "preprocessing": 0.859375,
+      "queries": 1.984375,
+      "bucket_count": 100000,
+      "max_bucket": 2,
+      "fib_count": 23931,
+      "table_bytes": 34225316
+    },
+    {
+      "preprocessing": 0.84375,
+      "queries": 1.796875,
+      "bucket_count": 100000,
+      "max_bucket": 2,
+      "fib_count": 23931,
+      "table_bytes": 34225316
+    }
+  ]
+}

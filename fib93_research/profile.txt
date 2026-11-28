@@ -1,0 +1,38 @@
+Sat Nov 28 05:57:10 2026    C:\Users\POVELITEL\Documents\ChatGPT\HACK\fib93_research\profile.pstats
+
+         37557 function calls (37337 primitive calls) in 0.915 seconds
+
+   Ordered by: cumulative time
+   List reduced from 476 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     24/1    0.000    0.000    0.923    0.923 {built-in method builtins.exec}
+        1    0.000    0.000    0.915    0.915 <frozen runpy>:262(run_path)
+        1    0.000    0.000    0.893    0.893 <frozen runpy>:91(_run_module_code)
+        1    0.000    0.000    0.893    0.893 <frozen runpy>:65(_run_code)
+        1    0.882    0.882    0.893    0.893 9-3.py:1(<module>)
+     34/3    0.000    0.000    0.030    0.010 <frozen importlib._bootstrap>:1343(_find_and_load)
+     34/3    0.000    0.000    0.030    0.010 <frozen importlib._bootstrap>:1298(_find_and_load_unlocked)
+     33/3    0.000    0.000    0.029    0.010 <frozen importlib._bootstrap>:905(_load_unlocked)
+     22/3    0.000    0.000    0.029    0.010 <frozen importlib._bootstrap_external>:988(exec_module)
+     70/6    0.000    0.000    0.027    0.004 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+        1    0.000    0.000    0.020    0.020 pkgutil.py:1(<module>)
+        2    0.000    0.000    0.013    0.007 functools.py:852(register)
+        2    0.000    0.000    0.013    0.007 functools.py:841(_is_union_type)
+       22    0.000    0.000    0.012    0.001 <frozen importlib._bootstrap_external>:1061(get_code)
+        1    0.000    0.000    0.012    0.012 typing.py:1(<module>)
+       22    0.000    0.000    0.009    0.000 <frozen importlib._bootstrap_external>:1182(get_data)
+        2    0.000    0.000    0.009    0.004 __init__.py:1(<module>)
+       25    0.007    0.000    0.007    0.000 {built-in method _io.open_code}
+        1    0.000    0.000    0.007    0.007 random.py:1(<module>)
+       34    0.000    0.000    0.005    0.000 <frozen importlib._bootstrap>:1234(_find_spec)
+        1    0.000    0.000    0.005    0.005 hashlib.py:1(<module>)
+       24    0.000    0.000    0.004    0.000 <frozen importlib._bootstrap_external>:1516(find_spec)
+       24    0.000    0.000    0.004    0.000 <frozen importlib._bootstrap_external>:1487(_get_spec)
+       44    0.001    0.000    0.004    0.000 <frozen importlib._bootstrap_external>:1589(find_spec)
+       33    0.000    0.000    0.004    0.000 <frozen importlib._bootstrap>:806(module_from_spec)
+  113/112    0.001    0.000    0.003    0.000 {built-in method builtins.__build_class__}
+      8/7    0.000    0.000    0.003    0.000 <frozen importlib._bootstrap>:1384(_handle_fromlist)
+      2/1    0.000    0.000    0.003    0.003 {built-in method builtins.__import__}
+        1    0.000    0.000    0.003    0.003 <frozen importlib._bootstrap_external>:1286(create_module)
+        1    0.003    0.003    0.003    0.003 {built-in method _imp.create_dynamic}

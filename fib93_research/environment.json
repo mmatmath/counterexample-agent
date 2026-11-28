@@ -1,0 +1,111 @@
+{
+  "platform": "Windows-11-10.0.26100-SP0",
+  "architecture": "AMD64",
+  "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+  "implementation": "CPython",
+  "int_info": [
+    30,
+    4,
+    4300,
+    640
+  ],
+  "bits_per_digit": 30,
+  "sizeof_digit": 4,
+  "default_digit_limit": 4300,
+  "executable": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+  "affinity_logical_processor": 2,
+  "perf": null,
+  "pypy": null,
+  "counter_apis": [
+    "GetProcessTimes",
+    "QueryProcessCycleTime",
+    "GetProcessMemoryInfo"
+  ],
+  "unavailable_counters": [
+    "retired instructions",
+    "IPC",
+    "branch misses",
+    "cache misses"
+  ],
+  "source_sha256": "3aa7c38345e80ba1fcbb3253ce49e94bf70074e1a259e273fdf6fa9356f25092",
+  "cpu": {
+    "Name": "12th Gen Intel(R) Core(TM) i5-12400",
+    "Architecture": 9,
+    "L2CacheSize": 7680,
+    "L3CacheSize": 18432,
+    "NumberOfCores": 6,
+    "NumberOfLogicalProcessors": 12
+  },
+  "cache_inventory": [
+    {
+      "Level": 3,
+      "CacheType": 4,
+      "InstalledSize": 288,
+      "MaxCacheSize": 288
+    },
+    {
+      "Level": 3,
+      "CacheType": 3,
+      "InstalledSize": 192,
+      "MaxCacheSize": 192
+    },
+    {
+      "Level": 4,
+      "CacheType": 5,
+      "InstalledSize": 7680,
+      "MaxCacheSize": 7680
+    },
+    {
+      "Level": 5,
+      "CacheType": 5,
+      "InstalledSize": 18432,
+      "MaxCacheSize": 18432
+    }
+  ],
+  "gpu": "NVIDIA GeForce RTX 3070, 8192 MiB",
+  "runtimes": [
+    {
+      "path": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "returncode": 0,
+      "result": {
+        "version": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+        "implementation": "CPython",
+        "int_info": [
+          30,
+          4,
+          4300,
+          640
+        ],
+        "default_digit_limit": 4300
+      }
+    },
+    {
+      "path": "C:/Program Files/Python310/python.exe",
+      "returncode": 0,
+      "result": {
+        "version": "3.10.6 (tags/v3.10.6:9c7b4bd, Aug  1 2022, 21:53:49) [MSC v.1932 64 bit (AMD64)]",
+        "implementation": "CPython",
+        "int_info": [
+          30,
+          4
+        ],
+        "default_digit_limit": null
+      }
+    },
+    {
+      "path": "C:\\Users\\POVELITEL\\AppData\\Roaming\\uv\\python\\cpython-3.14.6-windows-x86_64-none\\python.exe",
+      "returncode": 0,
+      "result": {
+        "version": "3.14.6 (main, Jun 11 2026, 04:05:02) [MSC v.1944 64 bit (AMD64)]",
+        "implementation": "CPython",
+        "int_info": [
+          30,
+          4,
+          4300,
+          640
+        ],
+        "default_digit_limit": 4300
+      }
+    }
+  ]
+}

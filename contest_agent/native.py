@@ -111,6 +111,32 @@ def candidates(mode: str, layout: list | None, samples: tuple[tuple[str, str], .
     return None
 
 
+def fixed_vector_candidates(samples: tuple[tuple[str, str], ...], seed: int):
+    if not samples:
+        return None
+    rows = [tuple(row.split() for row in raw.strip().splitlines()) for raw, _ in samples]
+    if not all(len(r) == 2 and len(r[0]) == 1 and 4 <= len(r[1]) <= 256 and
+               all(len(w) < 20 and INTEGER.fullmatch(w) for row in r for w in row) for r in rows):
+        return None
+    width = len(rows[0][1])
+    if any(len(values) != width or int(header[0]) == width or int(header[0]) <= 0 or
+           any(int(word) <= 0 for word in values) for header, values in rows):
+        return None
+    return varied_vectors(width, seed)
+
+
+def varied_vectors(width: int, seed: int):
+    rng = random.Random(seed)
+    for step in range(24):
+        base = rng.choice((2, 3, 5, 7, 13, 19))
+        values = [rng.choice((1, 2, 3, base, base, base * 2, base * 5)) for _ in range(width)]
+        if step % 3 == 2:
+            for _ in range(max(1, width // 8)):
+                values[rng.randrange(width)] *= rng.choice((100, 10000, 1000000))
+        target = base * rng.randint(2, 16) + (step % 3) - 1
+        yield "coupled_integer_vector", f"{target}\n" + " ".join(map(str, values)) + "\n"
+
+
 def replace_field(rows: list[list[str]], i: int, j: int, value: str) -> str:
     row = rows[i][:j] + [value] + rows[i][j + 1:]
     return "\n".join(" ".join(record) for record in (rows[:i] + [row] + rows[i + 1:]))
@@ -168,6 +194,14 @@ def score_properties(seed: int):
                 scores[left] += points
                 scores[right] += 2 - points
             yield "score_distribution", f"{n}\n" + " ".join(map(str, sorted(scores, reverse=True)))
+        for leaders in range(1, min(n, 4)):
+            for wins in range(1, leaders + 1):
+                scores = [n - 1] * n
+                for visitor in range(leaders, n):
+                    for shift in range(wins):
+                        scores[(visitor + shift) % leaders] += 1
+                        scores[visitor] -= 1
+                yield "score_clusters", f"{n}\n" + " ".join(map(str, sorted(scores, reverse=True)))
 
 
 def property_candidates(mode: str, samples: tuple[tuple[str, str], ...], seed: int, thresholds: list[int]):

@@ -1,0 +1,24 @@
+{
+  "measurement": {
+    "phase": "digit_cap_diagnostic",
+    "candidate": "5000-digit-default-cap",
+    "runtime": "C:\\Users\\POVELITEL\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "digit_limit": "default",
+    "bytes": 5003,
+    "queries": 1,
+    "yes": 0,
+    "no": 1,
+    "sha256": "ffa67cff375a04aeca876d32308c427dc5a5b6a8146a575d48f2f7fedd9b9e39",
+    "user_seconds": 0.9375,
+    "system_seconds": 0.109375,
+    "cpu_seconds": 1.046875,
+    "wall_seconds": 1.0767239999995581,
+    "cpu_cycles": 2499183904,
+    "peak_working_set_bytes": 52850688,
+    "peak_commit_bytes": 46051328,
+    "page_faults": 13266,
+    "status": "re",
+    "returncode": 1
+  },
+  "stderr": "Traceback (most recent call last):\r\n  File \"C:\\Users\\POVELITEL\\Documents\\ChatGPT\\HACK\\fib93_research\\9-3.py\", line 23, in <module>\r\n    x = int(input())\r\n        ^^^^^^^^^^^^\r\nValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() to increase the limit\r\n"
+}
