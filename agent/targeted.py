@@ -24,7 +24,7 @@ solution on {tests} random tests (tiny random tests, boundary tests and a few ma
 Find a VALID input on which it fails: wrong answer, runtime error, or more than {tl3} seconds of
 CPU time (the limit is {tl} s; only clear time-limit failures count).
 
-First, in a few sentences, name the concrete bug (line, condition, overflow, precision,
+Be brief (your whole reply must fit in 3000 tokens). First, in at most 5 sentences, name the concrete bug (line, condition, overflow, precision,
 complexity...) and the input that triggers it. Then give EITHER
 - the test itself in one ```text block (only if it is short), OR
 - a generator in one ```python block: `python gen.py SEED` prints one test
@@ -118,7 +118,7 @@ def targeted_search(s: Session, log=print, attempts: int = ATTEMPTS):
         before = llm.usage()
         for k in range(attempts):
             try:
-                text = llm.chat(hist, tag=f"{s.p.tid}-{sid}:targeted{k + 1}", max_tokens=6000)
+                text = llm.chat(hist, tag=f"{s.p.tid}-{sid}:targeted{k + 1}", max_tokens=3000)
             except llm.LLMError as e:
                 log(f"  targeted {s.p.tid}-{sid}: LLM error {e}")
                 break
