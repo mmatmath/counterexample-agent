@@ -1,0 +1,1496 @@
+[
+ {
+  "id": "1",
+  "name": "1037_B. Reach Median",
+  "rating": 1300,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 15,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.15
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "2",
+  "name": "1591_D. Yet Another Sorting Problem",
+  "rating": 1900,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 11,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 11,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "3",
+  "name": "1353_C. Board Moves",
+  "rating": 1000,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 29,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 29,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 29,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "4",
+  "name": "1547_C. Pair Programming",
+  "rating": 1100,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 10,
+    "fail_rate": 0.125
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "5",
+  "name": "591_C. Median Smoothing",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 30,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 30,
+    "fail_rate": 0.125
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "6",
+  "name": "1555_D. Say No to Palindromes",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 29,
+    "fail_rate": 0.075
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "7",
+  "name": "195_A. Let's Watch Football",
+  "rating": 1000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 6,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 32,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 6,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 24,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "8",
+  "name": "1622_C. Set or Decrease",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 35,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 35,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 35,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 1,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 1,
+    "fail_rate": 0.175
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "9",
+  "name": "1549_C. Web of Lies",
+  "rating": 1400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "10",
+  "name": "851_B. Arpa and an exam about geometry",
+  "rating": 1400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 14,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 14,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 14,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 11,
+    "fail_rate": 0.1
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "11",
+  "name": "512_B. Fox And Jumping",
+  "rating": 1900,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 10,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 19,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 22,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "12",
+  "name": "339_A. Helpful Maths",
+  "rating": 800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "13",
+  "name": "316_B2. EKG",
+  "rating": 1600,
+  "tl": 2.5,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 27,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.175
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "14",
+  "name": "1291_B. Array Sharpening",
+  "rating": 1300,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.1
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "15",
+  "name": "1582_A. Luntik and Concerts",
+  "rating": 800,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "RE",
+    "witness_test": 12,
+    "fail_rate": 0.025
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "16",
+  "name": "1579_F. Array Stabilization (AND version)",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 21,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 18,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 14,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 25,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 31,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "17",
+  "name": "379_A. New Year Candles",
+  "rating": 1000,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 9,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 9,
+    "fail_rate": 0.15
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "18",
+  "name": "1559_B. Mocha and Red and Blue",
+  "rating": 900,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.025
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "19",
+  "name": "1552_B. Running for Gold",
+  "rating": 1500,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.1
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "20",
+  "name": "830_A. Office Keys",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 10,
+    "fail_rate": 0.125
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "21",
+  "name": "1599_C. Bubble Strike",
+  "rating": 2000,
+  "tl": 2.5,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 25,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 25,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 20,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 25,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 25,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "22",
+  "name": "282_B. Painting Eggs",
+  "rating": 1500,
+  "tl": 5.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 31,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "23",
+  "name": "1622_D. Shuffle",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 30,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 30,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "24",
+  "name": "1569_B. Chess Tournament",
+  "rating": 1000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.167
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.167
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.167
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "25",
+  "name": "690_A1. Collective Mindsets (easy)",
+  "rating": 1100,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 18,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.1
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "26",
+  "name": "1191_C. Tokitsukaze and Discard Items",
+  "rating": 1400,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 17,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 6,
+    "fail_rate": 0.15
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "27",
+  "name": "1374_B. Multiply by 2, divide by 6",
+  "rating": 900,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 17,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 17,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "28",
+  "name": "1604_C. Di-visible Confusion",
+  "rating": 1300,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 13,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 13,
+    "fail_rate": 0.025
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "29",
+  "name": "44_B. Cola",
+  "rating": 1500,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 27,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.1
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "30",
+  "name": "1195_D2. Submarine in the Rybinsk Sea (hard edition)",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 19,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.15
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "31",
+  "name": "1244_C. The Football Season",
+  "rating": 2000,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 35,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.125
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "32",
+  "name": "545_C. Woodcutters",
+  "rating": 1500,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 2,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.15
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "33",
+  "name": "784_B. Kids' Riddle",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.025
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "34",
+  "name": "239_A. Two Bags of Potatoes",
+  "rating": 1200,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 14,
+    "fail_rate": 0.125
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.1
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "35",
+  "name": "1561_C. Deep Down Below",
+  "rating": 1300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 15,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.05
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "36",
+  "name": "730_G. Car Repair Shop",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 5,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 9,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 8,
+    "fail_rate": 0.15
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "37",
+  "name": "1269_B. Modulo Equality",
+  "rating": 1500,
+  "tl": 3.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 3,
+    "fail_rate": 0.175
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "38",
+  "name": "1140_B. Good String",
+  "rating": 1200,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 2,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 9,
+    "fail_rate": 0.025
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 4,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.075
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "39",
+  "name": "1225_B1. TV Subscriptions (Easy Version)",
+  "rating": 1000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 23,
+    "fail_rate": 0.075
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 16,
+    "fail_rate": 0.175
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 19,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 11,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 5,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 11,
+    "fail_rate": 0.075
+   }
+  ],
+  "oracle_lang": "cpp"
+ },
+ {
+  "id": "40",
+  "name": "425_A. Sereja and Swaps",
+  "rating": 1500,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 7,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 10,
+    "fail_rate": 0.1
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 9,
+    "fail_rate": 0.15
+   },
+   {
+    "sol": 4,
+    "lang": "py",
+    "dataset_failure": "WA",
+    "witness_test": 12,
+    "fail_rate": 0.05
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "dataset_failure": "WA",
+    "witness_test": 13,
+    "fail_rate": 0.075
+   }
+  ],
+  "oracle_lang": "cpp"
+ }
+]

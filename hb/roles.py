@@ -15,14 +15,15 @@ import json
 import os
 import random
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 from .execute import compile_program, run
 from .llm import extract_code, extract_json
 
-ALL_ROLES = ("corpus", "tle", "worst", "probe", "lens", "diverge")
-CPU_ROLES = ("corpus", "tle")   # need no LLM: also run in --no-llm mode
+ALL_ROLES = ("corpus", "cov", "tle", "worst", "probe", "lens", "diverge")
+CPU_ROLES = ("corpus", "cov", "tle")   # need no LLM: also run in --no-llm mode
 
 LENSES = {
     "bounds": "off-by-one errors, wrong loop bounds, wrong array sizes / indices, inclusive vs exclusive ranges, "
@@ -593,6 +594,83 @@ if __name__ == "__main__":
         if not self.h.corpus:
             return False
         self.h.stress_raw(seconds or self.cfg.raw_seconds, strategy="corpus", corpus_only=True)
+        return sol not in self.h.alive
+
+    def cov(self, sol, seconds=None):
+        """CPU only, AFL-style: mutate inputs, keep those that reach NEW coverage features (edge x hit-count bucket)
+        of THIS wrong solution, check every valid mutant as a hack. Compensates generators that never produce
+        the structure that drives the code into its buggy branch."""
+        from . import coverage as C
+        if self.judge.validator is None:
+            return False
+        cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        if cp is None:
+            return False
+        seconds = seconds or self.cfg.raw_seconds
+        seeds = list(self.prep.sample_inputs()) + list(self.h.corpus)
+        if self.h.gen is not None:
+            for s in range(16):
+                g = run(self.h.gen, b"", tl=10, ml_mb=2048, args=(str(700000 + s), ("tiny", "small", "edge")[s % 3]))
+                if g.ok and g.out.strip():
+                    seeds.append(g.out)
+        seeds = [s for s in seeds if s.strip() and len(s) < 20000]
+        if not seeds:
+            return False
+        vocab = sorted({int(m.group()) + d for s in seeds for m in C._NUM.finditer(s) for d in (-1, 0, 1)}
+                       | set(range(0, 7)))[:3000]
+        tl_cov, ml = max(self.judge.tl * 5, 5), self.judge.ml
+        seen, queue, lock = set(), [], threading.Lock()
+        for s in seeds:
+            f, _ = C.features(cp, s, tl_cov, ml)
+            if f - seen:
+                seen |= f
+                queue.append(s)
+        stats = {"execs": 0, "invalid": 0, "new_cov": 0}
+        counter = [0]
+        deadline = time.time() + seconds
+
+        def job(_):
+            with lock:
+                counter[0] += 1
+                rnd = random.Random(counter[0] * 7919 + int(sol) if str(sol).isdigit() else counter[0])
+                base = rnd.choice(queue[-30:]) if rnd.random() < 0.7 else rnd.choice(queue)
+            inp = C.mutate(base, rnd, vocab)
+            if not inp or not inp.strip():
+                return
+            if not inp.endswith(b"\n"):
+                inp += b"\n"
+            stats["execs"] += 1
+            if not self.judge.validate(inp)[0]:
+                stats["invalid"] += 1
+                return
+            a, _ = self.judge.author_ok(inp)
+            if a is None:
+                stats["invalid"] += 1
+                return
+            v, _ = self.judge.verdict(sol, inp, a)
+            if v:
+                cv, info = self.judge.confirm(sol, inp)
+                if cv:
+                    self.h.record(sol, inp, cv, "cov", info)
+                    return
+            f, _ = C.features(cp, inp, tl_cov, ml)
+            with lock:
+                new = f - seen
+                if new:
+                    seen.update(new)
+                    queue.append(inp)
+                    stats["new_cov"] += 1
+            if new:
+                self.h.add_corpus(inp)
+
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            while time.time() < deadline and sol in self.h.alive:
+                list(ex.map(job, range(self.cfg.workers * 2)))
+        self.log.event("role", task=self.h.task.id, sol=sol, role="cov", features=len(seen), queue=len(queue),
+                       hacked=sol not in self.h.alive, **stats)
+        if sol in self.h.alive:
+            self.h.add_fact(sol, f"coverage-guided fuzzing: {stats['execs']} mutants reaching {len(seen)} coverage "
+                                 f"features of the wrong solution did not break it")
         return sol not in self.h.alive
 
     def tle(self, sol, seconds=None):

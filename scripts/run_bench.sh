@@ -19,12 +19,12 @@ mkdir -p runs/$R
 T0=$(date +%s)
 for p in $(seq 0 $((P - 1))); do
   ONLY=$(seq $LO $HI | awk -v p=$p -v P=$P '(NR - 1) % P == p' | paste -sd,)
-  ( /usr/bin/python3 -I hackbot/run.py hunt --tasks bench --work-dir runs/$R/work --out-dir runs/$R/out$p --only $ONLY \
+  ( /usr/bin/python3 -I hackbot/run.py hunt --tasks ${BENCH_DIR:-bench} --work-dir runs/$R/work --out-dir runs/$R/out$p --only $ONLY \
         --workers ${BENCH_WORKERS:-6} >> runs/$R/console_$p.log 2>&1
-    /usr/bin/python3 -I hackbot/run.py verify --tasks bench --work-dir runs/$R/work --out-dir runs/$R/out$p \
+    /usr/bin/python3 -I hackbot/run.py verify --tasks ${BENCH_DIR:-bench} --work-dir runs/$R/work --out-dir runs/$R/out$p \
         >> runs/$R/console_$p.log 2>&1
     echo "PROCESS_DONE $p" >> runs/$R/console_$p.log ) &
 done
 wait
 echo "wall: $(( $(date +%s) - T0 )) s" | tee runs/$R/wall.txt
-BENCH_RANGE=$RANGE /usr/bin/python3 -I hackbot/tools/bench_eval.py bench bench_judges $(ls -d runs/$R/out*) | tee runs/$R/eval.txt
+BENCH_RANGE=$RANGE /usr/bin/python3 -I hackbot/tools/bench_eval.py ${BENCH_DIR:-bench} ${BENCH_JUDGES:-bench_judges} $(ls -d runs/$R/out*) | tee runs/$R/eval.txt
