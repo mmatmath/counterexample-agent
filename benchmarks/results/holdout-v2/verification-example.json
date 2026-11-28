@@ -1,0 +1,349 @@
+{
+  "source_report": "Per-run source report omitted; original local path redacted.",
+  "counts": {
+    "confirmed_wa": 9,
+    "confirmed_re": 1
+  },
+  "local_findings": 10,
+  "confirmed": 10,
+  "false_positives": 0,
+  "unchecked": 0,
+  "witness_validation": {
+    "accepted": 10
+  },
+  "by_family": {
+    "small": {
+      "confirmed_wa": 2
+    },
+    "qwen_logic": {
+      "confirmed_re": 1,
+      "confirmed_wa": 6
+    },
+    "properties": {
+      "confirmed_wa": 1
+    }
+  },
+  "input_audit": {
+    "counts": {
+      "accepted": 32
+    },
+    "by_family": {
+      "sample": {
+        "accepted": 9
+      },
+      "small": {
+        "accepted": 5
+      },
+      "boundary": {
+        "accepted": 1
+      },
+      "stress": {
+        "accepted": 2
+      },
+      "qwen_logic": {
+        "accepted": 11
+      },
+      "properties": {
+        "accepted": 1
+      },
+      "mutation": {
+        "accepted": 2
+      },
+      "code": {
+        "accepted": 1
+      }
+    }
+  },
+  "targets": 15,
+  "mean_per_task": 0.6666666666666667,
+  "tasks": [
+    {
+      "task": "101",
+      "targets": 2,
+      "witnesses": {
+        "101-2": "confirmed_wa"
+      },
+      "witness_details": {
+        "101-2": {
+          "family": "small",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        }
+      },
+      "input_audit": [
+        {
+          "sha256": "fc87bdb29c30b63144550f246dce17cb07eb47cf6db29525e28101615a228892",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "06f961b802bc46ee168555f066d28f4f0e9afdf3f88174c1ee6f9de004fc30a0",
+          "family": "small",
+          "validator": "accepted"
+        }
+      ]
+    },
+    {
+      "task": "102",
+      "targets": 2,
+      "witnesses": {
+        "102-1": "confirmed_wa"
+      },
+      "witness_details": {
+        "102-1": {
+          "family": "small",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        }
+      },
+      "input_audit": [
+        {
+          "sha256": "9efd7ceadec4c2f5a378a55e62e220515af9ec25b60c31114f9c5b9fce8c454b",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "ceecb583d95de53dd0e1c751bca0673e20a47eca3d47bc8b6bc7511c3f85c79d",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "a22370a588e4ef21fd81a0d2f70994a305e86e69ce4c55f88da488f26d52df64",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "0715465c00481282c42c137ed584e5df23bfdbc175f5fde07c2d3b2f1369d891",
+          "family": "small",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "f1ad027e27351e35d5e2431c57ab655f02a02d716c6d2ccdd007979f63ead364",
+          "family": "boundary",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "6c584bb81a1cf94682f51d16ea15553b319f0cd2894783434c41c259196fb6b5",
+          "family": "stress",
+          "validator": "accepted"
+        }
+      ]
+    },
+    {
+      "task": "103",
+      "targets": 2,
+      "witnesses": {},
+      "witness_details": {},
+      "input_audit": [
+        {
+          "sha256": "ab77c61d0293e5ea4aea9caaca8b931a2be002f3877dea8e1200e54d3097dc05",
+          "family": "sample",
+          "validator": "accepted"
+        }
+      ]
+    },
+    {
+      "task": "grid",
+      "targets": 2,
+      "witnesses": {
+        "grid-1": "confirmed_re",
+        "grid-2": "confirmed_wa"
+      },
+      "witness_details": {
+        "grid-1": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_re"
+        },
+        "grid-2": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        }
+      },
+      "input_audit": [
+        {
+          "sha256": "9d46d6149156c4b98573b6026ed92882ce0210d308f5e0c0d85868c789c9cb11",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "f902d4368ee767b0af602cf07511ceb56b638207b1c9f423292f3cab6235a2e1",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "dd8fc92aa6f414a13b67504c930ca335c59c1c6d46341c584a1f8abe2eda185f",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        }
+      ]
+    },
+    {
+      "task": "interval",
+      "targets": 3,
+      "witnesses": {
+        "interval-1": "confirmed_wa",
+        "interval-2": "confirmed_wa"
+      },
+      "witness_details": {
+        "interval-1": {
+          "family": "properties",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        },
+        "interval-2": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        }
+      },
+      "input_audit": [
+        {
+          "sha256": "ac6d88332e1eb85208e927601f2740fe46c431acd863c4872d071ef684028e36",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "b779af0b04edda52214b7d5ceb9233b918e177689018bb5c7d50949c5c11af5d",
+          "family": "small",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "f238abda7cd1b3bc91c86e75abf2ed10d60329a79bb441a040087f19e0dce2b0",
+          "family": "properties",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "ac32484008273bfad640c497ad1937ca94f96090fdd0e92b02b796ff7e50e758",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "0eec79ff537f0d3efd2d904ce15fb5728591fb875b5840cda3c952b688673185",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "a5baaaa7d7eb7c9537325c3a785a76fa4cb2de112f54cdaa4dc99a73112e802b",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        }
+      ]
+    },
+    {
+      "task": "paths",
+      "targets": 2,
+      "witnesses": {
+        "paths-1": "confirmed_wa",
+        "paths-2": "confirmed_wa"
+      },
+      "witness_details": {
+        "paths-1": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        },
+        "paths-2": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        }
+      },
+      "input_audit": [
+        {
+          "sha256": "3bcca635cdca21585834b13296c469fabe5ef739d552f2cc0713f8bec5e488b3",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "4958ca77048c4d71a87e30213e10520194363a568e627d6c56c7ddbe7f5f752a",
+          "family": "small",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "204f93cc7349672c60e723f3c8f7aa71f6591933ca81d53db6e129e0a0bb908a",
+          "family": "stress",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "a6d2f5d25323923a85cf0509bf24d9eb49bbcecc4549b1445e10f8076ba3b321",
+          "family": "mutation",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "ca72285f692abaef595101f1f15435c7d94336906113d81d8a0a8cac4bcd5e9c",
+          "family": "code",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "4516f6eaaa675488778d6ca333df14bc68c27fb7d7b8015073220d4571aa9c51",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "83d136ece77e0ddd6cd78776931f6d4562cf49899c84cde5388161da913b83f0",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "e1d1b3cd6c0e9515560a6d5934363548ad48c4c5b046000fd49261a4c27cfa0a",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        }
+      ]
+    },
+    {
+      "task": "ranges",
+      "targets": 2,
+      "witnesses": {
+        "ranges-1": "confirmed_wa",
+        "ranges-2": "confirmed_wa"
+      },
+      "witness_details": {
+        "ranges-1": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        },
+        "ranges-2": {
+          "family": "qwen_logic",
+          "validator": "accepted",
+          "outcome": "confirmed_wa"
+        }
+      },
+      "input_audit": [
+        {
+          "sha256": "1f06a722c838b7b6242c0c931133f3501d935e2ddffc2357d49eb2d5a38e2cdd",
+          "family": "sample",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "610d8d462db27e07efbf145547592f52fe9dbb4ed31bdc73a8268e5592b9d781",
+          "family": "small",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "687b82dac094d7fc280250dca4d944e5e185061c6bc9461916753b73028bb424",
+          "family": "mutation",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "62287274362993bbda7a01c06aefd18e479af3028d5c5f0f4f3f4990b8ab9eba",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "fb51222dd09898e6dd914c36f9c390a892c402dcadcf30fce964e6e3dfa8a35e",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        },
+        {
+          "sha256": "89716024a2ccdff9b29d878a7eaa15927a10aaf31c81b751fcaf870da37f1db3",
+          "family": "qwen_logic",
+          "validator": "accepted"
+        }
+      ]
+    }
+  ]
+}

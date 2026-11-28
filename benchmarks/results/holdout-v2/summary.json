@@ -1,0 +1,2502 @@
+{
+  "kind": "loopback mock with frozen plans",
+  "archive_sha256": "cbfce28a38427c28601db145119caeff7448140d47bd47ae5ca68f2ac5ba0e18",
+  "includes_v1": true,
+  "preflight_checker_exit_codes": {
+    "103": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "interval": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  "runs": {
+    "11": {
+      "local": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 21
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 1
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 2
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 21,
+        "generation_errors": 0,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.921,
+        "model_usage": {
+          "requests": 0,
+          "actual_input": 0,
+          "actual_output": 0,
+          "by_role": {},
+          "by_provider": {},
+          "statuses": {}
+        }
+      },
+      "local-without-properties": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "mutation": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 21
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 1
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "mutation": {
+              "accepted": 3
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 21,
+        "generation_errors": 0,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": null,
+        "model_usage": {}
+      },
+      "legacy-one": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 25
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 1
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 4
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 2
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 25,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.453,
+        "model_usage": {
+          "requests": 12,
+          "actual_input": 5694,
+          "actual_output": 436,
+          "by_role": {
+            "scale": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 2839,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            },
+            "logic": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 2855,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 5694,
+              "actual_output": 436,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              },
+              "by_role": {
+                "scale": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 2839,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                },
+                "logic": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 2855,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 12
+          }
+        }
+      },
+      "tool-one": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 25
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 1
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 4
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 2
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 25,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.437,
+        "model_usage": {
+          "requests": 12,
+          "actual_input": 7247,
+          "actual_output": 436,
+          "by_role": {
+            "logic": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 3631,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            },
+            "scale": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 3616,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 7247,
+              "actual_output": 436,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 3631,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                },
+                "scale": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 3616,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 12
+          }
+        }
+      },
+      "tool-two": {
+        "confirmed": 10,
+        "targets": 15,
+        "mean_per_task": 0.6666666666666667,
+        "local_findings": 10,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 10
+        },
+        "counts": {
+          "confirmed_wa": 9,
+          "confirmed_re": 1
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "qwen_logic": {
+            "confirmed_re": 1,
+            "confirmed_wa": 6
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 32
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 1
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 11
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 2
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 32,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            2,
+            2
+          ],
+          "interval": [
+            2,
+            3
+          ],
+          "paths": [
+            2,
+            2
+          ],
+          "ranges": [
+            2,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.953,
+        "model_usage": {
+          "requests": 24,
+          "actual_input": 15985,
+          "actual_output": 978,
+          "by_role": {
+            "scale": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 7877,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            },
+            "logic": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 8108,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 24,
+              "skipped": 0,
+              "actual_input": 15985,
+              "actual_output": 978,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 24
+              },
+              "by_role": {
+                "scale": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 7877,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                },
+                "logic": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 8108,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 24
+          }
+        }
+      },
+      "tool-two-diff": {
+        "confirmed": 10,
+        "targets": 15,
+        "mean_per_task": 0.6666666666666667,
+        "local_findings": 10,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 10
+        },
+        "counts": {
+          "confirmed_wa": 9,
+          "confirmed_re": 1
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "qwen_logic": {
+            "confirmed_re": 1,
+            "confirmed_wa": 6
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 32
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 1
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 11
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 2
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 32,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            2,
+            2
+          ],
+          "interval": [
+            2,
+            3
+          ],
+          "paths": [
+            2,
+            2
+          ],
+          "ranges": [
+            2,
+            2
+          ]
+        },
+        "elapsed_seconds": 2.0,
+        "model_usage": {
+          "requests": 24,
+          "actual_input": 18130,
+          "actual_output": 978,
+          "by_role": {
+            "logic": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 9308,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            },
+            "scale": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 8822,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 24,
+              "skipped": 0,
+              "actual_input": 18130,
+              "actual_output": 978,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 24
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 9308,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                },
+                "scale": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 8822,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 24
+          }
+        }
+      }
+    },
+    "29": {
+      "local": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 21
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 21,
+        "generation_errors": 0,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.797,
+        "model_usage": {
+          "requests": 0,
+          "actual_input": 0,
+          "actual_output": 0,
+          "by_role": {},
+          "by_provider": {},
+          "statuses": {}
+        }
+      },
+      "local-without-properties": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "mutation": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 20
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "mutation": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 20,
+        "generation_errors": 0,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": null,
+        "model_usage": {}
+      },
+      "legacy-one": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 25
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 4
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 25,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.359,
+        "model_usage": {
+          "requests": 12,
+          "actual_input": 5694,
+          "actual_output": 436,
+          "by_role": {
+            "logic": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 2854,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            },
+            "scale": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 2840,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 5694,
+              "actual_output": 436,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 2854,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                },
+                "scale": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 2840,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 12
+          }
+        }
+      },
+      "tool-one": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 25
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 4
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 25,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.406,
+        "model_usage": {
+          "requests": 12,
+          "actual_input": 7246,
+          "actual_output": 436,
+          "by_role": {
+            "logic": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 3630,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            },
+            "scale": {
+              "requests": 6,
+              "skipped": 0,
+              "actual_input": 3616,
+              "actual_output": 218,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 6
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 7246,
+              "actual_output": 436,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 3630,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                },
+                "scale": {
+                  "requests": 6,
+                  "skipped": 0,
+                  "actual_input": 3616,
+                  "actual_output": 218,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 6
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 12
+          }
+        }
+      },
+      "tool-two": {
+        "confirmed": 10,
+        "targets": 15,
+        "mean_per_task": 0.6666666666666667,
+        "local_findings": 10,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 10
+        },
+        "counts": {
+          "confirmed_wa": 9,
+          "confirmed_re": 1
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "qwen_logic": {
+            "confirmed_re": 1,
+            "confirmed_wa": 6
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 32
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 11
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 32,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            2,
+            2
+          ],
+          "interval": [
+            2,
+            3
+          ],
+          "paths": [
+            2,
+            2
+          ],
+          "ranges": [
+            2,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.922,
+        "model_usage": {
+          "requests": 24,
+          "actual_input": 15984,
+          "actual_output": 978,
+          "by_role": {
+            "logic": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 8107,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            },
+            "scale": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 7877,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 24,
+              "skipped": 0,
+              "actual_input": 15984,
+              "actual_output": 978,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 24
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 8107,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                },
+                "scale": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 7877,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 24
+          }
+        }
+      },
+      "tool-two-diff": {
+        "confirmed": 10,
+        "targets": 15,
+        "mean_per_task": 0.6666666666666667,
+        "local_findings": 10,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 10
+        },
+        "counts": {
+          "confirmed_wa": 9,
+          "confirmed_re": 1
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 2
+          },
+          "qwen_logic": {
+            "confirmed_re": 1,
+            "confirmed_wa": 6
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 32
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 11
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 32,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            1,
+            2
+          ],
+          "102": [
+            1,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            2,
+            2
+          ],
+          "interval": [
+            2,
+            3
+          ],
+          "paths": [
+            2,
+            2
+          ],
+          "ranges": [
+            2,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.953,
+        "model_usage": {
+          "requests": 24,
+          "actual_input": 18125,
+          "actual_output": 978,
+          "by_role": {
+            "scale": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 8820,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            },
+            "logic": {
+              "requests": 12,
+              "skipped": 0,
+              "actual_input": 9305,
+              "actual_output": 489,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 12
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 24,
+              "skipped": 0,
+              "actual_input": 18125,
+              "actual_output": 978,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 24
+              },
+              "by_role": {
+                "scale": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 8820,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                },
+                "logic": {
+                  "requests": 12,
+                  "skipped": 0,
+                  "actual_input": 9305,
+                  "actual_output": 489,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 12
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 24
+          }
+        }
+      }
+    },
+    "47": {
+      "local": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 1
+          },
+          "metamorphic": {
+            "confirmed_wa": 1
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 22
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "metamorphic": {
+              "accepted": 1
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 22,
+        "generation_errors": 0,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            2,
+            2
+          ],
+          "102": [
+            0,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.843,
+        "model_usage": {
+          "requests": 0,
+          "actual_input": 0,
+          "actual_output": 0,
+          "by_role": {},
+          "by_provider": {},
+          "statuses": {}
+        }
+      },
+      "local-without-properties": {
+        "confirmed": 2,
+        "targets": 15,
+        "mean_per_task": 0.14285714285714285,
+        "local_findings": 2,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 2
+        },
+        "counts": {
+          "confirmed_wa": 2
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 1
+          },
+          "metamorphic": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 21
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "metamorphic": {
+              "accepted": 1
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "code": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 21,
+        "generation_errors": 0,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            2,
+            2
+          ],
+          "102": [
+            0,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            0,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": null,
+        "model_usage": {}
+      },
+      "legacy-one": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 1
+          },
+          "metamorphic": {
+            "confirmed_wa": 1
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 26
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "metamorphic": {
+              "accepted": 1
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 4
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 26,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            2,
+            2
+          ],
+          "102": [
+            0,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.36,
+        "model_usage": {
+          "requests": 10,
+          "actual_input": 4922,
+          "actual_output": 398,
+          "by_role": {
+            "scale": {
+              "requests": 5,
+              "skipped": 0,
+              "actual_input": 2453,
+              "actual_output": 199,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 5
+              }
+            },
+            "logic": {
+              "requests": 5,
+              "skipped": 0,
+              "actual_input": 2469,
+              "actual_output": 199,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 5
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 10,
+              "skipped": 0,
+              "actual_input": 4922,
+              "actual_output": 398,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 10
+              },
+              "by_role": {
+                "scale": {
+                  "requests": 5,
+                  "skipped": 0,
+                  "actual_input": 2453,
+                  "actual_output": 199,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 5
+                  }
+                },
+                "logic": {
+                  "requests": 5,
+                  "skipped": 0,
+                  "actual_input": 2469,
+                  "actual_output": 199,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 5
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 10
+          }
+        }
+      },
+      "tool-one": {
+        "confirmed": 3,
+        "targets": 15,
+        "mean_per_task": 0.19047619047619047,
+        "local_findings": 3,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 3
+        },
+        "counts": {
+          "confirmed_wa": 3
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 1
+          },
+          "metamorphic": {
+            "confirmed_wa": 1
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 26
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "metamorphic": {
+              "accepted": 1
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 4
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 26,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            2,
+            2
+          ],
+          "102": [
+            0,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            0,
+            2
+          ],
+          "interval": [
+            1,
+            3
+          ],
+          "paths": [
+            0,
+            2
+          ],
+          "ranges": [
+            0,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.406,
+        "model_usage": {
+          "requests": 10,
+          "actual_input": 6306,
+          "actual_output": 398,
+          "by_role": {
+            "scale": {
+              "requests": 5,
+              "skipped": 0,
+              "actual_input": 3145,
+              "actual_output": 199,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 5
+              }
+            },
+            "logic": {
+              "requests": 5,
+              "skipped": 0,
+              "actual_input": 3161,
+              "actual_output": 199,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 5
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 10,
+              "skipped": 0,
+              "actual_input": 6306,
+              "actual_output": 398,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 10
+              },
+              "by_role": {
+                "scale": {
+                  "requests": 5,
+                  "skipped": 0,
+                  "actual_input": 3145,
+                  "actual_output": 199,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 5
+                  }
+                },
+                "logic": {
+                  "requests": 5,
+                  "skipped": 0,
+                  "actual_input": 3161,
+                  "actual_output": 199,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 5
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 10
+          }
+        }
+      },
+      "tool-two": {
+        "confirmed": 10,
+        "targets": 15,
+        "mean_per_task": 0.6666666666666667,
+        "local_findings": 10,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 10
+        },
+        "counts": {
+          "confirmed_wa": 9,
+          "confirmed_re": 1
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 1
+          },
+          "metamorphic": {
+            "confirmed_wa": 1
+          },
+          "qwen_logic": {
+            "confirmed_re": 1,
+            "confirmed_wa": 6
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 33
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "metamorphic": {
+              "accepted": 1
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 11
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 33,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            2,
+            2
+          ],
+          "102": [
+            0,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            2,
+            2
+          ],
+          "interval": [
+            2,
+            3
+          ],
+          "paths": [
+            2,
+            2
+          ],
+          "ranges": [
+            2,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.89,
+        "model_usage": {
+          "requests": 20,
+          "actual_input": 14014,
+          "actual_output": 902,
+          "by_role": {
+            "logic": {
+              "requests": 10,
+              "skipped": 0,
+              "actual_input": 7123,
+              "actual_output": 451,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 10
+              }
+            },
+            "scale": {
+              "requests": 10,
+              "skipped": 0,
+              "actual_input": 6891,
+              "actual_output": 451,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 10
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 20,
+              "skipped": 0,
+              "actual_input": 14014,
+              "actual_output": 902,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 20
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 10,
+                  "skipped": 0,
+                  "actual_input": 7123,
+                  "actual_output": 451,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 10
+                  }
+                },
+                "scale": {
+                  "requests": 10,
+                  "skipped": 0,
+                  "actual_input": 6891,
+                  "actual_output": 451,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 10
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 20
+          }
+        }
+      },
+      "tool-two-diff": {
+        "confirmed": 10,
+        "targets": 15,
+        "mean_per_task": 0.6666666666666667,
+        "local_findings": 10,
+        "false_positives": 0,
+        "unchecked": 0,
+        "witness_validation": {
+          "accepted": 10
+        },
+        "counts": {
+          "confirmed_wa": 9,
+          "confirmed_re": 1
+        },
+        "by_family": {
+          "small": {
+            "confirmed_wa": 1
+          },
+          "metamorphic": {
+            "confirmed_wa": 1
+          },
+          "qwen_logic": {
+            "confirmed_re": 1,
+            "confirmed_wa": 6
+          },
+          "properties": {
+            "confirmed_wa": 1
+          }
+        },
+        "input_audit": {
+          "counts": {
+            "accepted": 33
+          },
+          "by_family": {
+            "sample": {
+              "accepted": 9
+            },
+            "small": {
+              "accepted": 5
+            },
+            "metamorphic": {
+              "accepted": 1
+            },
+            "boundary": {
+              "accepted": 2
+            },
+            "stress": {
+              "accepted": 2
+            },
+            "qwen_logic": {
+              "accepted": 11
+            },
+            "properties": {
+              "accepted": 1
+            },
+            "code": {
+              "accepted": 1
+            },
+            "mutation": {
+              "accepted": 1
+            }
+          }
+        },
+        "unique_local_valid": 33,
+        "generation_errors": 16,
+        "local_timeouts": 0,
+        "timeouts_or_output_candidates": 0,
+        "tasks": {
+          "101": [
+            2,
+            2
+          ],
+          "102": [
+            0,
+            2
+          ],
+          "103": [
+            0,
+            2
+          ],
+          "grid": [
+            2,
+            2
+          ],
+          "interval": [
+            2,
+            3
+          ],
+          "paths": [
+            2,
+            2
+          ],
+          "ranges": [
+            2,
+            2
+          ]
+        },
+        "elapsed_seconds": 1.906,
+        "model_usage": {
+          "requests": 20,
+          "actual_input": 16034,
+          "actual_output": 902,
+          "by_role": {
+            "logic": {
+              "requests": 10,
+              "skipped": 0,
+              "actual_input": 8256,
+              "actual_output": 451,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 10
+              }
+            },
+            "scale": {
+              "requests": 10,
+              "skipped": 0,
+              "actual_input": 7778,
+              "actual_output": 451,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 10
+              }
+            }
+          },
+          "by_provider": {
+            "primary": {
+              "requests": 20,
+              "skipped": 0,
+              "actual_input": 16034,
+              "actual_output": 902,
+              "unreported_input_reserve": 0,
+              "unreported_output_reserve": 0,
+              "statuses": {
+                "ok": 20
+              },
+              "by_role": {
+                "logic": {
+                  "requests": 10,
+                  "skipped": 0,
+                  "actual_input": 8256,
+                  "actual_output": 451,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 10
+                  }
+                },
+                "scale": {
+                  "requests": 10,
+                  "skipped": 0,
+                  "actual_input": 7778,
+                  "actual_output": 451,
+                  "unreported_input_reserve": 0,
+                  "unreported_output_reserve": 0,
+                  "statuses": {
+                    "ok": 10
+                  }
+                }
+              }
+            }
+          },
+          "statuses": {
+            "ok": 20
+          }
+        }
+      }
+    }
+  }
+}

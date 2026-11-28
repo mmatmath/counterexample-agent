@@ -1,0 +1,303 @@
+{
+  "report": "Per-run source report omitted; original local path redacted.",
+  "zip_members": [
+    "toy-1.in"
+  ],
+  "profile": {
+    "candidates": {
+      "toy-2": {
+        "family": "qwen_scale",
+        "sha256": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8",
+        "metric": "cpu",
+        "reference_seconds": [
+          0.03125,
+          0.015625,
+          0.015625
+        ],
+        "target_seconds": [
+          0.21875,
+          0.21875,
+          0.21875
+        ],
+        "target_median_seconds": 0.21875,
+        "median_gap_seconds": 0.203125,
+        "reference_wall_seconds": [
+          0.032000000000152795,
+          0.03099999999994907,
+          0.01599999999962165
+        ],
+        "reference_wall_headroom_seconds": 1.9679999999998472,
+        "reference_wall_fraction_of_timeout": 0.016000000000076398,
+        "input": "toy-2.in"
+      }
+    },
+    "screening": {
+      "toy-2": {
+        "shortlisted": 2,
+        "reproducible": 2
+      }
+    }
+  },
+  "tool_history": [
+    [
+      {
+        "role": "logic",
+        "target": "toy-1",
+        "turn": 1,
+        "hypothesis": "first logic attempt",
+        "counts": {
+          "attempted": 2,
+          "valid": 1,
+          "invalid": 1,
+          "generation_error": 2
+        },
+        "observations": [
+          {
+            "status": "generation_error",
+            "reason": "generated generate failed: ReferenceError: 'host' is not defined"
+          },
+          {
+            "status": "invalid",
+            "input": "500",
+            "input_truncated": false,
+            "reason": "token count or field bounds violate the layout"
+          },
+          {
+            "status": "pass",
+            "input": "3",
+            "input_truncated": false,
+            "reference_output": "6\r\n",
+            "candidate_output": "6\r\n",
+            "returncode": 0,
+            "reference_wall_seconds": 0.032,
+            "target_wall_seconds": 0.015
+          }
+        ],
+        "generator_excerpt": "function generate() { return host.readFile('missing'); }",
+        "generator_truncated": false
+      },
+      {
+        "role": "scale",
+        "target": "toy-2",
+        "turn": 1,
+        "hypothesis": "scale candidates",
+        "counts": {
+          "attempted": 2,
+          "valid": 2
+        },
+        "observations": [
+          {
+            "status": "pass",
+            "input": "6",
+            "input_truncated": false,
+            "reference_output": "12\r\n",
+            "candidate_output": "12\r\n",
+            "returncode": 0,
+            "reference_wall_seconds": 0.031,
+            "target_wall_seconds": 0.094
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "role": "logic",
+        "target": "toy-1",
+        "turn": 2,
+        "hypothesis": "correct the generator",
+        "counts": {
+          "attempted": 2,
+          "valid": 1,
+          "found": 1,
+          "duplicate": 1
+        },
+        "observations": [
+          {
+            "status": "wa",
+            "input": "7",
+            "input_truncated": false,
+            "reproduced": true,
+            "reference_output": "14\r\n",
+            "candidate_output": "15\r\n",
+            "returncode": 0,
+            "reference_wall_seconds": 0.016,
+            "target_wall_seconds": 0.031,
+            "first_token_difference": {
+              "token": 1,
+              "expected": "14",
+              "actual": "15"
+            }
+          },
+          {
+            "status": "duplicate",
+            "input": "7",
+            "input_truncated": false,
+            "reason": "identical input was already checked"
+          }
+        ],
+        "generator_excerpt": "function generate() { return '7'; }",
+        "generator_truncated": false
+      },
+      {
+        "role": "scale",
+        "target": "toy-2",
+        "turn": 2,
+        "hypothesis": "scale candidates",
+        "counts": {},
+        "observations": []
+      }
+    ]
+  ],
+  "fallback": {
+    "429": {
+      "primary": {
+        "requests": 1,
+        "skipped": 0,
+        "actual_input": 0,
+        "actual_output": 0,
+        "unreported_input_reserve": 3481,
+        "unreported_output_reserve": 3600,
+        "statuses": {
+          "http_429": 1
+        },
+        "by_role": {
+          "plan": {
+            "requests": 1,
+            "skipped": 0,
+            "actual_input": 0,
+            "actual_output": 0,
+            "unreported_input_reserve": 3481,
+            "unreported_output_reserve": 3600,
+            "statuses": {
+              "http_429": 1
+            }
+          }
+        }
+      },
+      "fallback": {
+        "requests": 1,
+        "skipped": 0,
+        "actual_input": 80,
+        "actual_output": 40,
+        "unreported_input_reserve": 0,
+        "unreported_output_reserve": 0,
+        "statuses": {
+          "ok": 1
+        },
+        "by_role": {
+          "plan": {
+            "requests": 1,
+            "skipped": 0,
+            "actual_input": 80,
+            "actual_output": 40,
+            "unreported_input_reserve": 0,
+            "unreported_output_reserve": 0,
+            "statuses": {
+              "ok": 1
+            }
+          }
+        }
+      }
+    },
+    "503": {
+      "primary": {
+        "requests": 1,
+        "skipped": 0,
+        "actual_input": 0,
+        "actual_output": 0,
+        "unreported_input_reserve": 3481,
+        "unreported_output_reserve": 3600,
+        "statuses": {
+          "http_503": 1
+        },
+        "by_role": {
+          "plan": {
+            "requests": 1,
+            "skipped": 0,
+            "actual_input": 0,
+            "actual_output": 0,
+            "unreported_input_reserve": 3481,
+            "unreported_output_reserve": 3600,
+            "statuses": {
+              "http_503": 1
+            }
+          }
+        }
+      },
+      "fallback": {
+        "requests": 1,
+        "skipped": 0,
+        "actual_input": 80,
+        "actual_output": 40,
+        "unreported_input_reserve": 0,
+        "unreported_output_reserve": 0,
+        "statuses": {
+          "ok": 1
+        },
+        "by_role": {
+          "plan": {
+            "requests": 1,
+            "skipped": 0,
+            "actual_input": 80,
+            "actual_output": 40,
+            "unreported_input_reserve": 0,
+            "unreported_output_reserve": 0,
+            "statuses": {
+              "ok": 1
+            }
+          }
+        }
+      }
+    },
+    "local_provider_quota": {
+      "fallback": {
+        "requests": 1,
+        "skipped": 0,
+        "actual_input": 80,
+        "actual_output": 40,
+        "unreported_input_reserve": 0,
+        "unreported_output_reserve": 0,
+        "statuses": {
+          "ok": 1
+        },
+        "by_role": {
+          "plan": {
+            "requests": 1,
+            "skipped": 0,
+            "actual_input": 80,
+            "actual_output": 40,
+            "unreported_input_reserve": 0,
+            "unreported_output_reserve": 0,
+            "statuses": {
+              "ok": 1
+            }
+          }
+        }
+      },
+      "primary": {
+        "requests": 0,
+        "skipped": 1,
+        "actual_input": 0,
+        "actual_output": 0,
+        "unreported_input_reserve": 0,
+        "unreported_output_reserve": 0,
+        "statuses": {
+          "provider_budget": 1
+        },
+        "by_role": {
+          "plan": {
+            "requests": 0,
+            "skipped": 1,
+            "actual_input": 0,
+            "actual_output": 0,
+            "unreported_input_reserve": 0,
+            "unreported_output_reserve": 0,
+            "statuses": {
+              "provider_budget": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
