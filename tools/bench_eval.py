@@ -76,5 +76,16 @@ for tid, name, rating, n, c in rows:
     print(f"{tid:>3} {rating:>5} {c}/{n}  {name[:50]}")
 print(f"\ntargets {tot}: confirmed {conf} ({conf / max(tot, 1):.1%}), TLE {tle}, invalid/not reproduced {bad}, "
       f"not found {tot - conf - tle - bad}")
+by = {}
+for m in man:
+    for t in m["targets"]:
+        d = t.get("difficulty")
+        if d:
+            c = by.setdefault(d, [0, 0])
+            c[1] += 1
+            c[0] += res.get(f"{m['id']}-{t['sol']}", "").startswith("CONFIRMED")
+for d in ("easy", "medium", "hard"):
+    if d in by:
+        print(f"  {d:6s}: {by[d][0]}/{by[d][1]} ({by[d][0] / max(by[d][1], 1):.1%})")
 json.dump({"targets": tot, "confirmed": conf, "tle": tle, "bad": bad, "per_target": res},
           open(os.path.join(outs[0], "bench_eval.json"), "w"), indent=1)

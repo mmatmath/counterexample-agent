@@ -13,10 +13,8 @@ curl -s -m 900 http://127.0.0.1:11434/v1/chat/completions -H 'Content-Type: appl
   > runs/bench_warmup.json
 echo "$(date) warmup $(( $(date +%s) - T0 )) s: $(head -c 300 runs/bench_warmup.json)" >> $LOG
 # 1) hard set (the metric that matters), 2) full set
-until [ -f ~/hack/bench_hard_judges/manifest.json ]; do sleep 30; done
-BENCH_DIR=bench_hard BENCH_JUDGES=bench_hard_judges HB_ROLES=corpus,cov,tle,probe,lens \
-  bash hackbot/scripts/run_bench.sh bq_hard 1-40 >> $LOG 2>&1
-echo "$(date) hard set done" >> $LOG
-BENCH_DIR=bench BENCH_JUDGES=bench_judges HB_ROLES=corpus,cov,tle,probe,lens \
-  bash hackbot/scripts/run_bench.sh bq_all 1-40 >> $LOG 2>&1
+
+BENCH_DIR=bench200 BENCH_JUDGES=bench200_judges HB_ROLES=corpus,cov,tle,probe,lens \
+    bash hackbot/scripts/run_bench.sh bq200 1-200 >> $LOG 2>&1
+echo "$(date) bench200 done" >> $LOG
 echo "$(date) chain done" >> $LOG
