@@ -1,9 +1,10 @@
 #!/bin/bash
 # Overfitting audit: does the agent code contain anything specific to the 10 online tasks?
 cd ~/hack/hackbot
-FILES=$(git ls-files 'hb/*.py' run.py scripts tools)
+# agent code only: experiment scripts in scripts/ and tools/ name tasks on purpose (they are measurements)
+FILES=$(git ls-files 'hb/*.py' run.py)
 echo "### 1. references to concrete task ids like '9-3', 'task 7', 'задача 2'"
-grep -nE "['\"][0-9]{1,2}-[1-5]['\"]|task ?[0-9]{1,2}\b|задач[аи]? ?[0-9]" $FILES | grep -v "^tools/make_holdout" || echo "  none"
+grep -nE "['\"][0-9]{1,2}-[1-5]['\"]|task ?[0-9]{1,2}\b|задач[аи]? ?[0-9]" $FILES || echo "  none"
 echo "### 2. domain words from the 10 statements (apartment, tournament, polygon, fibonacci, ...)"
 grep -niE "квартир|подъезд|этаж|турнир|tournament|polygon|многоугольн|fibonacci|фибоначч|apartment|floor|entrance|score_matrix|матч" $FILES || echo "  none"
 echo "### 3. long numeric literals (possible hard-coded test data)"
