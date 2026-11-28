@@ -8,10 +8,10 @@ R=$1; RANGE=${2:-1-40}
 export HB_API_BASE=${BENCH_API:-http://127.0.0.1:11434}
 export HB_MODEL=${BENCH_MODEL:-qwen3-coder:30b}
 export HB_KEY=${BENCH_KEY:-ollama}
-export HB_LLM_PARALLEL=1
+export HB_LLM_PARALLEL=${HB_LLM_PARALLEL:-1}
 export HB_STRESS_SECONDS=${HB_STRESS_SECONDS:-60} HB_RAW_SECONDS=${HB_RAW_SECONDS:-40} HB_MAX_SECONDS=${HB_MAX_SECONDS:-30}
-export HB_ROLES=${HB_ROLES:-corpus,tle,probe,lens}
-export HB_SOL_TOKENS=${HB_SOL_TOKENS:-20000}
+export HB_ROLES=${HB_ROLES:-corpus,cov,tle,worst,probe,lens,diverge,analyst}
+export HB_SOL_TOKENS=${HB_SOL_TOKENS:-80000}
 unset HB_PROBLEMS_JSON
 LO=${RANGE%-*}; HI=${RANGE#*-}
 P=${BENCH_PROCS:-4}
