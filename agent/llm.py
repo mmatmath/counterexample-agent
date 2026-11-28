@@ -32,6 +32,34 @@ class LLMError(Exception):
     pass
 
 
+class QuotaError(LLMError):
+    """The model quota (hourly or per stage) is exhausted: do not retry, fall back to local work."""
+
+
+HOURLY_INPUT = int(os.environ.get("LLM_HOURLY_INPUT", "95000"))     # contest: 100k input / hour
+HOURLY_OUTPUT = int(os.environ.get("LLM_HOURLY_OUTPUT", "480000"))  # contest: 500k output / hour
+
+
+def last_hour_usage() -> tuple[int, int]:
+    """Input/output tokens spent in the last 60 minutes, from the shared log (all runs)."""
+    if not LOG.exists():
+        return 0, 0
+    cutoff = time.time() - 3600
+    ti = to = 0
+    for line in LOG.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+            if "in" not in r:
+                continue
+            ts = time.mktime(time.strptime(r["time"], "%Y-%m-%d %H:%M:%S"))
+        except (ValueError, KeyError):
+            continue
+        if ts >= cutoff:
+            ti += r["in"]
+            to += r["out"]
+    return ti, to
+
+
 DEFAULT_BASE_URL = "https://hack-contest.hse-hack-club.ru/v1"
 KEY_VARS = ("QWEN_API_KEY", "HACK_TOKEN", "TEAM_API_KEY")
 
@@ -78,7 +106,12 @@ def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: fl
         return text
     limit = int(os.environ.get("LLM_MAX_INPUT", "400000"))
     if _used["in"] >= limit:
-        raise LLMError(f"input token budget of this run exhausted ({_used['in']} >= {limit})")
+        raise QuotaError(f"input token budget of this run exhausted ({_used['in']} >= {limit})")
+    need = sum(estimate_tokens(m.get("content") or "") for m in messages)
+    hi, ho = last_hour_usage()
+    if hi + need > HOURLY_INPUT or ho + max_tokens > HOURLY_OUTPUT:
+        raise QuotaError(f"hourly budget: {hi} in / {ho} out used in the last hour, this request needs "
+                         f"~{need} in / up to {max_tokens} out (limits {HOURLY_INPUT} / {HOURLY_OUTPUT})")
     headers = {"Content-Type": "application/json",
                "Authorization": f"Bearer {_key()}"}
     delay = 5.0
@@ -91,6 +124,9 @@ def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: fl
             break
         except urllib.error.HTTPError as e:
             msg = e.read()[:300].decode(errors="replace")
+            if e.code in (402, 429) and "quota" in msg.lower():
+                _log({"tag": tag, "error": e.code, "msg": msg})
+                raise QuotaError(f"HTTP {e.code}: server quota exhausted")
             if e.code in (429, 500, 502, 503, 504) and attempt < 5:
                 _log({"tag": tag, "error": e.code, "msg": msg})
                 time.sleep(delay)

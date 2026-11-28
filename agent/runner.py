@@ -263,4 +263,6 @@ class Program:
 def run_script(path: Path, args: list[str], stdin: bytes = b"", timeout: float = 20.0) -> RunResult:
     """Run a helper Python script (generator, validator, checker) in isolation."""
     with tempfile.TemporaryDirectory() as td:
-        return run([sys.executable, "-I", "-X", "utf8", str(path), *args], stdin, timeout, cwd=td)
+        # helper scripts may be model-written: run them under the sandbox guard
+        boot = Path(__file__).with_name("sandbox_boot.py")
+        return run([sys.executable, "-I", "-B", "-X", "utf8", str(boot), str(path), *args], stdin, timeout, cwd=td)

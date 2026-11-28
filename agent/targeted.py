@@ -127,32 +127,60 @@ def _attempt(s: Session, sid: str, text: str, stats: StressStats) -> tuple[bool,
                    "long analysis. Reply with ONLY the code block this time, no explanation.")
 
 
+def _summary(k: int, angle: str, text: str, fb: str) -> str:
+    """One compact line block per failed attempt instead of the whole conversation."""
+    import re
+    prose = re.sub(r"```.*?(```|$)", " ", text, flags=re.S)
+    prose = " ".join(prose.split())[:240]
+    lit = llm.code_blocks(text, "text")
+    if lit:
+        shown = "test: " + " / ".join(lit[-1].strip().splitlines()[:4])[:160]
+    elif llm.last_python(text):
+        shown = "a generator"
+    else:
+        shown = "no test"
+    return f"{k}. [{angle}] {prose or '(no explanation)'} -> {shown}\n   result: {' '.join(fb.split())[:420]}"
+
+
 def targeted_search(s: Session, log=print, attempts: int = ATTEMPTS):
+    """Each attempt is a fresh, compact request: task + angle + a short summary of earlier
+    failed attempts (not the whole history), so the input does not grow with every try."""
     if not llm.available() or s.tools is None:
         return
     ref_code = s.p.reference.path.read_text(encoding="utf-8", errors="replace")
     for sid in list(s.open_solutions()):
         prog = s.p.solutions[sid]
         stats = StressStats()
-        task = TASK.format(reply=REPLY_TOKENS, angle=ANGLES[0][0], angle_text=ANGLES[0][1], tests=s.tests_total, tl=s.p.time_limit, tl3=s.p.time_limit * 3, seeds=GEN_SEEDS,
-                           statement=s.p.statement, reference=ref_code, name=prog.path.name,
-                           solution=prog.path.read_text(encoding="utf-8", errors="replace"))
-        hist = [{"role": "system", "content": "You are an expert at breaking competitive programming solutions."},
-                {"role": "user", "content": task}]
+        code = prog.path.read_text(encoding="utf-8", errors="replace")
+        tried: list[str] = []
         before = llm.usage()
+        stop_all = False
         for k in range(attempts):
+            angle, angle_text = ANGLES[k % len(ANGLES)]
+            task = TASK.format(reply=REPLY_TOKENS, angle=angle, angle_text=angle_text, tests=s.tests_total,
+                               tl=s.p.time_limit, tl3=s.p.time_limit * 3, seeds=GEN_SEEDS,
+                               statement=s.p.statement, reference=ref_code, name=prog.path.name, solution=code)
+            if tried:
+                task += ("\nEARLIER ATTEMPTS THAT FAILED (do not repeat them; use what they show):\n"
+                         + "\n".join(tried) + "\n")
+            msgs = [{"role": "system", "content": "You are an expert at breaking competitive programming solutions."},
+                    {"role": "user", "content": task}]
             try:
-                text = llm.chat(hist, tag=f"{s.p.tid}-{sid}:targeted{k + 1}", max_tokens=REPLY_TOKENS)
+                text = llm.chat(msgs, tag=f"{s.p.tid}-{sid}:targeted{k + 1}", max_tokens=REPLY_TOKENS)
+            except llm.QuotaError as e:
+                log(f"  targeted: Qwen quota reached, stopping targeted search ({e})")
+                stop_all = True
+                break
             except llm.LLMError as e:
                 log(f"  targeted {s.p.tid}-{sid}: LLM error {e}")
                 break
-            hist.append({"role": "assistant", "content": text})
             hacked, fb = _attempt(s, sid, text, stats)
             if hacked:
-                log(f"  targeted {s.p.tid}-{sid}: hacked on attempt {k + 1}")
+                log(f"  targeted {s.p.tid}-{sid}: hacked on attempt {k + 1} ({angle})")
                 break
-            log(f"  targeted {s.p.tid}-{sid}: attempt {k + 1} failed: {fb.splitlines()[0][:100]}")
-            angle, angle_text = ANGLES[(k + 1) % len(ANGLES)]
-            hist.append({"role": "user", "content": fb + f"\nTry a DIFFERENT hypothesis. New angle - {angle}: {angle_text}"})
+            log(f"  targeted {s.p.tid}-{sid}: attempt {k + 1} ({angle}) failed: {fb.splitlines()[0][:90]}")
+            tried.append(_summary(k + 1, angle, text, fb))
         after = llm.usage()
         _add_tokens(f"{s.p.tid}-{sid}", after["in"] - before["in"], after["out"] - before["out"])
+        if stop_all:
+            return
