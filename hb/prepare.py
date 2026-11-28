@@ -90,6 +90,16 @@ def perturbed_outputs(out: bytes):
     return res
 
 
+def ensemble_dispatcher(paths):
+    """gen.py that forwards `SEED MODE` to one of several generators, round-robin by seed."""
+    return ("import sys, runpy, zlib\n"
+            f"GENS = {[os.path.abspath(p) for p in paths]!r}\n"
+            "a = sys.argv[1] if len(sys.argv) > 1 else '0'\n"
+            "i = (int(a) if a.lstrip('-').isdigit() else zlib.crc32(a.encode())) % len(GENS)\n"
+            "sys.argv = [GENS[i]] + sys.argv[1:]\n"
+            "runpy.run_path(GENS[i], run_name='__main__')\n")
+
+
 def _write_code(path, code):
     with open(path, "w", encoding="utf-8") as f:
         f.write(code)
@@ -211,26 +221,45 @@ class Prep:
             return compile_program(cached, self.build, "gen")
         if not self.llm:
             return None
-        feedback, best, best_score = "", None, -1
-        for attempt in range(3):
+        # ENSEMBLE: keep every good generator, not just the best one. Qwen's generators differ a lot from sample to
+        # sample (one covers the structure that breaks a solution, another does not); stress then round-robins seeds
+        # over all of them (HB_GEN_ENSEMBLE, default 3). See README "Ансамбль генераторов" for the measurement.
+        k = max(1, int(os.environ.get("HB_GEN_ENSEMBLE", 3)))
+        feedback, best, best_score, good, seen = "", None, -1, [], set()
+        for attempt in range(4):
             cands = self._sample_code(P.GENERATOR.format(statement=self.statement, constraints=self.constraints,
                                                          feedback=feedback), n=2, tag="gen", attempt=attempt)
             problems = []
             for code in cands:
-                p = compile_program(_write_code(os.path.join(self.build, f"gen_cand{attempt}.py"), code), self.build, "gen")
+                if code in seen:
+                    continue
+                seen.add(code)
+                p = compile_program(_write_code(os.path.join(self.build, f"gen_cand{attempt}_{len(seen)}.py"), code),
+                                    self.build, "gen")
                 score, probs = self.check_generator(p, validator, author, tl)
                 problems += probs
                 if score > best_score:
                     best, best_score = code, score
-                if score >= 0.9:
-                    break
-            self.log.event("prep", task=self.task.id, what="generator", attempt=attempt, score=round(best_score, 2), problems=problems[:6])
-            if best_score >= 0.9:
+                if score >= 0.75:
+                    good.append((score, code))
+            self.log.event("prep", task=self.task.id, what="generator", attempt=attempt, score=round(best_score, 2),
+                           good=len(good), problems=problems[:6])
+            if len(good) >= k or (attempt >= 2 and good):
                 break
-            feedback = "\nYour previous generator had problems:\n" + "\n".join(problems[:6]) + "\nFix them.\n"
+            if problems:
+                feedback = "\nYour previous generator had problems:\n" + "\n".join(problems[:6]) + "\nFix them.\n"
+            else:   # all fine: ask for a DIFFERENT generator to diversify the ensemble
+                feedback = ("\nWrite a generator that is structurally DIFFERENT from a plain uniform random one: other "
+                            "distributions, special structures, many equal / extreme values, worst cases.\n")
         if best is None or best_score <= 0:
             return None
-        _write_code(cached, best)
+        codes = [c for _, c in sorted(good, key=lambda x: -x[0])[:k]] or [best]
+        if len(codes) == 1:
+            _write_code(cached, codes[0])
+            return compile_program(cached, self.build, "gen")
+        paths = [_write_code(os.path.join(self.wdir, f"gen_{i}.py"), c) for i, c in enumerate(codes)]
+        _write_code(cached, ensemble_dispatcher(paths))
+        self.log.event("prep", task=self.task.id, what="generator_ensemble", size=len(paths))
         return compile_program(cached, self.build, "gen")
 
     def check_generator(self, gen, validator, author, tl, per_mode=4):
