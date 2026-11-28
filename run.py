@@ -64,9 +64,30 @@ def cmd_inspect(a, cfg, log):
             print(f"   !!! {len(t.wrong)} wrong solutions found (expected 5) — add task.json if needed")
 
 
-MULTI_RE = re.compile(r"(выведите любо|вывести любо|любой из них|любую из|любое из|any of them|any valid|any such|"
-                      r"print any|output any|if there are (several|multiple)|если (таких|ответов|решений)[^.\n]{0,40}несколько)",
-                      re.I)
+MULTI_RE = re.compile(
+    r"(выведите любо|вывести любо|можно вывести любо|выведите любой из|любой из них|любую из них|любое из них|"
+    r"любой правильный|любой подходящий|допускается вывести любо|"
+    r"(?:выв\w*|печат\w*)[^.\n]{0,60}в любом порядке|в любом порядке[^.\n]{0,40}(?:выв|печат)|"
+    r"если (?:таких|ответов|решений)[^.\n]{0,40}несколько|несколько (?:правильных |возможных |оптимальных )?(?:ответов|решений)|"
+    r"(?:print|output)\s+any\b|(?:print|output)[^.\n]{0,60}\bin any order|"
+    r"any (?:valid|correct|possible|optimal) (?:answer|solution)|"
+    r"(?:multiple|several) (?:possible |correct |optimal |valid )?(?:answers|solutions))",
+    re.I)
+# float answers: "absolute or relative error ... 10^{-6}", "погрешность не более 1e-4"
+EPS_RE = re.compile(r"(?:error|погрешност)[^.\n]{0,120}?(?:10\s*\^\s*\{?\s*-\s*(\d+)|1e-(\d+)|10\s*[−-]\s*(\d+)|0\.(0*1)\b)",
+                    re.I)
+
+
+def statement_eps(statement):
+    """Answer tolerance stated in the statement (largest one), else None."""
+    best = None
+    for m in EPS_RE.finditer(statement or ""):
+        k = next((g for g in m.groups() if g), None)
+        if k is None:
+            continue
+        eps = 10.0 ** -(len(k) if set(k) <= {"0", "1"} and k.endswith("1") and m.group(4) else int(k))
+        best = eps if best is None else max(best, eps)
+    return best
 
 
 def server_limits(cfg, task_id):
@@ -118,7 +139,12 @@ def setup_task(cfg, llm, log, task):
                 break
     # The LLM often says "multiple answers" for any task with special outputs. Without textual evidence in the
     # statement AND with all samples matching the author exactly, trust exact comparison (no LLM checker).
-    if spec.get("multiple_answers") and not MULTI_RE.search(statement):
+    if MULTI_RE.search(statement) and not spec.get("multiple_answers"):
+        # the LLM said "one answer" but the statement allows several: exact comparison would give FALSE WA
+        log.say(f"task {task.id}: statement allows several answers ({MULTI_RE.search(statement).group(0)!r}) -> checker")
+        spec["multiple_answers"] = True
+        prep.spec = spec
+    elif spec.get("multiple_answers") and not MULTI_RE.search(statement):
         samples_ok = [s for s in spec.get("samples") or [] if isinstance(s, dict) and s.get("output")]
         if samples_ok and all(same_answer(s["output"].encode(),
                                           run(author, s["input"].strip().encode() + b"\n", tl=max(tl * 3, 5)).out)
@@ -136,6 +162,10 @@ def setup_task(cfg, llm, log, task):
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    eps = statement_eps(statement)
+    if eps:
+        judge.eps = max(eps, 1e-9)
+        log.say(f"task {task.id}: answer tolerance from the statement: {judge.eps:g}")
     if checker is not None:
         judge.extra_checkers = prep.extra_checkers()
     if tle_limit:
@@ -216,6 +246,20 @@ def cmd_hunt(a, cfg, log, do_submit=False):
             h, sol = job
             R = Roles(h)
             for role in roles:
+                if sol not in h.alive:
+                    break
+                while llm and role not in CPU_ROLES and llm.quota_blocked() and sol in h.alive:
+                    # model quota exhausted: do not idle, keep stressing this solution with the generator ensemble
+                    log.say(f"{h.key(sol)}: model quota exhausted, CPU stress while waiting")
+                    log.event("quota_cpu", task=h.task.id, sol=sol, role=role)
+                    try:
+                        if h.gen is not None:
+                            h.stress(h.gen, ("tiny", "small", "edge", "max"), 60, "stress_quota_wait", sols=[sol])
+                        else:
+                            time.sleep(60)
+                    except Exception as e:
+                        log.event("error", task=h.task.id, sol=sol, where="quota_cpu", err=repr(e))
+                        time.sleep(30)
                 if sol not in h.alive:
                     break
                 if llm and role not in CPU_ROLES and llm.used(h.key(sol)) >= cfg.sol_tokens:

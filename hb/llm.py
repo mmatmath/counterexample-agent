@@ -24,7 +24,22 @@ class LLM:
         self.tokens_in = 0
         self.tokens_out = 0
         self.by_key = {}   # "<task>-<sol>" (tag prefix) -> tokens, for the per-solution budget
+        self.recent = []   # (time, tokens) of the last hour: sliding-window quota accounting
+        self.blocked_until = 0.0
+        self.hourly_limit = int(os.environ.get("HB_HOURLY_TOKENS", 0)) or None
         self.sem = threading.Semaphore(cfg.llm_parallel)
+
+    def last_hour(self):
+        now = time.time()
+        with self.lock:
+            self.recent = [(t, n) for t, n in self.recent if now - t < 3600]
+            return sum(n for _, n in self.recent)
+
+    def quota_blocked(self):
+        """True while the API reported an exhausted quota, or our own sliding-hour count is at the limit."""
+        if time.time() < self.blocked_until:
+            return True
+        return bool(self.hourly_limit and self.last_hour() >= 0.95 * self.hourly_limit)
 
     def used(self, key):
         return self.by_key.get(key, 0)
@@ -63,6 +78,7 @@ class LLM:
                 with self.lock:
                     self.tokens_in += u.get("prompt_tokens", 0)
                     self.tokens_out += u.get("completion_tokens", 0)
+                    self.recent.append((time.time(), u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)))
                     k = tag.split(":")[0]
                     self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
                 json.dump({"text": text, "usage": u, "tag": tag}, open(path, "w"), ensure_ascii=False)
@@ -82,6 +98,7 @@ class LLM:
                         self.log.say(f"LLM: hourly token quota exhausted, waiting ({tag})")
                         self.log.event("llm_quota_wait", tag=tag)
                     quota_logged = True
+                    self.blocked_until = time.time() + 90   # roles do CPU work meanwhile (run.py)
                     time.sleep(45 + random.random() * 30)
                     continue
                 if e.code in (402, 408, 409, 429, 500, 502, 503, 504):   # 402: quota reserve / in-flight budget

@@ -51,7 +51,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "2",
@@ -105,7 +106,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "3",
@@ -159,7 +161,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "4",
@@ -213,7 +216,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "5",
@@ -267,7 +271,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "6",
@@ -321,7 +326,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "7",
@@ -375,7 +381,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "8",
@@ -429,7 +436,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "9",
@@ -483,7 +491,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "10",
@@ -537,7 +546,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "11",
@@ -591,7 +601,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "12",
@@ -645,7 +656,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "13",
@@ -699,7 +711,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "14",
@@ -753,7 +766,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "15",
@@ -807,7 +821,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "16",
@@ -861,7 +876,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "17",
@@ -915,7 +931,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "18",
@@ -969,7 +986,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "19",
@@ -1023,7 +1041,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "20",
@@ -1077,7 +1096,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "21",
@@ -1131,7 +1151,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "22",
@@ -1185,7 +1206,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "23",
@@ -1239,7 +1261,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "24",
@@ -1293,7 +1316,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "25",
@@ -1347,7 +1371,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "26",
@@ -1401,7 +1426,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "27",
@@ -1455,7 +1481,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "28",
@@ -1509,7 +1536,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "29",
@@ -1563,7 +1591,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "30",
@@ -1617,7 +1646,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "31",
@@ -1671,7 +1701,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "32",
@@ -1725,7 +1756,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "33",
@@ -1779,7 +1811,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "34",
@@ -1833,7 +1866,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "35",
@@ -1887,7 +1921,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "36",
@@ -1941,7 +1976,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "37",
@@ -1995,7 +2031,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "38",
@@ -2049,7 +2086,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "39",
@@ -2103,7 +2141,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "40",
@@ -2157,7 +2196,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "41",
@@ -2211,7 +2251,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "42",
@@ -2265,7 +2306,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "43",
@@ -2319,7 +2361,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "44",
@@ -2373,7 +2416,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "45",
@@ -2427,7 +2471,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "46",
@@ -2481,7 +2526,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "47",
@@ -2535,7 +2581,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "48",
@@ -2589,7 +2636,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "49",
@@ -2643,7 +2691,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "50",
@@ -2697,7 +2746,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "51",
@@ -2751,7 +2801,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "52",
@@ -2805,7 +2856,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "53",
@@ -2859,7 +2911,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "54",
@@ -2913,7 +2966,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "55",
@@ -2967,7 +3021,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "56",
@@ -3021,7 +3076,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "57",
@@ -3075,7 +3131,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "58",
@@ -3129,7 +3186,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "59",
@@ -3183,7 +3241,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "60",
@@ -3237,7 +3296,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "61",
@@ -3291,7 +3351,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "62",
@@ -3345,7 +3406,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "63",
@@ -3399,7 +3461,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "64",
@@ -3453,7 +3516,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "65",
@@ -3507,7 +3571,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "66",
@@ -3561,7 +3626,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "67",
@@ -3615,7 +3681,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "68",
@@ -3669,7 +3736,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "69",
@@ -3723,7 +3791,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "70",
@@ -3777,7 +3846,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "71",
@@ -3831,7 +3901,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "72",
@@ -3885,7 +3956,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "73",
@@ -3939,7 +4011,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "74",
@@ -3993,7 +4066,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "75",
@@ -4047,7 +4121,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "76",
@@ -4101,7 +4176,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "77",
@@ -4155,7 +4231,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "78",
@@ -4209,7 +4286,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "79",
@@ -4263,7 +4341,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "80",
@@ -4317,7 +4396,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "81",
@@ -4371,7 +4451,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "82",
@@ -4425,7 +4506,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "83",
@@ -4479,7 +4561,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "84",
@@ -4533,7 +4616,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "85",
@@ -4587,7 +4671,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "86",
@@ -4641,7 +4726,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "87",
@@ -4695,7 +4781,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "88",
@@ -4749,7 +4836,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "89",
@@ -4794,7 +4882,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "90",
@@ -4848,7 +4937,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "91",
@@ -4902,7 +4992,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "92",
@@ -4956,7 +5047,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "93",
@@ -5010,7 +5102,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "94",
@@ -5064,7 +5157,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "95",
@@ -5118,7 +5212,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "96",
@@ -5172,7 +5267,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "97",
@@ -5226,7 +5322,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "98",
@@ -5280,7 +5377,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "99",
@@ -5334,7 +5432,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "100",
@@ -5388,7 +5487,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "101",
@@ -5442,7 +5542,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "102",
@@ -5496,7 +5597,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "103",
@@ -5550,7 +5652,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "104",
@@ -5604,7 +5707,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "105",
@@ -5658,7 +5762,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "106",
@@ -5712,7 +5817,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "107",
@@ -5766,7 +5872,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "108",
@@ -5820,7 +5927,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "109",
@@ -5874,7 +5982,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "110",
@@ -5928,7 +6037,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "111",
@@ -5982,7 +6092,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "112",
@@ -6036,7 +6147,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "113",
@@ -6090,7 +6202,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "114",
@@ -6144,7 +6257,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "115",
@@ -6198,7 +6312,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "116",
@@ -6252,7 +6367,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "117",
@@ -6306,7 +6422,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "118",
@@ -6360,7 +6477,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "119",
@@ -6414,7 +6532,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "120",
@@ -6468,7 +6587,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "121",
@@ -6522,7 +6642,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "122",
@@ -6576,7 +6697,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "123",
@@ -6630,7 +6752,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "124",
@@ -6684,7 +6807,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "125",
@@ -6738,7 +6862,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "126",
@@ -6792,7 +6917,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "127",
@@ -6846,7 +6972,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "128",
@@ -6900,7 +7027,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "129",
@@ -6954,7 +7082,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "130",
@@ -7008,7 +7137,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "131",
@@ -7062,7 +7192,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "132",
@@ -7116,7 +7247,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "133",
@@ -7170,7 +7302,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "134",
@@ -7224,7 +7357,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "135",
@@ -7278,7 +7412,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "136",
@@ -7332,7 +7467,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "137",
@@ -7386,7 +7522,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "138",
@@ -7440,7 +7577,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "139",
@@ -7494,7 +7632,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "140",
@@ -7548,7 +7687,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "141",
@@ -7602,7 +7742,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "142",
@@ -7656,7 +7797,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "143",
@@ -7710,7 +7852,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "144",
@@ -7764,7 +7907,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "145",
@@ -7818,7 +7962,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "146",
@@ -7872,7 +8017,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "147",
@@ -7926,7 +8072,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "148",
@@ -7980,7 +8127,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "149",
@@ -8034,7 +8182,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "150",
@@ -8088,7 +8237,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "151",
@@ -8142,7 +8292,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "152",
@@ -8196,7 +8347,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "153",
@@ -8250,7 +8402,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "154",
@@ -8304,7 +8457,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "155",
@@ -8358,7 +8512,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "156",
@@ -8412,7 +8567,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "157",
@@ -8466,7 +8622,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "158",
@@ -8520,7 +8677,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "159",
@@ -8574,7 +8732,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "160",
@@ -8628,7 +8787,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "161",
@@ -8682,7 +8842,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "162",
@@ -8736,7 +8897,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "163",
@@ -8790,7 +8952,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "164",
@@ -8844,7 +9007,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "165",
@@ -8898,7 +9062,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "166",
@@ -8952,7 +9117,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "167",
@@ -9006,7 +9172,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "168",
@@ -9060,7 +9227,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "169",
@@ -9114,7 +9282,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "170",
@@ -9168,7 +9337,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "171",
@@ -9222,7 +9392,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "172",
@@ -9276,7 +9447,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "173",
@@ -9330,7 +9502,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "174",
@@ -9384,7 +9557,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "175",
@@ -9438,7 +9612,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "176",
@@ -9492,7 +9667,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "177",
@@ -9546,7 +9722,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "178",
@@ -9600,7 +9777,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "179",
@@ -9654,7 +9832,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "180",
@@ -9708,7 +9887,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "181",
@@ -9762,7 +9942,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "182",
@@ -9816,7 +9997,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "183",
@@ -9870,7 +10052,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "184",
@@ -9924,7 +10107,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "185",
@@ -9978,7 +10162,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "186",
@@ -10014,7 +10199,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "187",
@@ -10068,7 +10254,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "188",
@@ -10122,7 +10309,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "189",
@@ -10176,7 +10364,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "190",
@@ -10230,7 +10419,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "191",
@@ -10284,7 +10474,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "192",
@@ -10338,7 +10529,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "193",
@@ -10392,7 +10584,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "194",
@@ -10446,7 +10639,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "195",
@@ -10500,7 +10694,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": true
  },
  {
   "id": "196",
@@ -10554,7 +10749,8 @@
     "difficulty": "hard"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "197",
@@ -10608,7 +10804,8 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "198",
@@ -10662,7 +10859,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "199",
@@ -10716,7 +10914,8 @@
     "difficulty": "easy"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  },
  {
   "id": "200",
@@ -10770,6 +10969,7 @@
     "difficulty": "medium"
    }
   ],
-  "oracle_lang": "cpp"
+  "oracle_lang": "cpp",
+  "multi_by_statement": false
  }
 ]

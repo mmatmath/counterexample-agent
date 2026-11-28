@@ -20,6 +20,7 @@ class Judge:
         self.validator = validator    # Program or None
         self.checker = checker        # Program or None (only for multiple-answer tasks)
         self.extra_checkers = []      # independent checkers that also passed every probe (consensus)
+        self.eps = 1e-6               # float tolerance (statement value if stated)
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
         self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
@@ -39,7 +40,7 @@ class Judge:
 
     def answers_equal(self, inp, jury_out, out):
         if self.checker is None:
-            return same_answer(jury_out, out)
+            return same_answer(jury_out, out, eps=self.eps)
         with tempfile.TemporaryDirectory() as d:
             paths = []
             for name, data in (("in", inp), ("out", out), ("ans", jury_out)):

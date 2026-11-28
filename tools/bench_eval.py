@@ -81,10 +81,15 @@ for m in man:
     for t in m["targets"]:
         d = t.get("difficulty")
         if d:
-            c = by.setdefault(d, [0, 0])
+            grp = "multi-answer statement (exact check unsafe)" if m.get("multi_by_statement") else d
+            c = by.setdefault(grp, [0, 0])
             c[1] += 1
             c[0] += res.get(f"{m['id']}-{t['sol']}", "").startswith("CONFIRMED")
-for d in ("easy", "medium", "hard"):
+clean = [(k, v) for k, v in by.items() if not k.startswith("multi")]
+if clean:
+    cc, ct = sum(v[0] for _, v in clean), sum(v[1] for _, v in clean)
+    print(f"MAIN (exact-answer tasks only): {cc}/{ct} ({cc / max(ct, 1):.1%})")
+for d in ("easy", "medium", "hard", "multi-answer statement (exact check unsafe)"):
     if d in by:
         print(f"  {d:6s}: {by[d][0]}/{by[d][1]} ({by[d][0] / max(by[d][1], 1):.1%})")
 json.dump({"targets": tot, "confirmed": conf, "tle": tle, "bad": bad, "per_target": res},

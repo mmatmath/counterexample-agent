@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .execute import compile_program, run
 from .llm import extract_code, extract_json
 
-ALL_ROLES = ("corpus", "cov", "tle", "worst", "probe", "lens", "diverge")
+ALL_ROLES = ("corpus", "cov", "smut", "tle", "worst", "probe", "lens", "diverge")
 CPU_ROLES = ("corpus", "cov", "tle")   # need no LLM: also run in --no-llm mode
 
 LENSES = {
@@ -671,6 +671,142 @@ if __name__ == "__main__":
         if sol in self.h.alive:
             self.h.add_fact(sol, f"coverage-guided fuzzing: {stats['execs']} mutants reaching {len(seen)} coverage "
                                  f"features of the wrong solution did not break it")
+        return sol not in self.h.alive
+
+    SMUT_PROMPT = """{ctx}
+Write a STRUCTURE-PRESERVING MUTATOR for inputs of this problem, used for coverage-guided fuzzing of the wrong
+solution above. Blind token mutations fail here: most mutants violate the constraints and are rejected.
+
+def mutate(inp: str, rnd) -> str:
+    # rnd is random.Random. Return a NEW input that is STILL VALID (every constraint and guarantee of the statement),
+    # obtained from `inp` by 1-3 small structural edits, e.g.: change one value (inside its range), set a value to
+    # an extreme (min/max/0/1/equal to a neighbour), insert or delete an element/edge/query AND update the counts,
+    # swap/reverse/sort a segment, duplicate a part, merge test cases. Prefer edits that move the input towards the
+    # suspicious cases of THIS wrong solution (see its code). Never return the input unchanged.
+
+Valid example inputs:
+{examples}
+{feedback}Give only the code in one ```python block (stdlib only, no top-level side effects)."""
+
+    SMUT_HARNESS = """import sys, random
+{code}
+inp = sys.stdin.read()
+seed, k = int(sys.argv[1]), int(sys.argv[2])
+out = []
+for i in range(k):
+    rnd = random.Random(seed * 1000 + i)
+    try:
+        m = mutate(inp, rnd)
+        if isinstance(m, str) and m.strip():
+            out.append(m.strip() + "\\n")
+    except Exception as e:
+        print("ERR", repr(e)[:200], file=sys.stderr)
+sys.stdout.write("\\n=====MUT=====\\n".join(out))
+"""
+
+    def _smut_program(self, sol, seeds, attempts=3):
+        """Qwen writes mutate(); keep it only if most mutants pass the validator (repair with feedback)."""
+        ex = "\n".join(f"```\n{_short(s, 1500)}\n```" for s in seeds[:3])
+        feedback = ""
+        for attempt in range(attempts):
+            text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": self.SMUT_PROMPT.format(
+                ctx=self._ctx(sol), examples=ex, feedback=feedback)}], temperature=0.4 + 0.2 * attempt,
+                sample=attempt, max_tokens=4000, tag=f"{self.h.key(sol)}:smut")
+            lang, code = extract_code(text, prefer=("python", "py"))
+            if not code or "def mutate" not in code:
+                feedback = "\nYour answer had no `def mutate(inp, rnd)` in a python block.\n"
+                continue
+            prog = compile_program(self._write(f"smut_{sol}_{attempt}.py", self.SMUT_HARNESS.format(code=code)),
+                                   os.path.join(self.prep.build, "smut"), f"smut{sol}")
+            ok = tot = 0
+            bad = []
+            for i, s in enumerate(seeds[:4]):
+                r = run(prog, s, tl=20, ml_mb=2048, args=(str(i), "8"))
+                muts = [m.encode() for m in r.out.decode(errors="replace").split("\n=====MUT=====\n") if m.strip()]
+                if not muts:
+                    bad.append(f"no mutants for an input; stderr: {_short(r.err, 200)}")
+                for m in muts:
+                    tot += 1
+                    v, why = self.judge.validate(m)
+                    if v:
+                        ok += 1
+                    elif len(bad) < 4:
+                        bad.append(f"INVALID mutant ({_short(why, 150)}): {_short(m, 200)!r}")
+            rate = ok / max(tot, 1)
+            self.log.event("smut_prep", task=self.h.task.id, sol=sol, attempt=attempt, valid_rate=round(rate, 2), n=tot)
+            if rate >= 0.5:
+                return prog, rate
+            feedback = (f"\nYour previous mutator produced only {ok}/{tot} valid inputs:\n" + "\n".join(bad) +
+                        "\nFix it: every mutant must satisfy ALL constraints.\n")
+        return None, 0.0
+
+    def smut(self, sol, seconds=None):
+        """H1: coverage-guided fuzzing with a Qwen-written structure-preserving mutator."""
+        from . import coverage as C
+        if self.judge.validator is None or self.llm is None:
+            return False
+        cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        seeds = list(self.prep.sample_inputs()) + [c for c in self.h.corpus if len(c) < 20000]
+        if self.h.gen is not None:
+            for s in range(12):
+                g = run(self.h.gen, b"", tl=10, ml_mb=2048, args=(str(800000 + s), ("tiny", "small", "edge")[s % 3]))
+                if g.ok and g.out.strip() and len(g.out) < 20000:
+                    seeds.append(g.out)
+        seeds = [s for s in seeds if s.strip() and self.judge.validate(s)[0]]
+        if not seeds:
+            return False
+        prog, rate = self._smut_program(sol, seeds)
+        if prog is None:
+            return False
+        seconds = seconds or float(os.environ.get("HB_SMUT_SECONDS", self.cfg.raw_seconds * 2))
+        tl_cov, ml = max(self.judge.tl * 5, 5), self.judge.ml
+        seen, queue, lock = set(), [], threading.Lock()
+        for s in seeds:
+            f, _ = C.features(cp, s, tl_cov, ml) if cp else (set(), None)
+            if f - seen or not cp:
+                seen |= f
+                queue.append(s)
+        stats = {"execs": 0, "invalid": 0, "new_cov": 0}
+        counter = [0]
+        deadline = time.time() + seconds
+
+        def job(_):
+            with lock:
+                counter[0] += 1
+                c = counter[0]
+                base = random.Random(c).choice(queue[-40:] if random.Random(c).random() < 0.7 else queue)
+            r = run(prog, base, tl=20, ml_mb=2048, args=(str(c), "4"))
+            for m in r.out.decode(errors="replace").split("\n=====MUT=====\n"):
+                if sol not in self.h.alive or not m.strip():
+                    continue
+                inp = m.strip().encode() + b"\n"
+                stats["execs"] += 1
+                if not self.judge.validate(inp)[0]:
+                    stats["invalid"] += 1
+                    continue
+                a, _ = self.judge.author_ok(inp)
+                if a is None:
+                    stats["invalid"] += 1
+                    continue
+                v, _ = self.judge.verdict(sol, inp, a)
+                if v:
+                    cv, info = self.judge.confirm(sol, inp)
+                    if cv:
+                        self.h.record(sol, inp, cv, "smut", info)
+                        return
+                f, _ = C.features(cp, inp, tl_cov, ml) if cp else ({hash(inp)}, None)
+                with lock:
+                    new = f - seen
+                    if new:
+                        seen.update(new)
+                        queue.append(inp)
+                        stats["new_cov"] += 1
+
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            while time.time() < deadline and sol in self.h.alive:
+                list(ex.map(job, range(self.cfg.workers * 2)))
+        self.log.event("role", task=self.h.task.id, sol=sol, role="smut", valid_rate=round(rate, 2), queue=len(queue),
+                       hacked=sol not in self.h.alive, **stats)
         return sol not in self.h.alive
 
     def tle(self, sol, seconds=None):
