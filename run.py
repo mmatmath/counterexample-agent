@@ -229,6 +229,49 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         submit(cfg, state, log)
 
 
+def cmd_candidates(a, cfg, log):
+    """Submit the slowest-found inputs of solutions that are NOT broken yet (locally or on the server).
+    The judge is slower than our machine, so 'slow but under the local threshold' can still be a TLE there.
+    Every verdict is stored; HACKED ratios give a lower bound of the judge slowdown factor."""
+    from hb import server
+    state = State(cfg.out_dir)
+    cands = state.data.get("candidates", {})
+    srv = server.progress()
+    todo = {}
+    for key, c in sorted(cands.items(), key=lambda kv: -kv[1]["ratio"]):
+        if key in state.data["hacks"] or srv.get(key) == "HACKED":
+            continue
+        if c.get("server_verdict"):
+            continue
+        if c["ratio"] < a.min_ratio:
+            log.say(f"candidate {key}: ratio {c['ratio']} < {a.min_ratio}, skipped")
+            continue
+        todo[key] = os.path.join(cfg.out_dir, "candidates", key + ".in")
+    if not todo:
+        log.say("no candidates to submit")
+        return
+    log.say(f"submitting TLE candidates: " + ", ".join(f"{k} (local {cands[k]['local_time']}s = "
+                                                       f"{cands[k]['ratio']:.0%} of threshold)" for k in todo))
+    if a.dry:
+        return
+    res = server.submit_files(todo, cfg.out_dir, log, label="tlecand")
+    calib = state.data.setdefault("judge_speed", {"min_factor": None, "max_factor": None})
+    for k, v in res.items():
+        cands[k]["server_verdict"] = v
+        f = 1 / max(cands[k]["ratio"], 1e-9)
+        if v == "HACKED":
+            calib["min_factor"] = max(calib["min_factor"] or 0, round(f, 2))
+            state.data["hacks"][k] = {"verdict": "TLE(server)", "strategy": "candidate_" + cands[k]["strategy"],
+                                      "info": f"local {cands[k]['local_time']}s, judge TLE", "size": cands[k]["size"],
+                                      "t": time.time(), "submitted": True}
+            import shutil
+            os.makedirs(os.path.join(cfg.out_dir, "hacks"), exist_ok=True)
+            shutil.copy(todo[k], os.path.join(cfg.out_dir, "hacks", k + ".in"))
+        log.say(f"  {k}: {v}  (local {cands[k]['local_time']}s, {cands[k]['ratio']:.0%} of threshold)")
+    state.save()
+    log.say(f"judge speed calibration: {calib}")
+
+
 def cmd_report(a, cfg, log):
     state = State(cfg.out_dir)
     hacks = state.data["hacks"]
@@ -255,7 +298,9 @@ def cmd_report(a, cfg, log):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["inspect", "hunt", "all", "pack", "submit", "report"])
+    ap.add_argument("command", choices=["inspect", "hunt", "all", "pack", "submit", "report", "candidates"])
+    ap.add_argument("--min-ratio", type=float, default=0.25,
+                    help="candidates: submit only if local time >= ratio * judge TLE threshold")
     ap.add_argument("--tasks", default="tasks")
     ap.add_argument("--only", default="")
     ap.add_argument("--no-llm", action="store_true")
@@ -285,6 +330,8 @@ def main():
         submit(cfg, State(cfg.out_dir), log, dry=a.dry)
     elif a.command == "report":
         cmd_report(a, cfg, log)
+    elif a.command == "candidates":
+        cmd_candidates(a, cfg, log)
 
 
 if __name__ == "__main__":

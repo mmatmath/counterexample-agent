@@ -50,6 +50,25 @@ class Hunter:
         self.best_slowdown = {}       # sol -> best wrong/author time ratio seen on max tests
         self._facts = {}              # sol -> list of facts from real runs (fed back to the model)
 
+    # ---------------- speculative TLE candidates ----------------
+    def offer_candidate(self, sol, inp, local_time, strategy):
+        """Our machine is faster than the judge, so a valid input on which the wrong solution is merely SLOW
+        locally may still be a TLE on the server. Keep the slowest one per solution (author must fit the TL —
+        guaranteed by the callers via author_ok); `run.py candidates` submits them and the server decides."""
+        ratio = local_time / max(self.judge.tle_limit, 1e-9)
+        key = self.key(sol)
+        with self.lock:
+            cands = self.state.data.setdefault("candidates", {})
+            if key in cands and cands[key]["ratio"] >= ratio:
+                return
+            d = os.path.join(self.cfg.out_dir, "candidates")
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, key + ".in"), "wb") as f:
+                f.write(inp)
+            cands[key] = {"ratio": round(ratio, 3), "local_time": round(local_time, 3), "threshold": self.judge.tle_limit,
+                          "strategy": strategy, "size": len(inp), "t": time.time()}
+        self.state.save()
+
     # ---------------- facts for the model ----------------
     def add_fact(self, sol, text):
         with self.lock:

@@ -441,9 +441,11 @@ if __name__ == "__main__":
             while time.time() < deadline and sol in self.h.alive:
                 seed += 1
                 res = list(ex.map(lambda p: (evaluate(p, seed), p), cands))
-                for (t, _), p in res:
+                for (t, inp), p in res:
                     if t > best_t:
                         best_t, best_p = t, p
+                        if inp is not None and t < 1e9:
+                            self.h.offer_candidate(sol, inp, t, "worst")
                 if best_p is None:
                     cands = [clamp({k: rnd.randint(*params[k]) for k in names}) for _ in range(6)]
                     continue
@@ -499,6 +501,8 @@ if __name__ == "__main__":
                 pool.sort(key=lambda x: -x[0])
                 del pool[20:]
         best = pool[0][0] if pool else 0
+        if pool and sol in self.h.alive:
+            self.h.offer_candidate(sol, pool[0][1], best, "tle_climb")
         self.log.event("role", task=self.h.task.id, sol=sol, role="tle", best_time=round(best, 3),
                        threshold=self.judge.tle_limit, hacked=sol not in self.h.alive)
         if sol in self.h.alive and pool:
