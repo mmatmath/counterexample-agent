@@ -197,8 +197,8 @@ class Session:
         start = time.time()
         seed = 0
         # phase 1: small and edge tests, mostly small
-        pattern = ["small"] * 7 + ["edge"] * 3
-        while self.open_solutions() and stats.tests < max_tests and time.time() - start < budget_s:
+        pattern = [m for m in ["small"] * 7 + ["edge"] * 3 if m not in self.tools.disabled]
+        while pattern and self.open_solutions() and stats.tests < max_tests and time.time() - start < budget_s:
             mode = pattern[seed % len(pattern)]
             seed += 1
             test, err = self.tools.generate(seed, mode)
@@ -213,7 +213,7 @@ class Session:
                 self.log(f"  ! generator mostly invalid, e.g. {stats.invalid_examples[:1]}")
                 break
         # phase 2: a few max tests for whoever is still open (TL/ML)
-        for k in range(max_big):
+        for k in range(0 if "max" in self.tools.disabled else max_big):
             if not self.open_solutions():
                 break
             test, err = self.tools.generate(100000 + k, "max", timeout=60)

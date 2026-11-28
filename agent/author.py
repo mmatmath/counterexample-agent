@@ -160,48 +160,80 @@ def author_validator(p: Problem, log) -> str | None:
     return None
 
 
-def author_generator(p: Problem, val_code: str, log) -> str | None:
+GEN_REPAIRS = 3
+GEN_SEEDS = {"small": range(1, 9), "edge": range(1, 7), "max": range(1, 3)}
+
+
+def _explain(r, mode: str) -> str:
+    if r.status == "TL":
+        return (f"timed out after {r.wall:.0f}s - probably an infinite loop (e.g. trying to draw more distinct "
+                f"values than exist for the chosen size, or rejection sampling that never succeeds)")
+    if r.status == "OL":
+        return "printed more than 64 MB of output - far beyond any allowed input size"
+    if r.status != "OK":
+        return f"crashed: {r.stderr.decode(errors='replace')[-300:]}"
+    return "printed nothing to stdout"
+
+
+def author_generator(p: Problem, val_code: str, log) -> tuple[str | None, list[str]]:
+    """Returns (code, disabled modes). A mode is usable when at least half of its probe seeds
+    give valid tests; on the last attempt a generator with usable small or edge mode is kept
+    and its broken modes are switched off."""
     task = GEN_TASK.format(statement=p.statement, reference=p.reference.path.read_text(encoding="utf-8", errors="replace"))
     text, hist = _ask(task, f"{p.tid}:gen")
-    for attempt in range(MAX_REPAIRS + 1):
+    for attempt in range(GEN_REPAIRS + 1):
         code = llm.last_python(text)
-        problems = []
+        problems, usable, strong = [], [], []
         if not code:
             problems.append("no ```python block in the reply")
         else:
             with tempfile.TemporaryDirectory() as td:
                 g = Path(td) / "gen.py"
                 g.write_text(code, encoding="utf-8")
-                for mode, seeds in (("small", range(1, 9)), ("edge", range(1, 7)), ("max", range(1, 3))):
-                    bad = 0
+                for mode, seeds in GEN_SEEDS.items():
+                    good = fails = 0
+                    first = None
                     for s in seeds:
                         r = run_script(g, [str(s), mode], timeout=30 if mode == "max" else 10)
+                        issue = None
                         if r.status != "OK" or not r.stdout.strip():
-                            problems.append(f"mode {mode} seed {s}: {r.short()} "
-                                            f"{r.stderr.decode(errors='replace')[-300:]}")
-                            break
-                        test = normalize(r.stdout)
-                        if p.input_limit and len(test) > p.input_limit:
-                            problems.append(f"mode {mode} seed {s}: the test is {len(test)} bytes, but the "
-                                            f"statement limits the whole input to {p.input_limit} bytes")
-                            break
-                        ok, why = _validate_with(val_code, test)
-                        if not ok:
-                            bad += 1
-                            if bad == 1:
-                                problems.append(f"mode {mode} seed {s}: the validator rejected the test: {why}\n"
-                                                f"test begins with:\n{normalize(r.stdout).decode(errors='replace')[:300]}")
-                    if bad and bad <= len(seeds) // 4 and problems:
-                        problems[-1] = "(rare) " + problems[-1]
-        hard = [x for x in problems if not x.startswith("(rare)")]
-        if not hard:
-            log(f"  author: generator ok (attempt {attempt + 1})" + (f", {len(problems)} rare issues" if problems else ""))
-            return code
-        log(f"  author: generator problems: {hard[0][:120]}")
-        if attempt == MAX_REPAIRS:
+                            issue = _explain(r, mode)
+                        else:
+                            test = normalize(r.stdout)
+                            if p.input_limit and len(test) > p.input_limit:
+                                issue = (f"the test is {len(test)} bytes, but the statement limits the whole input "
+                                         f"to {p.input_limit} bytes")
+                            else:
+                                ok, why = _validate_with(val_code, test)
+                                if not ok:
+                                    issue = (f"the validator rejected the test: {why}\ntest begins with:\n"
+                                             f"{test.decode(errors='replace')[:300]}")
+                        if issue is None:
+                            good += 1
+                        else:
+                            fails += 1
+                            first = first or f"mode {mode} seed {s}: {issue}"
+                            if fails >= 2 and r.status in ("TL", "OL"):
+                                break  # do not wait for every slow seed
+                    if good * 2 >= len(seeds):
+                        usable.append(mode)          # good enough to keep at the end
+                    if good * 4 >= 3 * len(seeds):
+                        strong.append(mode)          # good enough to accept now
+                    if first:
+                        problems.append(("(minor) " if mode in strong else "") + first)
+        if len(strong) == len(GEN_SEEDS):
+            log(f"  author: generator ok (attempt {attempt + 1})" + (f", {len(problems)} minor issues" if problems else ""))
+            return code, []
+        hard = [x for x in problems if not x.startswith("(minor)")]
+        log(f"  author: generator problems: {(hard or problems)[0][:120]}")
+        if attempt == GEN_REPAIRS:
+            if code and ("small" in usable or "edge" in usable):
+                off = [m for m in GEN_SEEDS if m not in usable]
+                log(f"  author: keeping the generator with modes {usable}, disabled {off}")
+                return code, off
             break
         text, hist = _ask("", f"{p.tid}:gen-fix", _feedback(hist, "Problems found:\n- " + "\n- ".join(problems[:4])))
-    return None
+    return None, []
 
 
 def author_checker(p: Problem, gen_code: str, log) -> tuple[bool, str | None]:
@@ -273,7 +305,7 @@ def author_tools(p: Problem, log=print) -> Tools | None:
         val = author_validator(p, log)
         if not val:
             return None
-        gen = author_generator(p, val, log)
+        gen, disabled = author_generator(p, val, log)
         if not gen:
             return None
         ok, chk = author_checker(p, gen, log)
@@ -283,6 +315,8 @@ def author_tools(p: Problem, log=print) -> Tools | None:
         log(f"  author: LLM error: {e}")
         return None
     files = {"validate.py": val, "gen.py": gen}
+    if disabled:
+        files["modes.json"] = json.dumps({"disabled": disabled})
     if chk:
         files["checker.py"] = chk
     tools = install_llm_tools(p.tid, files)

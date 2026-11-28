@@ -28,6 +28,7 @@ class Tools:
     gen: Path
     validate: Path
     checker: Path | None
+    disabled: tuple[str, ...] = ()     # generator modes switched off by author.py
 
     def generate(self, seed: int, mode: str, timeout: float = 20.0) -> tuple[bytes | None, str]:
         r = run_script(self.gen, [str(seed), mode], timeout=timeout)
@@ -83,7 +84,11 @@ def _from_dir(d: Path, source: str) -> Tools | None:
     if not (gen.exists() and val.exists()):
         return None
     chk = d / "checker.py"
-    return Tools(d, source, gen, val, chk if chk.exists() else None)
+    disabled = ()
+    if (d / "modes.json").exists():
+        import json
+        disabled = tuple(json.loads((d / "modes.json").read_text(encoding="utf-8")).get("disabled", []))
+    return Tools(d, source, gen, val, chk if chk.exists() else None, disabled)
 
 
 def load_tools(tid: str, prefer: str = "auto") -> Tools | None:
