@@ -19,6 +19,7 @@ class Judge:
         self.ml = ml
         self.validator = validator    # Program or None
         self.checker = checker        # Program or None (only for multiple-answer tasks)
+        self.extra_checkers = []      # independent checkers that also passed every probe (consensus)
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
         self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
@@ -45,8 +46,12 @@ class Judge:
                 p = os.path.join(d, name)
                 open(p, "wb").write(data)
                 paths.append(p)
-            r = run(self.checker, b"", tl=10, ml_mb=2048, args=paths)
-            return r.ok
+            # an answer is WRONG only if EVERY accepted checker rejects it: one over-strict checker must not
+            # produce a false WA (= an invalid hack on the server); laxness is bounded by the checker probes
+            for chk in [self.checker] + self.extra_checkers:
+                if run(chk, b"", tl=10, ml_mb=2048, args=paths).ok:
+                    return True
+            return False
 
     def strict_env_failure(self, sol, inp):
         """Environment-sensitive check: does the wrong solution fail under CPython's default int-digit limit?

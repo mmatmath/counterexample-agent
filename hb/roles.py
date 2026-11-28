@@ -21,7 +21,8 @@ from concurrent.futures import ThreadPoolExecutor
 from .execute import compile_program, run
 from .llm import extract_code, extract_json
 
-ALL_ROLES = ("tle", "worst", "probe", "lens", "diverge")
+ALL_ROLES = ("corpus", "tle", "worst", "probe", "lens", "diverge")
+CPU_ROLES = ("corpus", "tle")   # need no LLM: also run in --no-llm mode
 
 LENSES = {
     "bounds": "off-by-one errors, wrong loop bounds, wrong array sizes / indices, inclusive vs exclusive ranges, "
@@ -64,6 +65,53 @@ def first_diff(expected: bytes, got: bytes):
     if len(a) != len(b):
         return f"outputs differ in length: author {len(a)} tokens, wrong {len(b)} tokens"
     return None
+
+
+_TRACE_RE = re.compile(r"```trace[ \t]*\n\s*(?:line\s*)?(\d+)\s*[: ]\s*([\w, ]+)\n(.*?)```", re.S | re.I)
+
+TRACER = r"""import sys, runpy, json
+src, line, names = sys.argv[1], int(sys.argv[2]), sys.argv[3].split(",")
+hits = []
+def tr(frame, event, arg):
+    if len(hits) >= 12:
+        sys.settrace(None)
+        return None          # enough samples: stop tracing so long loops run at full speed
+    if frame.f_code.co_filename == src:
+        if event == "line" and frame.f_lineno == line:
+            hits.append({n: repr(frame.f_locals.get(n, frame.f_globals.get(n, "<undefined>")))[:80] for n in names})
+        return tr
+    return None
+sys.settrace(tr)
+try:
+    runpy.run_path(src, run_name="__main__")
+except SystemExit:
+    pass
+finally:
+    sys.settrace(None)
+    sys.stdout.flush()
+    sys.stderr.write("\n@@TRACE@@" + json.dumps(hits))
+"""
+
+
+def trace_values(src, line, names, inp, timeout=10):
+    """Values of `names` each time line `line` of a PYTHON solution executes on `inp` (first 12 hits)."""
+    import subprocess, sys as _sys, tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
+        f.write(TRACER)
+    try:
+        r = subprocess.run([_sys.executable, f.name, os.path.abspath(src), str(line), ",".join(names)], input=inp,
+                           capture_output=True, timeout=timeout)
+        err = r.stderr.decode(errors="replace")
+        if "@@TRACE@@" not in err:
+            return "trace failed: " + err[-200:]
+        hits = json.loads(err.split("@@TRACE@@")[-1])
+        if not hits:
+            return f"line {line} was never executed on this input"
+        return "; ".join(f"#{i + 1}: " + ", ".join(f"{k}={v}" for k, v in h.items()) for i, h in enumerate(hits))
+    except subprocess.TimeoutExpired:
+        return "trace timed out"
+    finally:
+        os.unlink(f.name)
 
 
 _INPUT_RE = re.compile(r"```(?:input|text|txt|plaintext|in)?[ \t]*\n(.*?)```", re.S)
@@ -121,7 +169,16 @@ line(s) and the input property that should break them; (2) give up to 4 DIFFEREN
 ```input block (complete input file). Do NOT compute expected outputs by hand — I run both programs and the validator
 for you. Prefer small inputs; vary the property boldly (extreme, degenerate, contradictory-but-valid cases) instead
 of making tiny changes to a failed input.
-{log}"""
+{tools}{log}"""
+
+    TRACE_HELP = """Tool (the wrong solution is Python): to see variable values while it runs, add a block
+```trace
+LINE VAR1,VAR2
+<complete input>
+```
+and I return the values each time that line is reached, just BEFORE it executes (first 12 times). Use it to check WHY an input did not break
+the code, instead of guessing.
+"""
 
     def probe(self, sol, steps=4, tag_round=0):
         """Linear-context experimental loop: each call sees the task + a compact log of ALL experiments so far
@@ -133,9 +190,17 @@ of making tiny changes to a failed input.
                 return True
             log = ("\nExperiments so far (none was a counterexample):\n" + "\n".join(exp_log[-16:])) if exp_log else ""
             text = self.llm.chat([{"role": "system", "content": SYS},
-                                  {"role": "user", "content": self.PROBE_PROMPT.format(ctx=ctx, log=log)}],
+                                  {"role": "user", "content": self.PROBE_PROMPT.format(
+                                      ctx=ctx, log=log,
+                                      tools=self.TRACE_HELP if self.judge.wrongs[sol].lang == "py" else "")}],
                                  temperature=0.7, sample=tag_round * 100 + step, max_tokens=2500,
                                  tag=f"{self.h.key(sol)}:probe")
+            if self.judge.wrongs[sol].lang == "py":
+                for line, names, raw in _TRACE_RE.findall(text)[:2]:
+                    inp = raw.strip().encode() + b"\n"
+                    vals = trace_values(self.judge.wrongs[sol].src, int(line),
+                                        [n.strip() for n in names.split(",") if n.strip()][:4], inp)
+                    exp_log.append(f"- trace line {line} [{names.strip()}] on {_short(inp, 80)!r}: {vals[:400]}")
             for raw in _INPUT_RE.findall(text)[:4]:
                 inp = raw.strip().encode() + b"\n"
                 if self.h.try_input(inp, "probe", [sol]):
@@ -518,6 +583,14 @@ if __name__ == "__main__":
         return max(best_t, 0.0)
 
     # ------------------------------------------------------------------ tle
+    def corpus(self, sol, seconds=None):
+        """CPU only: mutate the shared corpus (inputs that broke sibling solutions, slow inputs, inputs proposed
+        by other roles). Inputs that break one solution are often near the bug of another."""
+        if not self.h.corpus:
+            return False
+        self.h.stress_raw(seconds or self.cfg.raw_seconds, strategy="corpus", corpus_only=True)
+        return sol not in self.h.alive
+
     def tle(self, sol, seconds=None):
         """Maximise wrong CPU time: start from the slowest generator tests, then mutate tokens."""
         seconds = seconds or self.cfg.targeted_seconds * 2

@@ -136,6 +136,8 @@ def setup_task(cfg, llm, log, task):
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    if checker is not None:
+        judge.extra_checkers = prep.extra_checkers()
     if tle_limit:
         judge.tle_limit = tle_limit
     if srv and srv.get("input_bytes"):
@@ -192,8 +194,9 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         log.say(f"task {t.id}: alive after cheap phase: {sorted(h.alive) or 'none'}")
     if do_submit:
         submit(cfg, state, log)
-    # ---- phase 2: LLM analyst for whatever survived ----
-    if llm:
+    # ---- phase 2: roles for whatever survived (CPU-only roles also run without an LLM) ----
+    from hb.roles import CPU_ROLES
+    if llm or any(r.strip() in CPU_ROLES for r in cfg.roles.split(",")):
         # Solutions are hunted concurrently (the LLM is the bottleneck, not the CPU). CPU workers are split
         # between concurrent hunts so that wall-clock kills do not produce false TLEs under oversubscription.
         jobs = [(h, sol) for h in hunters for sol in sorted(h.alive)]
@@ -206,6 +209,8 @@ def cmd_hunt(a, cfg, log, do_submit=False):
             h.cfg = sub_cfg
 
         roles = [r.strip() for r in cfg.roles.split(",") if r.strip()]
+        if not llm:
+            roles = [r for r in roles if r in CPU_ROLES]
 
         def one(job):
             h, sol = job
@@ -213,6 +218,10 @@ def cmd_hunt(a, cfg, log, do_submit=False):
             for role in roles:
                 if sol not in h.alive:
                     break
+                if llm and role not in CPU_ROLES and llm.used(h.key(sol)) >= cfg.sol_tokens:
+                    log.say(f"{h.key(sol)}: token budget per solution spent ({llm.used(h.key(sol))}), skip {role}")
+                    log.event("sol_budget", task=h.task.id, sol=sol, role=role, used=llm.used(h.key(sol)))
+                    continue
                 log.say(f"=== {h.key(sol)}: role {role}")
                 t0 = time.time()
                 try:

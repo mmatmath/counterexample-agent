@@ -64,6 +64,21 @@ class Hunter:
         self.stress_summary = []      # (strategy, modes, tests) of every stress run on this task
         self.best_slowdown = {}       # sol -> best wrong/author time ratio seen on max tests
         self._facts = {}              # sol -> list of facts from real runs (fed back to the model)
+        self.corpus = []              # shared search corpus: valid inputs that broke a sibling, were slow, or were
+        self._corpus_seen = set()     # proposed by any role -> seeds for the `corpus` mutation role
+
+    def add_corpus(self, inp):
+        """Keep interesting VALID inputs (small enough to mutate) shared by all strategies and roles."""
+        if not inp or len(inp) > 20000:
+            return
+        with self.lock:
+            h = hash(inp)
+            if h in self._corpus_seen:
+                return
+            self._corpus_seen.add(h)
+            self.corpus.append(inp)
+            if len(self.corpus) > 300:
+                self.corpus.pop(0)
 
     # ---------------- speculative TLE candidates ----------------
     def offer_candidate(self, sol, inp, local_time, strategy, slot="candidates"):
@@ -72,6 +87,7 @@ class Hunter:
         guaranteed by the callers via author_ok); `run.py candidates` submits them and the server decides."""
         ratio = local_time / max(self.judge.tle_limit, 1e-9)
         key = self.key(sol)
+        self.add_corpus(inp)
         with self.lock:
             # environment-dependent candidates live in their own slot: they must never displace a real
             # timing candidate (the judge may not have that environment quirk at all)
@@ -112,6 +128,7 @@ class Hunter:
             if sol not in self.alive:
                 return
             self.alive.discard(sol)
+        self.add_corpus(inp)
         path = os.path.join(self.hack_dir, self.key(sol) + ".in")
         open(path, "wb").write(inp)
         self.state.data["hacks"][self.key(sol)] = {"verdict": verdict, "strategy": strategy, "info": info,
@@ -128,6 +145,8 @@ class Hunter:
         a, raw = self.judge.author_ok(inp)
         if a is None:
             return {}
+        if self.judge.validate(inp)[0]:
+            self.add_corpus(inp)
         found = {}
         for s in sols:
             v, _ = self.judge.verdict(s, inp, a)
@@ -207,7 +226,7 @@ class Hunter:
                        alive_after=sorted(self.alive), best_slowdown={k: round(v, 1) for k, v in best_ratio.items()}, **stats)
 
     # ---------------- strategy: format-level fuzzing (anti generator bias) ----------------
-    def stress_raw(self, seconds, strategy="raw_fuzz"):
+    def stress_raw(self, seconds, strategy="raw_fuzz", use_corpus=None, corpus_only=False):
         """LLM generators sample 'meaningful' instances (consistent buildings, connected nice graphs ...) and miss
         valid-but-weird inputs (contradictory data, degenerate values). Here we keep the token LAYOUT of samples /
         small generated tests and re-draw the integers from a small/boundary distribution; the validator decides
@@ -217,8 +236,13 @@ class Hunter:
         if self.judge.validator is None:
             return
         num = _re.compile(rb"-?\d+")
-        seeds = list(self.prep.sample_inputs())
-        if self.gen is not None:
+        if use_corpus is None:
+            use_corpus = os.environ.get("HB_CORPUS", "1") != "0"   # switch for ablations
+        seeds = [] if corpus_only else list(self.prep.sample_inputs())
+        if use_corpus:
+            with self.lock:
+                seeds += list(self.corpus)
+        if self.gen is not None and not corpus_only:
             for s in range(12):
                 g = run(self.gen, b"", tl=10, ml_mb=2048, args=(str(900000 + s), ("tiny", "small")[s % 2]))
                 if g.ok and g.out.strip() and len(g.out) < 4000:

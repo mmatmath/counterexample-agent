@@ -35,7 +35,8 @@ class Config:
     llm_hypotheses: int = _env("HB_LLM_HYPS", 3, int)              # analyst samples per round
     targeted_seconds: float = _env("HB_TARGETED_SECONDS", 20, float)  # stress time per targeted generator
     # LLM roles for solutions that survive the cheap phase, in this order (see hb/roles.py); "analyst" = baseline
-    roles: str = _env("HB_ROLES", "tle,worst,probe,lens,diverge,analyst")
+    roles: str = _env("HB_ROLES", "corpus,tle,worst,probe,lens,diverge,analyst")
+    sol_tokens: int = _env("HB_SOL_TOKENS", 80000, int)   # LLM tokens (in+out) per surviving solution, all roles
 
     # --- paths ---
     work_dir: str = _env("HB_WORK", "work")

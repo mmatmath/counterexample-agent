@@ -23,7 +23,11 @@ class LLM:
         self.lock = threading.Lock()
         self.tokens_in = 0
         self.tokens_out = 0
+        self.by_key = {}   # "<task>-<sol>" (tag prefix) -> tokens, for the per-solution budget
         self.sem = threading.Semaphore(cfg.llm_parallel)
+
+    def used(self, key):
+        return self.by_key.get(key, 0)
 
     @property
     def tokens(self):
@@ -59,6 +63,8 @@ class LLM:
                 with self.lock:
                     self.tokens_in += u.get("prompt_tokens", 0)
                     self.tokens_out += u.get("completion_tokens", 0)
+                    k = tag.split(":")[0]
+                    self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
                 json.dump({"text": text, "usage": u, "tag": tag}, open(path, "w"), ensure_ascii=False)
                 if self.log:
                     self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),

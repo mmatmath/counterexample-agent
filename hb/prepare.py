@@ -307,8 +307,10 @@ class Prep:
                 g = run(gen, b"", tl=10, ml_mb=2048, args=(str(seed), "small"))
                 if g.ok:
                     tests.append(g.out)
-        feedback, best, best_score = "", None, -1.0
+        feedback, best, best_score, accepted = "", None, -1.0, []
         for attempt in range(3):
+            if accepted:   # both samples of an attempt are checked; no extra request just for a second checker
+                break
             for code in self._sample_code(P.CHECKER.format(statement=self.statement, feedback=feedback), n=2,
                                           tag="checker", attempt=attempt):
                 p = compile_program(_write_code(os.path.join(self.build, "checker_cand.py"), code), self.build, "checker")
@@ -343,21 +345,34 @@ class Prep:
                     continue
                 score = rejected / probes if probes else 1.0
                 if score >= 0.75:
-                    _write_code(cached, code)
+                    accepted.append(code)
                     self.log.event("prep", task=self.task.id, what="checker", attempt=attempt, ok=True,
-                                   probes=probes, rejected=rejected)
-                    return compile_program(cached, self.build, "checker")
+                                   probes=probes, rejected=rejected, n=len(accepted))
+                    continue
                 if score > best_score:
                     best, best_score = code, score
                 feedback = ("\nYour previous checker is too LENIENT: it accepted corrupted answers. Check the value of "
                             "the answer against the jury answer and every requirement of the statement:\n"
                             + "\n".join(lax[:4]) + "\n")
+        if accepted:
+            _write_code(cached, accepted[0])
+            for i, code in enumerate(accepted[1:2], 2):
+                _write_code(os.path.join(self.wdir, f"checker_{i}.py"), code)
+            return compile_program(cached, self.build, "checker")
         if best is not None:
             _write_code(cached, best)
             self.log.event("prep", task=self.task.id, what="checker", ok=True, lax=True, score=round(best_score, 2))
             return compile_program(cached, self.build, "checker")
         self.log.event("prep", task=self.task.id, what="checker", ok=False)
         return None
+
+    def extra_checkers(self):
+        """Independent checkers saved next to checker.py (checker_2.py) -> consensus in the judge."""
+        out = []
+        p = os.path.join(self.wdir, "checker_2.py")
+        if self.spec.get("multiple_answers") and os.path.exists(p):
+            out.append(compile_program(p, self.build, "checker_2"))
+        return out
 
     # ---------------- helpers ----------------
     def _sample_code(self, prompt, n, tag, attempt):
