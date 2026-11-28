@@ -36,11 +36,13 @@ solution on {tests} random tests (tiny random tests, boundary tests and a few ma
 Find a VALID input on which it fails: wrong answer, runtime error, or more than {tl3} seconds of
 CPU time (the limit is {tl} s; only clear time-limit failures count).
 
-Be brief (your whole reply must fit in {reply} tokens). First, in at most 5 sentences, name the concrete bug (line, condition, overflow, precision,
-complexity...) and the input that triggers it. Then give EITHER
+Your reply is cut off after {reply} tokens, so put the answer FIRST. Think silently; do not write
+a long analysis. START your reply with EITHER
 - the test itself in one ```text block (only if it is short), OR
 - a generator in one ```python block: `python gen.py SEED` prints one test
   (use random.Random(SEED)); we will try {seeds} seeds. Use this for large tests.
+AFTER the block, at most 3 sentences: the concrete bug (line, condition, overflow, precision,
+complexity...) and why the test triggers it.
 The test must satisfy every constraint and guarantee of the statement.
 
 PROBLEM STATEMENT:
@@ -114,7 +116,8 @@ def _attempt(s: Session, sid: str, text: str, stats: StressStats) -> tuple[bool,
                 return False, f"All generated tests were INVALID, e.g.: {err}"
             fb = f"{GEN_SEEDS} generated tests ({invalid} invalid) did not break the solution. On the last one:\n"
             return False, fb + _outputs(s, sid, last)
-    return False, "No ```text test and no ```python generator found in your reply."
+    return False, ("No ```text test and no ```python generator found: your reply was probably cut off by a "
+                   "long analysis. Reply with ONLY the code block this time, no explanation.")
 
 
 def targeted_search(s: Session, log=print, attempts: int = ATTEMPTS):
