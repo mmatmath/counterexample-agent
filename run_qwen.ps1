@@ -8,7 +8,8 @@
 param(
     [string]$Tasks = "",
     [int]$Budget = 90,
-    [int]$MaxInput = 300000
+    [int]$MaxInput = 300000,
+    [switch]$TargetedOnly
 )
 $ErrorActionPreference = "Stop"
 $env:AGENT_WORK = "work-qwen"
@@ -20,6 +21,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Qwen is not reachable, stopping."; exit 1
 
 $argsList = @("-m", "agent", "run", "--tools", "llm", "--budget", "$Budget")
 if ($Tasks) { $argsList += @("--tasks", $Tasks) }
+if ($TargetedOnly) { $argsList += @("--targeted-only") }
 python @argsList 2>&1 | Tee-Object -FilePath "work-qwen\run-$(Get-Date -Format 'yyyyMMdd-HHmmss').log" -Append
 
 python -m agent pack --out "submissions\qwen-$(Get-Date -Format 'yyyyMMdd-HHmmss').zip"

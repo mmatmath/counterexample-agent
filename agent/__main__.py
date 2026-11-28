@@ -51,7 +51,8 @@ def cmd_run(a):
         if not check_samples(p, tools):
             continue
         s = Session(p, tools, log=log)
-        st = s.stress(budget_s=a.budget)
+        from .stress import StressStats
+        st = StressStats() if a.targeted_only else s.stress(budget_s=a.budget)
         log(f"  stress: {st.tests} tests in {st.seconds}s, invalid {st.invalid}, gen fail {st.gen_fail}, "
             f"ref fail {st.ref_fail}; open: {s.open_solutions() or '-'}")
         if s.open_solutions() and use_llm and not a.no_targeted:
@@ -139,6 +140,7 @@ def main(argv=None):
     r.add_argument("--budget", type=float, default=90.0, help="stress seconds per problem")
     r.add_argument("--no-llm", action="store_true")
     r.add_argument("--no-targeted", action="store_true")
+    r.add_argument("--targeted-only", action="store_true", help="skip stress, only targeted search on open solutions")
     r.set_defaults(fn=cmd_run)
     pk = sub.add_parser("pack")
     pk.add_argument("--out", default=str(REPO / "submissions" / f"hacks-{time.strftime('%Y%m%d-%H%M%S')}.zip"))
