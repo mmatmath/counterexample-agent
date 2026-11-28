@@ -62,7 +62,7 @@ class LLM:
                 return text
             except urllib.error.HTTPError as e:
                 msg = e.read()[:300]
-                if e.code in (429, 500, 502, 503, 504):
+                if e.code in (402, 408, 409, 429, 500, 502, 503, 504):   # 402: quota reserve / in-flight budget
                     time.sleep(delay + random.random() * 2)
                     delay = min(delay * 2, 60)
                     continue

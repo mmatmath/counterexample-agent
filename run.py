@@ -12,7 +12,9 @@ Useful flags: --only 3,7   --no-llm   --stress-seconds 120   --workers 8
 """
 import argparse
 import collections
+import copy
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 import sys
 import time
@@ -136,19 +138,30 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         submit(cfg, state, log)
     # ---- phase 2: LLM analyst for whatever survived ----
     if llm:
+        # Solutions are hunted concurrently (the LLM is the bottleneck, not the CPU). CPU workers are split
+        # between concurrent hunts so that wall-clock kills do not produce false TLEs under oversubscription.
+        jobs = [(h, sol) for h in hunters for sol in sorted(h.alive)]
+        conc = max(1, min(len(jobs), cfg.llm_parallel // 2 or 1, 6))
+        sub_cfg = copy.copy(cfg)
+        sub_cfg.workers = max(2, cfg.workers // max(conc, 1))
         for h in hunters:
-            for sol in sorted(h.alive):
-                log.say(f"=== {h.key(sol)}: LLM hunt")
-                try:
-                    h.llm_hunt(sol)
-                except BudgetExceeded as e:
-                    log.say(f"token budget exhausted: {e}")
-                    break
-                except Exception as e:
-                    log.say(f"{h.key(sol)}: llm hunt failed: {e!r}")
-                    log.event("error", task=h.task.id, sol=sol, where="llm_hunt", err=repr(e))
-            if do_submit:
-                submit(cfg, state, log)
+            h.cfg = sub_cfg
+
+        def one(job):
+            h, sol = job
+            log.say(f"=== {h.key(sol)}: LLM hunt")
+            try:
+                h.llm_hunt(sol)
+            except BudgetExceeded as e:
+                log.say(f"token budget exhausted: {e}")
+            except Exception as e:
+                log.say(f"{h.key(sol)}: llm hunt failed: {e!r}")
+                log.event("error", task=h.task.id, sol=sol, where="llm_hunt", err=repr(e))
+
+        with ThreadPoolExecutor(conc) as ex:
+            list(ex.map(one, jobs))
+        if do_submit:
+            submit(cfg, state, log)
     total = sum(len(h.judge.wrongs) for h in hunters)
     log.say(f"done in {time.time() - t_start:.0f}s: {len(state.data['hacks'])} hacks / {total} solutions; "
             f"tokens used: {llm.tokens if llm else 0}")
