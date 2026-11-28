@@ -46,6 +46,26 @@ class Hunter:
         self.alive = {s for s in judge.wrongs if not state.hacked(f"{task.id}-{s}")}
         self.lock = threading.Lock()
         self.seed_base = 0
+        self.stress_summary = []      # (strategy, modes, tests) of every stress run on this task
+        self.best_slowdown = {}       # sol -> best wrong/author time ratio seen on max tests
+        self._facts = {}              # sol -> list of facts from real runs (fed back to the model)
+
+    # ---------------- facts for the model ----------------
+    def add_fact(self, sol, text):
+        with self.lock:
+            self._facts.setdefault(sol, []).append(text)
+
+    def facts(self, sol, limit=10):
+        out = []
+        for strategy, modes, tests, target in self.stress_summary:
+            if tests and (target is None or sol in target):
+                out.append(f"- {tests} generated tests ({strategy}; modes {','.join(modes)}) gave the SAME answer "
+                           f"for author and wrong solution")
+        if sol in self.best_slowdown:
+            out.append(f"- on maximal random tests the wrong solution was at most {self.best_slowdown[sol]:.1f}x "
+                       f"slower than the author (time limit {self.judge.tl}s)")
+        out += [f"- {f}" for f in self._facts.get(sol, [])[-limit:]]
+        return "\n".join(out)
 
     # ---------------- bookkeeping ----------------
     def key(self, sol):
@@ -143,6 +163,10 @@ class Hunter:
             for f in pending:
                 f.cancel()
         self.seed_base = seed + 1
+        self.stress_summary.append((strategy, list(modes), stats["tests"] - stats["invalid_gen"] - stats["author_rejects"],
+                                    set(target) if target else None))
+        for k, v in best_ratio.items():
+            self.best_slowdown[k] = max(v, self.best_slowdown.get(k, 0))
         self.log.event("stress", task=self.task.id, strategy=strategy, modes=list(modes), seconds=seconds,
                        alive_after=sorted(self.alive), best_slowdown={k: round(v, 1) for k, v in best_ratio.items()}, **stats)
 

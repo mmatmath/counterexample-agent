@@ -29,13 +29,14 @@ from hb.judge import Judge
 from hb.llm import LLM, BudgetExceeded
 from hb.log import Log
 from hb.prepare import Prep
+from hb.roles import Roles
 from hb.submit import pack, submit
 from hb.tasks import discover, read_text
 
 
 def build_cfg(a):
     cfg = Config()
-    for k in ("workers", "stress_seconds", "max_seconds", "llm_rounds", "token_budget", "work_dir", "out_dir"):
+    for k in ("workers", "stress_seconds", "max_seconds", "llm_rounds", "token_budget", "work_dir", "out_dir", "roles"):
         v = getattr(a, k, None)
         if v is not None:
             setattr(cfg, k, v)
@@ -147,16 +148,31 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         for h in hunters:
             h.cfg = sub_cfg
 
+        roles = [r.strip() for r in cfg.roles.split(",") if r.strip()]
+
         def one(job):
             h, sol = job
-            log.say(f"=== {h.key(sol)}: LLM hunt")
-            try:
-                h.llm_hunt(sol)
-            except BudgetExceeded as e:
-                log.say(f"token budget exhausted: {e}")
-            except Exception as e:
-                log.say(f"{h.key(sol)}: llm hunt failed: {e!r}")
-                log.event("error", task=h.task.id, sol=sol, where="llm_hunt", err=repr(e))
+            R = Roles(h)
+            for role in roles:
+                if sol not in h.alive:
+                    break
+                log.say(f"=== {h.key(sol)}: role {role}")
+                t0 = time.time()
+                try:
+                    if role == "analyst":
+                        h.llm_hunt(sol)
+                    else:
+                        getattr(R, role)(sol)
+                except BudgetExceeded as e:
+                    log.say(f"token budget exhausted: {e}")
+                    return
+                except Exception as e:
+                    log.say(f"{h.key(sol)}: role {role} failed: {e!r}")
+                    log.event("error", task=h.task.id, sol=sol, where=role, err=repr(e))
+                log.event("role_done", task=h.task.id, sol=sol, role=role, seconds=round(time.time() - t0, 1),
+                          hacked=sol not in h.alive)
+                if sol not in h.alive:
+                    log.say(f"  [+] {h.key(sol)} broken by role {role}")
 
         with ThreadPoolExecutor(conc) as ex:
             list(ex.map(one, jobs))
@@ -203,6 +219,7 @@ def main():
     ap.add_argument("--stress-seconds", type=float)
     ap.add_argument("--max-seconds", type=float)
     ap.add_argument("--llm-rounds", type=int)
+    ap.add_argument("--roles", help="comma list, in order: tle,probe,lens,diverge,analyst (default from HB_ROLES)")
     ap.add_argument("--token-budget", type=int)
     ap.add_argument("--work-dir")
     ap.add_argument("--out-dir")

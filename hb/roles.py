@@ -1,0 +1,396 @@
+"""LLM roles on top of the local judge. Principle: the model never asserts anything — it writes code or
+proposes inputs, and only execution decides. Every role is switchable (--roles) for ablations.
+
+  probe   : multi-turn agent with a run() "tool" (text protocol): proposes an input, sees validator /
+            author / wrong results, refines.                                   (hypothesis -> run -> fact)
+  lens    : N narrow bug-class prompts in parallel; each returns trigger(inp)->bool + gen(seed)->str.
+            We check the generator really hits the trigger, then stress it; we also run the BASE generator
+            filtered by the trigger (rejection sampling) — the model only describes the condition.
+  diverge : the model writes an instrumented copy of the wrong solution that also computes the correct
+            value at suspicious places and exits with code 3 when they differ. Fuzzing it turns WA search
+            into crash search; diverging inputs are then checked / mutated.
+  tle     : hill-climbing over generator seeds and token mutations maximising wrong-solution CPU time.
+"""
+import json
+import os
+import random
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from .execute import compile_program, run
+from .llm import extract_code, extract_json
+
+ALL_ROLES = ("probe", "lens", "diverge", "tle")
+
+LENSES = {
+    "bounds": "off-by-one errors, wrong loop bounds, wrong array sizes / indices, inclusive vs exclusive ranges, "
+              "array sizes or constants in the code smaller than the constraints allow",
+    "overflow": "integer overflow (int vs 64-bit, products, sums over all elements, intermediate values at the "
+                "maximum constraints), precision loss with floating point, wrong rounding / integer division of "
+                "negative numbers",
+    "special": "special and degenerate cases: minimum sizes (n=1, n=2), zero, equal values, all elements equal, "
+               "empty answer / impossible case, answer at the very first or last position, duplicates, ties",
+    "logic": "a wrong idea of the algorithm itself: an incorrect greedy, a missing case in case analysis, wrong "
+             "formula, wrong condition (< vs <=, and vs or), wrong order of operations, handling only a subset "
+             "of configurations",
+    "state": "state that is not reset or initialised correctly, variables reused between iterations or test cases, "
+             "early break/return that skips needed work, reading input incompletely",
+    "complexity": "time complexity worse than allowed or deep recursion: find the input SHAPE that maximises the "
+                  "number of operations of THIS code (nested loops, repeated scans, recursion depth, slow I/O in "
+                  "Python, quadratic string building)",
+}
+
+SYS = ("You are a world-class competitive programmer who hacks wrong solutions (Codeforces red). You are concise. "
+       "You never guess outputs: you propose inputs and code, and real execution decides.")
+
+
+def numbered(code):
+    return "\n".join(f"{i + 1:4d}| {l}" for i, l in enumerate(code.splitlines()))
+
+
+def _short(b, n=300):
+    s = b.decode(errors="replace") if isinstance(b, bytes) else str(b)
+    s = s.strip()
+    return s if len(s) <= n else s[:n] + f"... ({len(s)} chars)"
+
+
+_INPUT_RE = re.compile(r"```(?:input|text|txt|plaintext|in)?[ \t]*\n(.*?)```", re.S)
+
+
+class Roles:
+    def __init__(self, hunter):
+        self.h = hunter
+        self.cfg, self.llm, self.log = hunter.cfg, hunter.llm, hunter.log
+        self.judge, self.prep = hunter.judge, hunter.prep
+        self.dir = os.path.join(self.prep.wdir, "roles")
+        os.makedirs(self.dir, exist_ok=True)
+
+    # ------------------------------------------------------------------ helpers
+    def _ctx(self, sol, with_author=False):
+        wrong = open(self.judge.wrongs[sol].src, encoding="utf-8", errors="replace").read()[:15000]
+        s = (f"=== STATEMENT ===\n{self.h.statement}\n=== END ===\n"
+             f"Time limit: {self.judge.tl} s. Constraints summary:\n{self.prep.constraints}\n\n"
+             f"=== WRONG SOLUTION ({self.judge.wrongs[sol].lang}, line-numbered) ===\n{numbered(wrong)}\n=== END ===\n")
+        if with_author:
+            author = open(self.h.task.correct, encoding="utf-8", errors="replace").read()[:12000]
+            s += f"\n=== CORRECT (AUTHOR) SOLUTION, for reference ===\n{author}\n=== END ===\n"
+        facts = self.h.facts(sol)
+        if facts:
+            s += "\nFacts already established by running the code:\n" + facts + "\n"
+        return s
+
+    def _write(self, name, code):
+        path = os.path.join(self.dir, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(code)
+        return path
+
+    def describe_run(self, sol, inp):
+        """What the model sees after run(input)."""
+        ok, why = self.judge.validate(inp)
+        if not ok:
+            return "validator: INVALID — " + _short(why, 300) + "\n(solutions were not run; fix the input)", None
+        a = self.judge.run_author(inp)
+        if not a.ok:
+            return f"validator: OK, but the AUTHOR solution failed ({a.status}) — the input is probably invalid.", None
+        w = self.judge.run_wrong(sol, inp)
+        lines = [f"validator: OK", f"author: {_short(a.out)}   ({a.time:.2f}s)",
+                 f"wrong:  {_short(w.out) if w.ok else w.status + ' ' + _short(w.err, 200)}   ({w.time:.2f}s)"]
+        return "\n".join(lines), a
+
+    # ------------------------------------------------------------------ probe
+    def probe(self, sol, steps=6, tag_round=0):
+        msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": self._ctx(sol, with_author=True) + f"""
+You have a tool: run(input). To call it, answer with ONE short analysis paragraph (what you suspect and why this input
+should expose it) followed by exactly one ```input block containing the complete input file. I will reply with the
+validator verdict and the outputs/times of the author and the wrong solution. You have {steps} runs. Prefer SMALL
+inputs you can reason about; use what each run tells you to refine the next one. Do not repeat an input."""}]
+        for step in range(steps):
+            if sol not in self.h.alive:
+                return True
+            text = self.llm.chat(msgs, temperature=0.5, sample=tag_round * 100 + step, tag=f"{self.h.key(sol)}:probe")
+            m = _INPUT_RE.findall(text)
+            if not m:
+                msgs += [{"role": "assistant", "content": text},
+                         {"role": "user", "content": "No ```input block found. Reply with one ```input block."}]
+                continue
+            inp = m[-1].strip().encode() + b"\n"
+            if self.h.try_input(inp, "probe", [sol]):
+                self.log.event("role", task=self.h.task.id, sol=sol, role="probe", step=step, hacked=True)
+                return True
+            desc, _ = self.describe_run(sol, inp)
+            self.h.add_fact(sol, f"probe input {_short(inp, 80)!r}: " + desc.replace("\n", "; ")[:300])
+            msgs += [{"role": "assistant", "content": text},
+                     {"role": "user", "content": desc + "\nNot a counterexample (same answer, no failure). "
+                                                        "Next run? Think about what this tells you."}]
+        self.log.event("role", task=self.h.task.id, sol=sol, role="probe", steps=steps, hacked=False)
+        return False
+
+    # ------------------------------------------------------------------ lens
+    LENS_PROMPT = """{ctx}
+Focus ONLY on this class of bugs: {lens_desc}.
+
+1. Point to the exact lines of the WRONG solution that may be buggy for this class, and state the precise
+   condition on the input under which they misbehave (a predicate on the input, e.g. "two equal maximal elements
+   at positions 1 and n", "sum of a_i exceeds 2^31-1", "n == 1").
+2. Then write ONE ```python block that defines exactly two functions (no top-level code that reads stdin):
+
+def trigger(inp: str) -> bool:
+    # parse the input text and return True iff the input satisfies your bug condition
+def gen(seed: int) -> str:
+    # return a complete VALID input (all constraints hold!) that satisfies trigger(); use random.Random(seed)
+    # and randomise everything irrelevant to the bug; for TLE/overflow use maximal sizes, build with join
+
+If you are sure this class cannot occur in this code, still return your best guess."""
+
+    HARNESS = """import sys, random, runpy, io, contextlib
+sys.setrecursionlimit(100000)
+sys.set_int_max_str_digits(0) if hasattr(sys, "set_int_max_str_digits") else None
+{code}
+
+def _base(seed, mode):
+    out = io.StringIO()
+    sys.argv = [{gen!r}, str(seed), mode]
+    with contextlib.redirect_stdout(out):
+        try:
+            runpy.run_path({gen!r}, run_name="__main__")
+        except SystemExit:
+            pass
+    return out.getvalue()
+
+if __name__ == "__main__":
+    seed = int(sys.argv[1]); how = sys.argv[2] if len(sys.argv) > 2 else "gen"
+    if how == "gen":
+        sys.stdout.write(gen(seed))
+    elif how == "trig":   # read a test from stdin, exit 0 iff trigger() holds
+        sys.exit(0 if trigger(sys.stdin.read()) else 4)
+    else:  # rejection sampling over the base generator
+        rnd = random.Random(seed)
+        for k in range(400):
+            t = _base(seed * 1000 + k, rnd.choice(["tiny", "small", "small", "edge"]))
+            try:
+                if t.strip() and trigger(t):
+                    sys.stdout.write(t); break
+            except Exception:
+                pass
+        else:
+            sys.exit(5)
+"""
+
+    def lens(self, sol, lenses=None, seconds=None):
+        lenses = lenses or list(LENSES)
+        seconds = seconds or self.cfg.targeted_seconds
+        ctx = self._ctx(sol)
+
+        def ask(i_l):
+            i, l = i_l
+            p = self.LENS_PROMPT.format(ctx=ctx, lens_desc=LENSES[l])
+            return l, self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": p}],
+                                    temperature=0.6, sample=i, tag=f"{self.h.key(sol)}:lens:{l}")
+
+        with ThreadPoolExecutor(min(len(lenses), self.cfg.llm_parallel)) as ex:
+            answers = list(ex.map(ask, enumerate(lenses)))
+        scored = []
+        base_gen = os.path.join(self.prep.wdir, "gen.py")
+        for l, text in answers:
+            lang, code = extract_code(text, prefer=("python", "py"))
+            if not code or "def trigger" not in code or "def gen" not in code:
+                continue
+            prog = self._compile_harness(f"lens_{sol}_{l}", code, base_gen)
+            if prog is None:
+                continue
+            q = self._check_lens(prog)
+            scored.append((q["hit"], l, prog, q))
+            self.log.event("role", task=self.h.task.id, sol=sol, role="lens", lens=l, **q)
+        scored.sort(key=lambda x: -x[0])
+        for hit, l, prog, q in scored:
+            if sol not in self.h.alive:
+                return True
+            if q["valid"] > 0 and hit > 0:   # the model's own generator works -> stress it
+                self.h.stress(prog, ("gen",), seconds, f"lens_{l}", [sol], gen_args=lambda s: (str(s), "gen"))
+            if sol in self.h.alive and os.path.exists(base_gen):   # rejection sampling with the base generator
+                self.h.stress(prog, ("rej",), seconds / 2, f"lens_rej_{l}", [sol], gen_args=lambda s: (str(s), "rej"))
+            if sol in self.h.alive:
+                self.h.add_fact(sol, f"bug class '{l}': condition from the model was tested on generated inputs "
+                                     f"(valid {q['valid']}/{q['n']}, condition hit {q['hit']}/{q['n']}) — no failure")
+        return sol not in self.h.alive
+
+    def _compile_harness(self, name, code, base_gen):
+        src = self.HARNESS.format(code=code, gen=base_gen)
+        path = self._write(name + ".py", src)
+        try:
+            return compile_program(path, os.path.join(self.dir, "build"), name)
+        except Exception:
+            return None
+
+    def _check_lens(self, prog, n=5):
+        valid = hit = 0
+        for s in range(1, n + 1):
+            g = run(prog, b"", tl=10, ml_mb=2048, args=(str(s), "gen"))
+            if not g.ok or not g.out.strip():
+                continue
+            if self.judge.validate(g.out)[0]:
+                valid += 1
+                if run(prog, g.out, tl=10, ml_mb=2048, args=(str(s), "trig")).ok:
+                    hit += 1   # the model's generator really produces inputs satisfying its own condition
+        return {"n": n, "valid": valid, "hit": hit}
+
+    # ------------------------------------------------------------------ diverge
+    DIVERGE_PROMPT = """{ctx}
+Task: produce an INSTRUMENTED copy of the WRONG solution, in the same language ({lang}).
+1. First find where the wrong solution deviates from a correct algorithm (compare with the author solution).
+2. The instrumented copy must behave EXACTLY like the wrong solution (same output, same state), but at every
+   suspicious place it must ALSO compute what a correct program would compute there (a shadow value / shadow
+   check, using wider types or the correct formula/condition), and if the shadow value differs from the value the
+   wrong code actually uses, it must immediately print "DIVERGE <line> <short reason>" to stderr and exit with
+   code 3. Put such checks at ALL suspicious places (bounds, overflow, conditions, special cases).
+   For array indices, check bounds explicitly before the access (shadow check) instead of relying on a crash.
+3. Do not change the normal output of the program. Output the full program in one ```{fence} block."""
+
+    def diverge(self, sol, seconds=None):
+        seconds = seconds or self.cfg.targeted_seconds * 2
+        w = self.judge.wrongs[sol]
+        lang = w.lang
+        fence = {"cpp": "cpp", "c": "c", "py": "python", "java": "java"}.get(lang, "cpp")
+        if lang == "java":
+            return False
+        p = self.DIVERGE_PROMPT.format(ctx=self._ctx(sol, with_author=True), lang=lang, fence=fence)
+        prefer = ("cpp", "c++") if lang in ("cpp", "c") else ("python", "py")
+        for attempt in range(2):
+            text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": p}],
+                                 temperature=0.4 + 0.2 * attempt, sample=attempt, tag=f"{self.h.key(sol)}:diverge")
+            _, code = extract_code(text, prefer=prefer)
+            if not code:
+                continue
+            ext = ".cpp" if lang in ("cpp", "c") else ".py"
+            path = self._write(f"div_{sol}_{attempt}{ext}", code)
+            try:
+                prog = compile_program(path, os.path.join(self.dir, "build"), f"div{sol}")
+            except Exception:
+                continue
+            if self._diverge_stress(sol, prog, seconds):
+                return True
+        return sol not in self.h.alive
+
+    def _diverge_stress(self, sol, prog, seconds):
+        """Fuzz the instrumented program; exit code 3 = shadow divergence. Diverging inputs are checked
+        directly and then mutated (they already reach the buggy state)."""
+        gen = self.h.gen
+        if gen is None:
+            return False
+        deadline = time.time() + seconds
+        seeds, n, faithful_bad, div = [], 0, 0, 0
+        rnd = random.Random(7)
+        seed = 10 ** 6
+
+        def job(s):
+            mode = ("tiny", "small", "edge", "max")[s % 4]
+            if seeds and rnd.random() < 0.5:
+                inp = mutate(rnd.choice(seeds), rnd)
+            else:
+                g = run(gen, b"", tl=10, ml_mb=2048, args=(str(s), mode))
+                inp = g.out if g.ok else b""
+            if not inp.strip():
+                return None
+            r = run(prog, inp, tl=self.judge.tl * 3, ml_mb=self.judge.ml)
+            return inp, r
+
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            while time.time() < deadline and sol in self.h.alive:
+                batch = list(ex.map(job, range(seed, seed + self.cfg.workers * 2)))
+                seed += self.cfg.workers * 2
+                for res in batch:
+                    if res is None:
+                        continue
+                    inp, r = res
+                    n += 1
+                    if r.rc == 3 or b"DIVERGE" in r.err:
+                        if not self.judge.validate(inp)[0]:
+                            continue
+                        div += 1
+                        if self.h.try_input(inp, "diverge", [sol]):
+                            break
+                        if len(seeds) < 200:
+                            seeds.append(inp)
+                    elif r.ok:
+                        # faithfulness check: when no divergence, output must equal the wrong solution's output
+                        if n % 25 == 0:
+                            wv = self.judge.run_wrong(sol, inp)
+                            if wv.ok and wv.out.split() != r.out.split():
+                                faithful_bad += 1
+        self.log.event("role", task=self.h.task.id, sol=sol, role="diverge", tests=n, diverged=div,
+                       unfaithful=faithful_bad, hacked=sol not in self.h.alive)
+        if sol in self.h.alive:
+            self.h.add_fact(sol, f"instrumented copy (shadow checks) diverged on {div}/{n} fuzzed inputs, "
+                                 f"but the final answers stayed equal" if div else
+                                 f"instrumented copy (shadow checks) never diverged on {n} fuzzed inputs")
+        return sol not in self.h.alive
+
+    # ------------------------------------------------------------------ tle
+    def tle(self, sol, seconds=None):
+        """Maximise wrong CPU time: start from the slowest generator tests, then mutate tokens."""
+        seconds = seconds or self.cfg.targeted_seconds * 2
+        gen = self.h.gen
+        if gen is None:
+            return False
+        rnd = random.Random(11)
+        deadline = time.time() + seconds
+        pool = []   # (time, inp)
+
+        def measure(inp):
+            if not inp.strip() or not self.judge.validate(inp)[0]:
+                return None
+            a, _ = self.judge.author_ok(inp)
+            if a is None:
+                return None
+            w = self.judge.run_wrong(sol, inp)
+            return w.time, inp, w.status
+
+        def job(s):
+            if pool and s % 3:
+                inp = mutate(rnd.choice(pool[:5])[1], rnd, big=True)
+            else:
+                g = run(gen, b"", tl=10, ml_mb=2048, args=(str(s), ("max", "edge")[s % 2]))
+                inp = g.out if g.ok else b""
+            return measure(inp)
+
+        seed = 2 * 10 ** 6
+        with ThreadPoolExecutor(max(2, self.cfg.workers // 2)) as ex:
+            while time.time() < deadline and sol in self.h.alive:
+                for r in ex.map(job, range(seed, seed + self.cfg.workers)):
+                    if r is None:
+                        continue
+                    t, inp, st = r
+                    if st != "OK":
+                        self.h.try_input(inp, "tle_climb", [sol])
+                    pool.append((t, inp))
+                seed += self.cfg.workers
+                pool.sort(key=lambda x: -x[0])
+                del pool[20:]
+        best = pool[0][0] if pool else 0
+        self.log.event("role", task=self.h.task.id, sol=sol, role="tle", best_time=round(best, 3),
+                       threshold=self.judge.tl * self.cfg.tle_factor, hacked=sol not in self.h.alive)
+        if sol in self.h.alive and pool:
+            self.h.add_fact(sol, f"TLE search: slowest valid input found makes the wrong solution run {best:.2f}s "
+                                 f"(threshold {self.judge.tl * self.cfg.tle_factor:.1f}s)")
+        return sol not in self.h.alive
+
+
+_NUM = re.compile(rb"-?\d+")
+
+
+def mutate(inp: bytes, rnd: random.Random, big=False):
+    """Token-level mutation keeping the layout: change one or a few integers. The validator filters the rest."""
+    b = inp
+    for _ in range(rnd.randint(1, 3)):
+        toks = list(_NUM.finditer(b))
+        if not toks:
+            return b
+        m = rnd.choice(toks)
+        v = int(m.group())
+        choices = [v + 1, v - 1, v * 2, v // 2, 0, 1, -v, v + rnd.randint(-5, 5)]
+        if big:
+            choices += [10 ** 9, 10 ** 9 - 1, 10 ** 5, 2 ** 31 - 1, 10 ** 18]
+        b = b[:m.start()] + str(rnd.choice(choices)).encode() + b[m.end():]
+    return b

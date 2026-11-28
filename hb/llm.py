@@ -42,7 +42,9 @@ class LLM:
         url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
         data = json.dumps(body).encode()
         delay = 5.0
-        for attempt in range(8):
+        failures = 0
+        busy_until = time.time() + 1800   # concurrency-limit waits are cheap: keep trying up to 30 min
+        while failures < 8:
             req = urllib.request.Request(url, data=data, method="POST", headers={
                 "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
             try:
@@ -62,12 +64,20 @@ class LLM:
                 return text
             except urllib.error.HTTPError as e:
                 msg = e.read()[:300]
+                if e.code == 429 and b"concurrency" in msg and time.time() < busy_until:
+                    # contest API: "too many simultaneous generations" -> just wait for a free slot
+                    time.sleep(1.5 + random.random() * 3)
+                    continue
                 if e.code in (402, 408, 409, 429, 500, 502, 503, 504):   # 402: quota reserve / in-flight budget
+                    failures += 1
+                    if self.log:
+                        self.log.event("llm_retry", tag=tag, code=e.code, msg=msg.decode(errors="replace")[:150])
                     time.sleep(delay + random.random() * 2)
                     delay = min(delay * 2, 60)
                     continue
                 raise RuntimeError(f"LLM HTTP {e.code}: {msg!r}")
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                failures += 1
                 time.sleep(delay)
                 delay = min(delay * 2, 60)
         raise RuntimeError("LLM: too many retries")

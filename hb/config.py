@@ -32,6 +32,8 @@ class Config:
     llm_rounds: int = _env("HB_LLM_ROUNDS", 3, int)                # analyst->generator->feedback rounds per solution
     llm_hypotheses: int = _env("HB_LLM_HYPS", 3, int)              # analyst samples per round
     targeted_seconds: float = _env("HB_TARGETED_SECONDS", 20, float)  # stress time per targeted generator
+    # LLM roles for solutions that survive the cheap phase, in this order (see hb/roles.py); "analyst" = baseline
+    roles: str = _env("HB_ROLES", "tle,probe,lens,diverge,analyst")
 
     # --- paths ---
     work_dir: str = _env("HB_WORK", "work")
