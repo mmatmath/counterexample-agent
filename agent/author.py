@@ -38,6 +38,11 @@ Be strict - an invalid test is worthless for us:
   examples use another form;
 - every range, every relation between values, and every "it is guaranteed that ..." condition
   (sortedness, distinctness, connectivity, realizability, simple polygon, etc.);
+- the TOTAL input size limit if the statement gives one (e.g. "input size does not exceed 1 MB" ->
+  reject more than 1000000 bytes), and per-token length limits (e.g. "at most 5000 digits");
+- implicit requirements of the objects named in the statement, e.g. a polygon is a SIMPLE polygon
+  (no self-intersections, no repeated vertices, no three consecutive collinear vertices), a tree is
+  connected with n-1 edges, a permutation has distinct values, a graph has no self-loops unless allowed;
 - if the statement is ambiguous, choose the STRICTEST reading.
 It must run in a few seconds on the largest allowed input (avoid O(n^2) on huge n when a
 faster check exists; if an exact check is infeasible, reject unless a sufficient condition holds).
@@ -61,7 +66,8 @@ Contract: `python gen.py SEED MODE` prints ONE test to stdout in the exact input
   edge  - boundary cases: minimum and maximum of every parameter, equal values, extreme values,
           degenerate structures allowed by the statement; vary between seeds;
   max   - tests near the maximum size allowed (to expose slow or memory-hungry solutions);
-          must be produced in under 5 seconds and respect any total input size limit.
+          must be produced in under 5 seconds and must NOT exceed the total input size limit
+          stated in the statement (e.g. 1 MB means at most 1000000 bytes including newlines).
 - EVERY test must satisfy all constraints and guarantees of the statement (strictest reading).
   Construct guaranteed structures directly (e.g. connected graph = random tree + extra edges,
   realizable data = simulate the underlying process) instead of generating and hoping.
@@ -174,7 +180,12 @@ def author_generator(p: Problem, val_code: str, log) -> str | None:
                             problems.append(f"mode {mode} seed {s}: {r.short()} "
                                             f"{r.stderr.decode(errors='replace')[-300:]}")
                             break
-                        ok, why = _validate_with(val_code, normalize(r.stdout))
+                        test = normalize(r.stdout)
+                        if p.input_limit and len(test) > p.input_limit:
+                            problems.append(f"mode {mode} seed {s}: the test is {len(test)} bytes, but the "
+                                            f"statement limits the whole input to {p.input_limit} bytes")
+                            break
+                        ok, why = _validate_with(val_code, test)
                         if not ok:
                             bad += 1
                             if bad == 1:

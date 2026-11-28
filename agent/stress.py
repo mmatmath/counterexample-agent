@@ -140,6 +140,11 @@ class Session:
             stats.duplicate += 1
             return []
         self.seen.add(h)
+        if self.p.input_limit and len(test) > self.p.input_limit:
+            stats.invalid += 1
+            if len(stats.invalid_examples) < 5:
+                stats.invalid_examples.append(f"input is {len(test)} bytes > statement limit {self.p.input_limit}")
+            return []
         if not validated:
             ok, why = self.tools.is_valid(test)
             if not ok:

@@ -26,6 +26,7 @@ class Problem:
     reference: Program
     solutions: dict[str, Program]           # solution id ("1".."5") -> program
     samples: list[tuple[str, str]] = field(default_factory=list)
+    input_limit: int | None = None            # bytes, if the statement states a total input size limit
 
     def hack_name(self, sid: str) -> str:
         return f"{self.tid}-{sid}.in"
@@ -40,6 +41,20 @@ def _parse_time_limit(text: str) -> float:
 def _parse_memory(text: str) -> int:
     m = re.search(r"(\d+)\s*(?:МиБ|МБ|Мб|MiB|MB)", text, re.I)
     return int(m.group(1)) if m else 256
+
+
+_UNITS = {"б": 1, "байт": 1, "b": 1, "bytes": 1, "кб": 1000, "kb": 1000, "кбайт": 1000, "kib": 1024,
+          "мб": 10**6, "mb": 10**6, "мбайт": 10**6, "mib": 2**20, "мегабайт": 10**6}
+
+
+def _parse_input_limit(text: str) -> int | None:
+    """'Размер входа не превышает 1 Мб' -> 1_000_000 (strictest reading: decimal units)."""
+    m = re.search(r"(?:размер|объ[её]м|size)\s+(?:вход\w*|входного файла|входных данных|of (?:the )?input)"
+                  r"[^\n.]{0,40}?(\d+(?:[.,]\d+)?)\s*(мегабайт|мбайт|кбайт|байт|mib|kib|мб|кб|mb|kb|bytes|б|b)(?![a-zа-я])",
+                  text, re.I)
+    if not m:
+        return None
+    return int(float(m.group(1).replace(",", ".")) * _UNITS[m.group(2).lower()])
 
 
 _IN_LABEL = re.compile(r"(ввод|input|входн)", re.I)
@@ -103,7 +118,7 @@ def load_problem(d: Path) -> Problem:
         raise FileNotFoundError(f"no reference (*-correct.*) in {d}")
     solutions = dict(sorted(solutions.items(), key=lambda kv: (len(kv[0]), kv[0])))
     return Problem(tid, d, statement, _parse_time_limit(statement), _parse_memory(statement),
-                   reference, solutions, parse_samples(statement))
+                   reference, solutions, parse_samples(statement), _parse_input_limit(statement))
 
 
 def list_problems(root: Path) -> list[Path]:
