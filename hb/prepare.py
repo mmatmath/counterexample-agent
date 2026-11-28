@@ -62,6 +62,19 @@ def regex_samples(statement):
     return [s for s in samples if s["input"].strip()]
 
 
+def negative_probes(samples):
+    """Deterministic malformed inputs derived from the first sample: with an extra line of tokens appended,
+    and truncated to its first line. For fixed-size formats both are invalid."""
+    if not samples:
+        return []
+    s = samples[0]
+    lines = s.strip().split(b"\n")
+    out = [("the sample with an extra line '1 1 1' appended", s.rstrip() + b"\n1 1 1\n")]
+    if len(lines) >= 2 and len(lines[0].split()) < len(s.split()):
+        out.append(("the sample truncated to its first line", lines[0] + b"\n"))
+    return out
+
+
 def _write_code(path, code):
     with open(path, "w", encoding="utf-8") as f:
         f.write(code)
@@ -132,11 +145,12 @@ class Prep:
         if not self.llm:
             return None
         samples = self.sample_inputs()
-        feedback = ""
+        negatives = negative_probes(samples)
+        feedback, fallback = "", None
         for attempt in range(3):
             cands = self._sample_code(P.VALIDATOR.format(statement=self.statement, constraints=self.constraints,
                                                          feedback=feedback), n=2, tag="validator", attempt=attempt)
-            problems = []
+            problems, lax = [], []
             for code in cands:
                 p = compile_program(_write_code(os.path.join(self.build, "validator_cand.py"), code), self.build, "validator")
                 bad = []
@@ -146,13 +160,30 @@ class Prep:
                         bad.append(f"sample {i + 1} REJECTED (it is valid!): {r.err.decode(errors='replace')[-300:]}")
                 if run(p, b"", tl=10, ml_mb=2048).ok:
                     bad.append("empty input was ACCEPTED (must be rejected)")
-                if not bad:
+                if bad:
+                    problems.extend(bad)
+                    continue
+                # negative probes (idea from the claude-baseline branch): malformed variants of a sample must be
+                # rejected too. Soft: a lax validator is kept as a fallback, at most one repair round is spent on it.
+                accepted = [f"{why}, was ACCEPTED but it is malformed:\n{inp.decode(errors='replace')[:300]!r}"
+                            for why, inp in negatives if run(p, inp, tl=10, ml_mb=2048).ok]
+                if not accepted:
                     _write_code(cached, code)
-                    self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=True)
+                    self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=True,
+                                   negatives=len(negatives))
                     return compile_program(cached, self.build, "validator")
-                problems.extend(bad)
-            feedback = "\nYour previous validator was wrong:\n" + "\n".join(problems[:6]) + "\nFix it.\n"
-            self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=False, problems=problems[:6])
+                fallback = fallback or code
+                lax.extend(accepted)
+            if fallback and attempt >= 1:
+                break
+            feedback = ("\nYour previous validator was wrong:\n" + "\n".join((problems + lax)[:6]) +
+                        "\nFix it (check the exact number of tokens / lines the format requires).\n")
+            self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=False,
+                           problems=(problems + lax)[:6])
+        if fallback:
+            _write_code(cached, fallback)
+            self.log.event("prep", task=self.task.id, what="validator", ok=True, lax=True)
+            return compile_program(cached, self.build, "validator")
         return None
 
     # ---------------- generator ----------------

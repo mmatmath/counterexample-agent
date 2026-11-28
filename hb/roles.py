@@ -55,6 +55,17 @@ def _short(b, n=300):
     return s if len(s) <= n else s[:n] + f"... ({len(s)} chars)"
 
 
+def first_diff(expected: bytes, got: bytes):
+    """Position of the first differing output token: tells the model WHICH part of the answer is wrong."""
+    a, b = expected.decode(errors="replace").split(), got.decode(errors="replace").split()
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            return f"first difference at output token #{i + 1}: author '{x[:40]}' vs wrong '{y[:40]}'"
+    if len(a) != len(b):
+        return f"outputs differ in length: author {len(a)} tokens, wrong {len(b)} tokens"
+    return None
+
+
 _INPUT_RE = re.compile(r"```(?:input|text|txt|plaintext|in)?[ \t]*\n(.*?)```", re.S)
 
 
@@ -97,6 +108,10 @@ class Roles:
         w = self.judge.run_wrong(sol, inp)
         lines = [f"validator: OK", f"author: {_short(a.out)}   ({a.time:.2f}s)",
                  f"wrong:  {_short(w.out) if w.ok else w.status + ' ' + _short(w.err, 200)}   ({w.time:.2f}s)"]
+        if w.ok:
+            d = first_diff(a.out, w.out)
+            if d:
+                lines.append(d)
         return "\n".join(lines), a
 
     # ------------------------------------------------------------------ probe

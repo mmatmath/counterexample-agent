@@ -7,6 +7,7 @@
   python run.py pack                               # build the ZIP from out/hacks
   python run.py submit  [--cmd "python client.py submit {zip}"]
   python run.py report                             # summary for the defence
+  python run.py verify                             # re-check every saved hack (fresh runs, no LLM)
 
 Useful flags: --only 3,7   --no-llm   --stress-seconds 120   --workers 8
 """
@@ -305,9 +306,57 @@ def cmd_report(a, cfg, log):
         print("not hacked:", {k: v for k, v in left.items() if v})
 
 
+def cmd_verify(a, cfg, log):
+    """Independent re-check of out/hacks/*.in: format sanity, validator, author within TL, the wrong solution
+    fails with the same verdict class in REPEATED fresh runs. Uses only cached tools (no LLM calls).
+    Writes out/verify.json; `pack` skips hacks marked unstable."""
+    state = State(cfg.out_dir)
+    hacks = state.data["hacks"]
+    tasks = {t.id: t for t in discover(a.tasks)}
+    res, bad = {}, 0
+    by_task = collections.defaultdict(list)
+    for key in sorted(hacks):
+        tid, sol = key.rsplit("-", 1)
+        by_task[tid].append((key, sol))
+    for tid, items in sorted(by_task.items(), key=lambda x: int(x[0]) if x[0].isdigit() else x[0]):
+        if tid not in tasks:
+            continue
+        h = setup_task(cfg, None, log, tasks[tid])
+        if h is None:
+            continue
+        judge = h.judge
+        for key, sol in items:
+            inp = open(os.path.join(cfg.out_dir, "hacks", key + ".in"), "rb").read()
+            notes = []
+            if b"\r" in inp:
+                notes.append("CR in input")
+            if not inp.endswith(b"\n"):
+                notes.append("no trailing newline")
+            try:
+                inp.decode("ascii")
+            except UnicodeDecodeError:
+                notes.append("non-ASCII bytes")
+            want = hacks[key]["verdict"].split("(")[0]
+            got = []
+            for _ in range(2):
+                v, why = judge.confirm(sol, inp) if sol in judge.wrongs else (None, "no such solution")
+                got.append(v or f"none: {why}")
+            if hacks[key]["strategy"].startswith("strict_env"):
+                stable = True   # environment-specific by design, checked by strict_env_failure()
+            else:
+                stable = all(g == want for g in got)
+            res[key] = {"verdict": want, "rechecks": got, "notes": notes, "stable": stable}
+            hacks[key]["verified"] = stable
+            bad += not stable
+            print(f"{key:6s} {want:4s} {'OK ' if stable else 'BAD'} rechecks={got} {' '.join(notes)}")
+    state.save()
+    json.dump(res, open(os.path.join(cfg.out_dir, "verify.json"), "w"), indent=1)
+    print(f"verified {len(res) - bad}/{len(res)} hacks stable")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["inspect", "hunt", "all", "pack", "submit", "report", "candidates"])
+    ap.add_argument("command", choices=["inspect", "hunt", "all", "pack", "submit", "report", "candidates", "verify"])
     ap.add_argument("--min-ratio", type=float, default=0.25,
                     help="candidates: submit only if local time >= ratio * judge TLE threshold")
     ap.add_argument("--tasks", default="tasks")
@@ -341,6 +390,8 @@ def main():
         cmd_report(a, cfg, log)
     elif a.command == "candidates":
         cmd_candidates(a, cfg, log)
+    elif a.command == "verify":
+        cmd_verify(a, cfg, log)
 
 
 if __name__ == "__main__":

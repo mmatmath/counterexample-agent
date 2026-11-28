@@ -8,7 +8,8 @@ import zipfile
 
 def pack(cfg, state, only_new=True):
     hack_dir = os.path.join(cfg.out_dir, "hacks")
-    keys = [k for k, v in sorted(state.data["hacks"].items()) if not (only_new and v.get("submitted"))]
+    keys = [k for k, v in sorted(state.data["hacks"].items())
+            if not (only_new and v.get("submitted")) and v.get("verified") is not False]   # see `run.py verify`
     keys = [k for k in keys if os.path.exists(os.path.join(hack_dir, k + ".in"))]
     if not keys:
         return None, []
