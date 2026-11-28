@@ -75,6 +75,21 @@ def negative_probes(samples):
     return out
 
 
+def perturbed_outputs(out: bytes):
+    """Corrupted versions of a correct answer that a correct checker almost always rejects."""
+    res = []
+    m = re.search(rb"-?\d+", out)
+    if m:
+        v = int(m.group())
+        res.append(("its first number changed by +1", out[:m.start()] + str(v + 1).encode() + out[m.end():]))
+    toks = out.split()
+    if len(toks) >= 2:
+        cut = out.rstrip()
+        res.append(("its last token removed", cut[:cut.rfind(toks[-1])].rstrip() + b"\n"))
+    res.append(("an extra line appended", out.rstrip() + b"\n1\n"))
+    return res
+
+
 def _write_code(path, code):
     with open(path, "w", encoding="utf-8") as f:
         f.write(code)
@@ -263,12 +278,12 @@ class Prep:
                 g = run(gen, b"", tl=10, ml_mb=2048, args=(str(seed), "small"))
                 if g.ok:
                     tests.append(g.out)
-        feedback = ""
+        feedback, best, best_score = "", None, -1.0
         for attempt in range(3):
             for code in self._sample_code(P.CHECKER.format(statement=self.statement, feedback=feedback), n=2,
                                           tag="checker", attempt=attempt):
                 p = compile_program(_write_code(os.path.join(self.build, "checker_cand.py"), code), self.build, "checker")
-                bad = []
+                bad, lax, probes, rejected = [], [], 0, 0
                 for t in tests:
                     a = run(author, t, tl=max(tl * 3, 5), ml_mb=2048)
                     if not a.ok:
@@ -284,11 +299,34 @@ class Prep:
                             bad.append(f"author output REJECTED on input {t[:150]!r}: {r.err.decode(errors='replace')[-200:]}")
                         if a.out.strip() and run(p, b"", tl=10, ml_mb=2048, args=(fi, fe, fo)).ok:
                             bad.append(f"EMPTY contestant output was ACCEPTED on input {t[:150]!r}")
-                if not bad:
+                        # negative probes (generalised from the claude-baseline branch's validator probes): slightly
+                        # corrupted jury answers must be rejected, otherwise WA hacks are silently missed
+                        for why, out in perturbed_outputs(a.out):
+                            fp = os.path.join(d, "pert")
+                            open(fp, "wb").write(out)
+                            probes += 1
+                            if run(p, b"", tl=10, ml_mb=2048, args=(fi, fp, fo)).ok:
+                                lax.append(f"input {t[:120]!r}: jury answer with {why} was ACCEPTED: {out[:120]!r}")
+                            else:
+                                rejected += 1
+                if bad:
+                    feedback = "\nYour previous checker was wrong:\n" + "\n".join(bad[:5]) + "\n"
+                    continue
+                score = rejected / probes if probes else 1.0
+                if score >= 0.75:
                     _write_code(cached, code)
-                    self.log.event("prep", task=self.task.id, what="checker", attempt=attempt, ok=True)
+                    self.log.event("prep", task=self.task.id, what="checker", attempt=attempt, ok=True,
+                                   probes=probes, rejected=rejected)
                     return compile_program(cached, self.build, "checker")
-                feedback = "\nYour previous checker was wrong:\n" + "\n".join(bad[:5]) + "\n"
+                if score > best_score:
+                    best, best_score = code, score
+                feedback = ("\nYour previous checker is too LENIENT: it accepted corrupted answers. Check the value of "
+                            "the answer against the jury answer and every requirement of the statement:\n"
+                            + "\n".join(lax[:4]) + "\n")
+        if best is not None:
+            _write_code(cached, best)
+            self.log.event("prep", task=self.task.id, what="checker", ok=True, lax=True, score=round(best_score, 2))
+            return compile_program(cached, self.build, "checker")
         self.log.event("prep", task=self.task.id, what="checker", ok=False)
         return None
 
