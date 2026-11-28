@@ -170,6 +170,91 @@ class Hunter:
         self.log.event("stress", task=self.task.id, strategy=strategy, modes=list(modes), seconds=seconds,
                        alive_after=sorted(self.alive), best_slowdown={k: round(v, 1) for k, v in best_ratio.items()}, **stats)
 
+    # ---------------- strategy: format-level fuzzing (anti generator bias) ----------------
+    def stress_raw(self, seconds, strategy="raw_fuzz"):
+        """LLM generators sample 'meaningful' instances (consistent buildings, connected nice graphs ...) and miss
+        valid-but-weird inputs (contradictory data, degenerate values). Here we keep the token LAYOUT of samples /
+        small generated tests and re-draw the integers from a small/boundary distribution; the validator decides
+        what is allowed. Pure CPU, no LLM."""
+        import random as _r
+        import re as _re
+        if self.judge.validator is None:
+            return
+        num = _re.compile(rb"-?\d+")
+        seeds = list(self.prep.sample_inputs())
+        if self.gen is not None:
+            for s in range(12):
+                g = run(self.gen, b"", tl=10, ml_mb=2048, args=(str(900000 + s), ("tiny", "small")[s % 2]))
+                if g.ok and g.out.strip() and len(g.out) < 4000:
+                    seeds.append(g.out)
+        seeds = [s for s in seeds if num.search(s)]
+        if not seeds:
+            return
+        # value vocabulary: small numbers + every number seen in the seeds (+-1): bounds like n, 10^6 show up there
+        seen = set()
+        for s in seeds:
+            seen.update(int(m.group()) for m in num.finditer(s))
+        vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)))
+        rnd = _r.Random(1234)
+
+        def draw(v):
+            x = rnd.random()
+            if x < 0.45:
+                return rnd.randint(1, 5)
+            if x < 0.6:
+                return rnd.choice(vocab)
+            if x < 0.75:
+                return v + rnd.choice((-1, 1))
+            if x < 0.85:
+                return rnd.randint(0, max(2, 2 * abs(v)))
+            return v
+
+        def mutate(b):
+            toks = list(num.finditer(b))
+            p = rnd.choice((0.2, 0.5, 1.0))
+            out, last = [], 0
+            changed = False
+            for m in toks:
+                v = int(m.group())
+                nv = draw(v) if rnd.random() < p else v
+                changed |= nv != v
+                out.append(b[last:m.start()] + str(nv).encode())
+                last = m.end()
+            out.append(b[last:])
+            return b"".join(out) if changed else None
+
+        deadline = time.time() + seconds
+        stats = {"tests": 0, "invalid": 0, "dup": 0}
+        seen_inp = set()
+
+        def job(_):
+            inp = mutate(rnd.choice(seeds))
+            if inp is None or inp in seen_inp:
+                return "dup", None, []
+            seen_inp.add(inp)
+            if not self.judge.validate(inp)[0]:
+                return "invalid", None, []
+            a, _ = self.judge.author_ok(inp)
+            if a is None:
+                return "invalid", None, []
+            hits = [(s, v) for s in list(self.alive) for v in [self.judge.verdict(s, inp, a)[0]] if v]
+            return "ok", inp, hits
+
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            while time.time() < deadline and self.alive:
+                for st, inp, hits in ex.map(job, range(self.cfg.workers * 2)):
+                    stats["tests" if st == "ok" else st] += 1
+                    for s, v in hits:
+                        if s in self.alive:
+                            cv, info = self.judge.confirm(s, inp)
+                            if cv:
+                                self.record(s, inp, cv, strategy, info)
+                if stats["dup"] > 50 * (stats["tests"] + stats["invalid"] + 1):
+                    break   # tiny input space exhausted
+        self.stress_summary.append((strategy, ["raw"], stats["tests"], None))
+        self.log.event("stress", task=self.task.id, strategy=strategy, seconds=seconds, alive_after=sorted(self.alive),
+                       **stats)
+
     # ---------------- strategy: LLM analyst + targeted generators ----------------
     def llm_hunt(self, sol):
         if self.llm is None:

@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .execute import compile_program, run
 from .llm import extract_code, extract_json
 
-ALL_ROLES = ("probe", "lens", "diverge", "tle")
+ALL_ROLES = ("tle", "worst", "probe", "lens", "diverge")
 
 LENSES = {
     "bounds": "off-by-one errors, wrong loop bounds, wrong array sizes / indices, inclusive vs exclusive ranges, "
@@ -100,31 +100,38 @@ class Roles:
         return "\n".join(lines), a
 
     # ------------------------------------------------------------------ probe
-    def probe(self, sol, steps=6, tag_round=0):
-        msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": self._ctx(sol, with_author=True) + f"""
-You have a tool: run(input). To call it, answer with ONE short analysis paragraph (what you suspect and why this input
-should expose it) followed by exactly one ```input block containing the complete input file. I will reply with the
-validator verdict and the outputs/times of the author and the wrong solution. You have {steps} runs. Prefer SMALL
-inputs you can reason about; use what each run tells you to refine the next one. Do not repeat an input."""}]
+    PROBE_PROMPT = """{ctx}
+You are probing the wrong solution experimentally. Each turn: (1) in at most 5 sentences, name the suspicious
+line(s) and the input property that should break them; (2) give up to 4 DIFFERENT candidate inputs, each in its own
+```input block (complete input file). Do NOT compute expected outputs by hand — I run both programs and the validator
+for you. Prefer small inputs; vary the property boldly (extreme, degenerate, contradictory-but-valid cases) instead
+of making tiny changes to a failed input.
+{log}"""
+
+    def probe(self, sol, steps=4, tag_round=0):
+        """Linear-context experimental loop: each call sees the task + a compact log of ALL experiments so far
+        (input -> validator/author/wrong), never the previous long answers (token cost stays flat per turn)."""
+        ctx = self._ctx(sol, with_author=True)
+        exp_log = []
         for step in range(steps):
             if sol not in self.h.alive:
                 return True
-            text = self.llm.chat(msgs, temperature=0.5, sample=tag_round * 100 + step, tag=f"{self.h.key(sol)}:probe")
-            m = _INPUT_RE.findall(text)
-            if not m:
-                msgs += [{"role": "assistant", "content": text},
-                         {"role": "user", "content": "No ```input block found. Reply with one ```input block."}]
-                continue
-            inp = m[-1].strip().encode() + b"\n"
-            if self.h.try_input(inp, "probe", [sol]):
-                self.log.event("role", task=self.h.task.id, sol=sol, role="probe", step=step, hacked=True)
-                return True
-            desc, _ = self.describe_run(sol, inp)
-            self.h.add_fact(sol, f"probe input {_short(inp, 80)!r}: " + desc.replace("\n", "; ")[:300])
-            msgs += [{"role": "assistant", "content": text},
-                     {"role": "user", "content": desc + "\nNot a counterexample (same answer, no failure). "
-                                                        "Next run? Think about what this tells you."}]
-        self.log.event("role", task=self.h.task.id, sol=sol, role="probe", steps=steps, hacked=False)
+            log = ("\nExperiments so far (none was a counterexample):\n" + "\n".join(exp_log[-16:])) if exp_log else ""
+            text = self.llm.chat([{"role": "system", "content": SYS},
+                                  {"role": "user", "content": self.PROBE_PROMPT.format(ctx=ctx, log=log)}],
+                                 temperature=0.7, sample=tag_round * 100 + step, max_tokens=2500,
+                                 tag=f"{self.h.key(sol)}:probe")
+            for raw in _INPUT_RE.findall(text)[:4]:
+                inp = raw.strip().encode() + b"\n"
+                if self.h.try_input(inp, "probe", [sol]):
+                    self.log.event("role", task=self.h.task.id, sol=sol, role="probe", step=step, hacked=True)
+                    return True
+                desc, _ = self.describe_run(sol, inp)
+                exp_log.append(f"- input {_short(inp, 120)!r} -> " + desc.replace("\n", "; ")[:260])
+        if exp_log:
+            self.h.add_fact(sol, f"{len(exp_log)} hand-made probe inputs did not break it, e.g. " + exp_log[-1][2:200])
+        self.log.event("role", task=self.h.task.id, sol=sol, role="probe", steps=steps, experiments=len(exp_log),
+                       hacked=False)
         return False
 
     # ------------------------------------------------------------------ lens
@@ -143,6 +150,21 @@ def gen(seed: int) -> str:
     # and randomise everything irrelevant to the bug; for TLE/overflow use maximal sizes, build with join
 
 If you are sure this class cannot occur in this code, still return your best guess."""
+
+    LENS_MULTI_PROMPT = """{ctx}
+Go through these bug classes ONE BY ONE:
+{classes}
+
+For EACH class that can plausibly occur in the WRONG solution: in 1-3 sentences name the exact lines and the precise
+condition on the input under which they misbehave (a predicate, e.g. "N2 > M", "sum exceeds 2^31-1", "n == 1",
+"two equal maxima"); remember that the statement may allow contradictory / degenerate / impossible-looking inputs
+(answers like -1 or 0 exist for a reason). Then give ONE ```python block for that class that starts with the line
+`# class: <name>` and defines exactly two functions (no top-level code that reads stdin):
+
+def trigger(inp: str) -> bool:      # True iff the input satisfies the bug condition
+def gen(seed: int) -> str:          # a complete VALID input satisfying trigger(); random.Random(seed) for the rest
+
+Skip classes that clearly cannot occur. Order the blocks from most to least likely."""
 
     HARNESS = """import sys, random, runpy, io, contextlib
 sys.setrecursionlimit(100000)
@@ -182,19 +204,19 @@ if __name__ == "__main__":
         lenses = lenses or list(LENSES)
         seconds = seconds or self.cfg.targeted_seconds
         ctx = self._ctx(sol)
-
-        def ask(i_l):
-            i, l = i_l
-            p = self.LENS_PROMPT.format(ctx=ctx, lens_desc=LENSES[l])
-            return l, self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": p}],
-                                    temperature=0.6, sample=i, tag=f"{self.h.key(sol)}:lens:{l}")
-
-        with ThreadPoolExecutor(min(len(lenses), self.cfg.llm_parallel)) as ex:
-            answers = list(ex.map(ask, enumerate(lenses)))
+        # ONE request for all bug classes: input tokens are the scarce resource (hourly quota), output is cheap.
+        classes = "\n".join(f"  [{l}] {LENSES[l]}" for l in lenses)
+        p = self.LENS_MULTI_PROMPT.format(ctx=ctx, classes=classes)
+        text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": p}],
+                             temperature=0.6, sample=0, max_tokens=9000, tag=f"{self.h.key(sol)}:lens")
+        blocks = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
+        answers = []
+        for i, code in enumerate(blocks):
+            m = re.search(r"#\s*class:\s*(\w+)", code)
+            answers.append((m.group(1) if m and m.group(1) in LENSES else f"c{i}", code))
         scored = []
         base_gen = os.path.join(self.prep.wdir, "gen.py")
-        for l, text in answers:
-            lang, code = extract_code(text, prefer=("python", "py"))
+        for l, code in answers:
             if not code or "def trigger" not in code or "def gen" not in code:
                 continue
             prog = self._compile_harness(f"lens_{sol}_{l}", code, base_gen)
@@ -327,6 +349,114 @@ Task: produce an INSTRUMENTED copy of the WRONG solution, in the same language (
                                  f"instrumented copy (shadow checks) never diverged on {n} fuzzed inputs")
         return sol not in self.h.alive
 
+    # ------------------------------------------------------------------ worst (structural TLE/MLE/RE search)
+    WORST_PROMPT = """{ctx}
+Goal: find the input STRUCTURE that makes THIS wrong solution as slow as possible (or blow its memory / recursion
+depth), while the input stays valid. Random maximal inputs were NOT enough (see facts), so the worst case needs a
+specific shape: e.g. many equal/long common prefixes, many shortest paths / layered graphs, deep chains, sorted or
+adversarial orders, values that make a loop run longest, repeated queries hitting the slow branch, no early exit.
+
+1. Count how many operations each loop/recursion of the WRONG code performs as a function of the input, and
+   name the shape that maximises it (give the formula).
+2. Write ONE ```python block defining:
+
+PARAMS = {{"name": [low, high], ...}}   # 1-4 INTEGER knobs of the shape (sizes, lengths, widths, ...)
+def gen(seed: int, **p) -> str:
+    # build a VALID input of that shape from the knob values (respect ALL constraints, incl. totals),
+    # return the whole input as one string (use lists + join, it must run in < 3 s)
+
+Several knob combinations will be searched automatically, so expose the trade-offs as knobs instead of fixing them."""
+
+    WORST_HARNESS = """import sys, json, random
+sys.setrecursionlimit(100000)
+{code}
+if __name__ == "__main__":
+    if sys.argv[1] == "params":
+        print(json.dumps(PARAMS))
+    else:
+        sys.stdout.write(gen(int(sys.argv[1]), **json.loads(sys.argv[2])))
+"""
+
+    def worst(self, sol, seconds=None, shapes=2):
+        seconds = seconds or self.cfg.targeted_seconds * 3
+        ctx = self._ctx(sol)
+        prompt = self.WORST_PROMPT.format(ctx=ctx) + (
+            f"\n\nGive {shapes} DIFFERENT candidate shapes (different hypotheses about the slow path), each as its own "
+            f"complete ```python block with its own PARAMS and gen.")
+        text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": prompt}],
+                             temperature=0.6, sample=0, max_tokens=8000, tag=f"{self.h.key(sol)}:worst")
+        codes = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
+        progs = []
+        for i, code in enumerate(codes[:shapes + 1]):
+            if not code or "PARAMS" not in code or "def gen" not in code:
+                continue
+            path = self._write(f"worst_{sol}_{i}.py", self.WORST_HARNESS.format(code=code))
+            try:
+                prog = compile_program(path, os.path.join(self.dir, "build"), f"worst{sol}")
+                r = run(prog, b"", tl=10, args=("params",))
+                params = {k: [int(v[0]), int(v[1])] for k, v in json.loads(r.out).items()}
+                progs.append((prog, params))
+            except Exception:
+                continue
+        best_overall = 0.0
+        per = seconds / max(1, len(progs))
+        for prog, params in progs:
+            if sol not in self.h.alive:
+                break
+            best_overall = max(best_overall, self._param_search(sol, prog, params, per))
+        self.log.event("role", task=self.h.task.id, sol=sol, role="worst", shapes=len(progs),
+                       best_time=round(best_overall, 3), threshold=self.judge.tle_limit, hacked=sol not in self.h.alive)
+        if sol in self.h.alive and progs:
+            self.h.add_fact(sol, f"structured worst-case search ({len(progs)} shapes proposed by the model) reached "
+                                 f"{best_overall:.2f}s, threshold {self.judge.tle_limit:.2f}s")
+        return sol not in self.h.alive
+
+    def _param_search(self, sol, prog, params, seconds):
+        """Random search + hill climbing over integer knobs; fitness = wrong CPU time on a valid input that the
+        author solves within the slack. Starts from the upper corner (usually the worst)."""
+        rnd = random.Random(5)
+        names = list(params)
+        deadline = time.time() + seconds
+
+        def clamp(p):
+            return {k: max(params[k][0], min(params[k][1], int(v))) for k, v in p.items()}
+
+        def evaluate(p, seed):
+            g = run(prog, b"", tl=15, ml_mb=4096, args=(str(seed), json.dumps(p)))
+            if not g.ok or not g.out.strip() or not self.judge.validate(g.out)[0]:
+                return -1.0, None
+            a, _ = self.judge.author_ok(g.out)
+            if a is None:
+                return -1.0, None
+            w = self.judge.run_wrong(sol, g.out)
+            if w.status != "OK":
+                self.h.try_input(g.out, "worst", [sol])
+                return 1e9, g.out
+            return w.time, g.out
+
+        cands = [clamp({k: params[k][1] for k in names})]
+        cands += [clamp({k: rnd.randint(*params[k]) for k in names}) for _ in range(5)]
+        best_t, best_p, seed = -1.0, None, 0
+        with ThreadPoolExecutor(max(2, min(8, self.cfg.workers))) as ex:
+            while time.time() < deadline and sol in self.h.alive:
+                seed += 1
+                res = list(ex.map(lambda p: (evaluate(p, seed), p), cands))
+                for (t, _), p in res:
+                    if t > best_t:
+                        best_t, best_p = t, p
+                if best_p is None:
+                    cands = [clamp({k: rnd.randint(*params[k]) for k in names}) for _ in range(6)]
+                    continue
+                cands = []
+                for _ in range(6):   # neighbours of the best: scale one or two knobs
+                    q = dict(best_p)
+                    for k in rnd.sample(names, min(len(names), rnd.randint(1, 2))):
+                        lo, hi = params[k]
+                        q[k] = rnd.choice([q[k] * rnd.choice([0.5, 0.8, 1.25, 2]), rnd.randint(lo, hi), hi, lo,
+                                           q[k] + rnd.randint(-3, 3)])
+                    cands.append(clamp(q))
+        return max(best_t, 0.0)
+
     # ------------------------------------------------------------------ tle
     def tle(self, sol, seconds=None):
         """Maximise wrong CPU time: start from the slowest generator tests, then mutate tokens."""
@@ -370,10 +500,10 @@ Task: produce an INSTRUMENTED copy of the WRONG solution, in the same language (
                 del pool[20:]
         best = pool[0][0] if pool else 0
         self.log.event("role", task=self.h.task.id, sol=sol, role="tle", best_time=round(best, 3),
-                       threshold=self.judge.tl * self.cfg.tle_factor, hacked=sol not in self.h.alive)
+                       threshold=self.judge.tle_limit, hacked=sol not in self.h.alive)
         if sol in self.h.alive and pool:
             self.h.add_fact(sol, f"TLE search: slowest valid input found makes the wrong solution run {best:.2f}s "
-                                 f"(threshold {self.judge.tl * self.cfg.tle_factor:.1f}s)")
+                                 f"(threshold {self.judge.tle_limit:.1f}s)")
         return sol not in self.h.alive
 
 

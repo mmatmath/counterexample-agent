@@ -14,6 +14,7 @@ import argparse
 import collections
 import copy
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 import os
 import sys
@@ -60,6 +61,27 @@ def cmd_inspect(a, cfg, log):
             print(f"   !!! {len(t.wrong)} wrong solutions found (expected 5) — add task.json if needed")
 
 
+MULTI_RE = re.compile(r"(выведите любо|вывести любо|любой из них|любую из|любое из|any of them|any valid|any such|"
+                      r"print any|output any|if there are (several|multiple)|если (таких|ответов|решений)[^.\n]{0,40}несколько)",
+                      re.I)
+
+
+def server_limits(cfg, task_id):
+    """Per-task limits from `client.py problems` saved as JSON (HB_PROBLEMS_JSON). Task id = problem group."""
+    path = cfg.problems_json
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        probs = json.load(open(path))["problems"]
+    except Exception:
+        return None
+    for p in probs:
+        if str(p.get("group")) == str(task_id):
+            return {"tl": float(p["time_limit_seconds"]), "ml": int(p.get("memory_limit_mib", 256)),
+                    "threshold": float(p.get("tl_threshold_seconds") or 2 * float(p["time_limit_seconds"]))}
+    return None
+
+
 def setup_task(cfg, llm, log, task):
     """Compile everything and prepare validator/generator/checker. Returns (Hunter, Prep) or None."""
     wdir = os.path.join(cfg.work_dir, f"task_{task.id}")
@@ -90,10 +112,28 @@ def setup_task(cfg, llm, log, task):
                 spec["multiple_answers"] = True
                 prep.spec = spec
                 break
+    # The LLM often says "multiple answers" for any task with special outputs. Without textual evidence in the
+    # statement AND with all samples matching the author exactly, trust exact comparison (no LLM checker).
+    if spec.get("multiple_answers") and not MULTI_RE.search(statement):
+        samples_ok = [s for s in spec.get("samples") or [] if isinstance(s, dict) and s.get("output")]
+        if samples_ok and all(same_answer(s["output"].encode(),
+                                          run(author, s["input"].strip().encode() + b"\n", tl=max(tl * 3, 5)).out)
+                              for s in samples_ok):
+            log.say(f"task {task.id}: LLM claimed multiple answers, statement does not say so -> exact comparison")
+            spec["multiple_answers"] = False
+            prep.spec = spec
+    # Exact limits from the judge (client.py problems) beat anything parsed from the statement.
+    srv = server_limits(cfg, task.id)
+    tle_limit = None
+    if srv:
+        tl, ml, tle_limit = srv["tl"], srv["ml"], srv["threshold"]
+        log.say(f"task {task.id}: server limits TL={tl}s TLE-threshold={tle_limit}s ML={ml}MB")
     validator = prep.get_validator()
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    if tle_limit:
+        judge.tle_limit = tle_limit
     if spec.get("multiple_answers") and checker is None:
         judge.wa_trusted = False
         log.say(f"task {task.id}: multiple answers and no checker -> only RE/TLE hacks")
@@ -132,6 +172,8 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         hunters.append(h)
         h.samples()
         h.stress(h.gen, ("tiny", "small", "edge", "tiny", "small"), cfg.stress_seconds, "stress_small")
+        if h.alive and cfg.raw_seconds > 0:
+            h.stress_raw(cfg.raw_seconds)
         if h.alive:
             h.stress(h.gen, ("max", "edge"), cfg.max_seconds, "stress_max")
         log.say(f"task {t.id}: alive after cheap phase: {sorted(h.alive) or 'none'}")

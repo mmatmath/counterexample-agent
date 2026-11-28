@@ -25,6 +25,8 @@ class Config:
     tle_factor: float = _env("HB_TLE_FACTOR", 2.0, float)   # wrong sol must run > TL*factor to count as TLE locally
     author_slack: float = _env("HB_AUTHOR_SLACK", 0.8, float)  # author must fit in TL*slack, else test is "too heavy"
     stack_mb: int = _env("HB_STACK_MB", 256, int)           # stack limit for solutions (judge value unknown!)
+    problems_json: str = _env("HB_PROBLEMS_JSON", "")       # output of `client.py problems` (exact TL / TLE threshold)
+    raw_seconds: float = _env("HB_RAW_SECONDS", 60, float)  # per task: format-level fuzzing (anti-generator-bias)
 
     # --- search budgets ---
     stress_seconds: float = _env("HB_STRESS_SECONDS", 90, float)   # per task, cheap random stress
@@ -33,7 +35,7 @@ class Config:
     llm_hypotheses: int = _env("HB_LLM_HYPS", 3, int)              # analyst samples per round
     targeted_seconds: float = _env("HB_TARGETED_SECONDS", 20, float)  # stress time per targeted generator
     # LLM roles for solutions that survive the cheap phase, in this order (see hb/roles.py); "analyst" = baseline
-    roles: str = _env("HB_ROLES", "tle,probe,lens,diverge,analyst")
+    roles: str = _env("HB_ROLES", "tle,worst,probe,lens,diverge,analyst")
 
     # --- paths ---
     work_dir: str = _env("HB_WORK", "work")

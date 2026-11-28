@@ -44,6 +44,8 @@ class LLM:
         delay = 5.0
         failures = 0
         busy_until = time.time() + 1800   # concurrency-limit waits are cheap: keep trying up to 30 min
+        quota_until = time.time() + float(os.environ.get("HB_QUOTA_WAIT", 3600))
+        quota_logged = False
         while failures < 8:
             req = urllib.request.Request(url, data=data, method="POST", headers={
                 "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
@@ -67,6 +69,14 @@ class LLM:
                 if e.code == 429 and b"concurrency" in msg and time.time() < busy_until:
                     # contest API: "too many simultaneous generations" -> just wait for a free slot
                     time.sleep(1.5 + random.random() * 3)
+                    continue
+                if e.code == 429 and b"insufficient_quota" in msg and time.time() < quota_until:
+                    # hourly token window exhausted -> wait for it to slide instead of losing the role
+                    if self.log and not quota_logged:
+                        self.log.say(f"LLM: hourly token quota exhausted, waiting ({tag})")
+                        self.log.event("llm_quota_wait", tag=tag)
+                    quota_logged = True
+                    time.sleep(45 + random.random() * 30)
                     continue
                 if e.code in (402, 408, 409, 429, 500, 502, 503, 504):   # 402: quota reserve / in-flight budget
                     failures += 1

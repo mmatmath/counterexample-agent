@@ -18,6 +18,7 @@ class Judge:
         self.validator = validator    # Program or None
         self.checker = checker        # Program or None (only for multiple-answer tasks)
         self.wa_trusted = True        # False if multiple answers and no working checker
+        self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
 
     # ---- primitives ----
     def validate(self, inp: bytes):
@@ -30,7 +31,7 @@ class Judge:
         return run(self.author, inp, tl=max(self.tl * 3, 5), ml_mb=self.ml, stack_mb=self.cfg.stack_mb)
 
     def run_wrong(self, sol, inp: bytes):
-        return run(self.wrongs[sol], inp, tl=self.tl * self.cfg.tle_factor, ml_mb=self.ml, stack_mb=self.cfg.stack_mb)
+        return run(self.wrongs[sol], inp, tl=self.tle_limit, ml_mb=self.ml, stack_mb=self.cfg.stack_mb)
 
     def answers_equal(self, inp, jury_out, out):
         if self.checker is None:
