@@ -21,6 +21,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if hasattr(sys, "set_int_max_str_digits"):
+    sys.set_int_max_str_digits(0)   # the harness itself handles huge numbers (boundary-length fuzzing)
 
 from hb.config import Config
 from hb.compare import same_answer
@@ -170,12 +172,19 @@ def cmd_hunt(a, cfg, log, do_submit=False):
             continue
         h.state = state
         hunters.append(h)
-        h.samples()
-        h.stress(h.gen, ("tiny", "small", "edge", "tiny", "small"), cfg.stress_seconds, "stress_small")
-        if h.alive and cfg.raw_seconds > 0:
-            h.stress_raw(cfg.raw_seconds)
-        if h.alive:
-            h.stress(h.gen, ("max", "edge"), cfg.max_seconds, "stress_max")
+        # every cheap strategy is isolated: one crashing strategy must never kill the whole run (final: no restarts)
+        for name, fn in (("samples", lambda: h.samples()),
+                         ("stress_small", lambda: h.stress(h.gen, ("tiny", "small", "edge", "tiny", "small"),
+                                                          cfg.stress_seconds, "stress_small")),
+                         ("raw_fuzz", lambda: cfg.raw_seconds > 0 and h.stress_raw(cfg.raw_seconds)),
+                         ("stress_max", lambda: h.stress(h.gen, ("max", "edge"), cfg.max_seconds, "stress_max"))):
+            if not h.alive:
+                break
+            try:
+                fn()
+            except Exception as e:
+                log.say(f"task {t.id}: {name} failed: {e!r}")
+                log.event("error", task=t.id, where=name, err=repr(e))
         log.say(f"task {t.id}: alive after cheap phase: {sorted(h.alive) or 'none'}")
     if do_submit:
         submit(cfg, state, log)
