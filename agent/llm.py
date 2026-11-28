@@ -44,6 +44,15 @@ def _url() -> str:
     return base + "/chat/completions"
 
 
+def _opener():
+    """Local servers (llama.cpp, Ollama) are reached directly, bypassing any system proxy."""
+    from urllib.parse import urlparse
+    host = urlparse(_url()).hostname or ""
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return urllib.request.build_opener()
+
+
 def usage() -> dict:
     return dict(_used)
 
@@ -68,7 +77,7 @@ def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: fl
         t0 = time.time()
         req = urllib.request.Request(_url(), data=body, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=300) as resp:
+            with _opener().open(req, timeout=float(os.environ.get("LLM_TIMEOUT", "300"))) as resp:
                 data = json.loads(resp.read())
             break
         except urllib.error.HTTPError as e:

@@ -6,6 +6,7 @@ secrets/
 
 # agent working data and outputs
 work/
+work-*/
 submissions/
 *.zip
 logs/
