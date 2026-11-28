@@ -97,6 +97,7 @@ class Session:
         self.hacks: dict[str, Hack] = {}
         self.seen: set[str] = set()
         self.tests_total = 0
+        self.slowest: dict[str, float] = {}   # sid -> max CPU seen on any test
         self.t0 = time.time()
         self._load_existing()
         self._precompile()
@@ -167,6 +168,12 @@ class Session:
         with ThreadPoolExecutor(max_workers=max(1, len(sids))) as ex:
             results = dict(zip(sids, ex.map(
                 lambda s: self.p.solutions[s].run(test, timeout=run_timeout(self.p)), sids)))
+        for sid, res in results.items():
+            cpu = res.cpu if res.cpu is not None else res.wall
+            if res.status == "TL":
+                cpu = max(cpu, run_timeout(self.p))
+            if cpu > self.slowest.get(sid, 0.0):
+                self.slowest[sid] = cpu
         new = []
         for sid, res in results.items():
             verdict, detail = classify(self.p, self.tools, test, res, ref.stdout)
@@ -189,7 +196,7 @@ class Session:
 
     # ---- the stress loop -------------------------------------------------
     def stress(self, budget_s: float = 120.0, max_tests: int = 2000, max_big: int = 6,
-               label: str | None = None) -> StressStats:
+               label: str | None = None, perf_budget_s: float = 240.0) -> StressStats:
         stats = StressStats()
         if self.tools is None:
             return stats
@@ -212,14 +219,24 @@ class Session:
             if stats.invalid > 30 and stats.invalid > 2 * stats.tests:
                 self.log(f"  ! generator mostly invalid, e.g. {stats.invalid_examples[:1]}")
                 break
-        # phase 2: a few max tests for whoever is still open (TL/ML)
-        for k in range(0 if "max" in self.tools.disabled else max_big):
-            if not self.open_solutions():
-                break
+        # phase 2: max tests for whoever is still open (TL/ML). Performance-guided: while some open
+        # solution gets close to the time limit, keep drawing more worst-case tests from the
+        # Qwen generator (tests are only selected, never altered), within an extra time budget.
+        k, limit_big, t2 = 0, max_big, time.time()
+        while "max" not in self.tools.disabled and k < limit_big and self.open_solutions():
             test, err = self.tools.generate(100000 + k, "max", timeout=60)
+            k += 1
             if test is None:
                 stats.gen_fail += 1
                 continue
             self.try_test(test, f"{label}:max", stats)
+            near = [sid for sid in self.open_solutions()
+                    if self.slowest.get(sid, 0.0) >= 0.5 * self.p.time_limit]
+            if near and limit_big == max_big and time.time() - t2 < perf_budget_s:
+                limit_big = max_big * 5
+                self.log(f"  perf: {', '.join(f'{self.p.tid}-{x} {self.slowest[x]:.2f}s' for x in near)} "
+                         f"near the {self.p.time_limit}s limit, drawing up to {limit_big} max tests")
+            if time.time() - t2 > perf_budget_s:
+                break
         stats.seconds = round(time.time() - start, 1)
         return stats

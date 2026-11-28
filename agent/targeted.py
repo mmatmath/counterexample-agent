@@ -75,7 +75,13 @@ def _outputs(s: Session, sid: str, test: bytes) -> str:
     ref = s.p.reference.run(test, timeout=run_timeout(s.p))
     sol = s.p.solutions[sid].run(test, timeout=run_timeout(s.p))
     cut = lambda b: b.decode(errors="replace")[:200]
-    return f"correct solution: {ref.short()} output: {cut(ref.stdout)!r}\nyour target: {sol.short()} output: {cut(sol.stdout)!r}"
+    rc = ref.cpu if ref.cpu is not None else ref.wall
+    sc = sol.cpu if sol.cpu is not None else sol.wall
+    speed = (f"\nTime: the target used {sc:.2f}s CPU, the correct solution {rc:.2f}s "
+             f"(limit {s.p.time_limit}s; a time-limit hack needs > {s.p.time_limit * 3:.1f}s). "
+             f"Memory: target {sol.mem_mb or 0:.0f} MB, correct {ref.mem_mb or 0:.0f} MB (limit {s.p.memory_mb} MB).")
+    return (f"correct solution: {ref.short()} output: {cut(ref.stdout)!r}\n"
+            f"your target: {sol.short()} output: {cut(sol.stdout)!r}" + speed)
 
 
 def _attempt(s: Session, sid: str, text: str, stats: StressStats) -> tuple[bool, str]:
