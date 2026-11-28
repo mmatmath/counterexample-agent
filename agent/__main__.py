@@ -99,6 +99,11 @@ def cmd_estimate(a):
     est_report([load_problem(d) for d in dirs], open_by, log=log)
 
 
+def cmd_verify(a):
+    from .verify import verify
+    verify(Path(a.problems), Path(a.judges), log=log)
+
+
 def cmd_pack(a):
     from .submit import pack
     pack(Path(a.out), include_doubtful=a.include_doubtful, log=log)
@@ -129,6 +134,10 @@ def main(argv=None):
     es.add_argument("--tasks", default="")
     es.add_argument("--open-only", action="store_true", help="targeted cost only for still-open solutions")
     es.set_defaults(fn=cmd_estimate)
+    vf = sub.add_parser("verify", help="re-check found hacks with independent judges")
+    vf.add_argument("--problems", default=str(DEFAULT_PROBLEMS))
+    vf.add_argument("--judges", required=True, help="dir with <task>/validator.py and optional checker.py")
+    vf.set_defaults(fn=cmd_verify)
     rp = sub.add_parser("report")
     rp.set_defaults(fn=lambda a: report.print_table(log))
     a = ap.parse_args(argv)
