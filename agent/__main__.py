@@ -80,6 +80,25 @@ def check_samples(p, tools) -> bool:
     return good
 
 
+def cmd_estimate(a):
+    import json
+    from .estimate import report as est_report
+    from .tools import WORK
+    dirs = list_problems(Path(a.problems))
+    if a.tasks:
+        want = set(a.tasks.split(","))
+        dirs = [d for d in dirs if d.name in want]
+    open_by = None
+    if a.open_only:  # targeted cost only for solutions still open in work/
+        open_by = {}
+        for d in dirs:
+            meta = WORK / d.name / "hacks.json"
+            hacks = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
+            p = load_problem(d)
+            open_by[d.name] = [s for s in p.solutions if not hacks.get(s, {}).get("reliable")]
+    est_report([load_problem(d) for d in dirs], open_by, log=log)
+
+
 def cmd_pack(a):
     from .submit import pack
     pack(Path(a.out), include_doubtful=a.include_doubtful, log=log)
@@ -105,6 +124,11 @@ def main(argv=None):
     pk.add_argument("--out", default=str(REPO / "submissions" / f"hacks-{time.strftime('%Y%m%d-%H%M%S')}.zip"))
     pk.add_argument("--include-doubtful", action="store_true")
     pk.set_defaults(fn=cmd_pack)
+    es = sub.add_parser("estimate", help="Qwen token estimate, no model calls")
+    es.add_argument("--problems", default=str(DEFAULT_PROBLEMS))
+    es.add_argument("--tasks", default="")
+    es.add_argument("--open-only", action="store_true", help="targeted cost only for still-open solutions")
+    es.set_defaults(fn=cmd_estimate)
     rp = sub.add_parser("report")
     rp.set_defaults(fn=lambda a: report.print_table(log))
     a = ap.parse_args(argv)

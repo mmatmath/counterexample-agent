@@ -5,10 +5,13 @@ Environment:
     QWEN_BASE_URL    e.g. https://host/v1  (with or without the /v1 suffix)
     QWEN_MODEL       default Qwen/Qwen3-Coder-Next
     LLM_MAX_INPUT    stop calling the model after this many input tokens per process (default 400000)
-Every call is appended to work/llm_log.jsonl with its token usage.
+Every call is appended to work/llm_log.jsonl with its token usage. Answers are cached in
+work/llm_cache by a hash of the endpoint and the full request, so reruns cost nothing
+(LLM_NO_CACHE=1 forces a fresh call).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -20,6 +23,7 @@ from .tools import WORK
 
 MODEL = os.environ.get("QWEN_MODEL", "Qwen/Qwen3-Coder-Next")
 LOG = WORK / "llm_log.jsonl"
+CACHE = WORK / "llm_cache"
 _used = {"in": 0, "out": 0}
 
 
@@ -45,11 +49,18 @@ def usage() -> dict:
 
 
 def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: float = 0.3) -> str:
+    body = json.dumps({"model": MODEL, "messages": messages, "max_tokens": max_tokens,
+                       "temperature": temperature}).encode()
+    # identical request -> cached answer, no tokens spent (reruns are free)
+    key = hashlib.sha256(_url().encode() + b"\0" + body).hexdigest()
+    cache_file = CACHE / f"{key}.json"
+    if cache_file.exists() and os.environ.get("LLM_NO_CACHE") != "1":
+        text = json.loads(cache_file.read_text(encoding="utf-8"))["text"]
+        _log({"tag": tag, "cached": True})
+        return text
     limit = int(os.environ.get("LLM_MAX_INPUT", "400000"))
     if _used["in"] >= limit:
         raise LLMError(f"input token budget of this run exhausted ({_used['in']} >= {limit})")
-    body = json.dumps({"model": MODEL, "messages": messages, "max_tokens": max_tokens,
-                       "temperature": temperature}).encode()
     headers = {"Content-Type": "application/json",
                "Authorization": f"Bearer {os.environ['QWEN_API_KEY']}"}
     delay = 5.0
@@ -83,7 +94,14 @@ def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: fl
     text = data["choices"][0]["message"].get("content") or ""
     _log({"tag": tag, "in": ti, "out": to, "sec": round(time.time() - t0, 1),
           "finish": data["choices"][0].get("finish_reason")})
+    CACHE.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text(json.dumps({"tag": tag, "text": text}, ensure_ascii=False), encoding="utf-8")
     return text
+
+
+def estimate_tokens(text: str) -> int:
+    """Rough upper estimate without the tokenizer: ~3 UTF-8 bytes per token."""
+    return len(text.encode("utf-8")) // 3 + 8
 
 
 def _log(rec: dict):
