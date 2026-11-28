@@ -66,17 +66,19 @@ class Hunter:
         self._facts = {}              # sol -> list of facts from real runs (fed back to the model)
 
     # ---------------- speculative TLE candidates ----------------
-    def offer_candidate(self, sol, inp, local_time, strategy):
+    def offer_candidate(self, sol, inp, local_time, strategy, slot="candidates"):
         """Our machine is faster than the judge, so a valid input on which the wrong solution is merely SLOW
         locally may still be a TLE on the server. Keep the slowest one per solution (author must fit the TL —
         guaranteed by the callers via author_ok); `run.py candidates` submits them and the server decides."""
         ratio = local_time / max(self.judge.tle_limit, 1e-9)
         key = self.key(sol)
         with self.lock:
-            cands = self.state.data.setdefault("candidates", {})
+            # environment-dependent candidates live in their own slot: they must never displace a real
+            # timing candidate (the judge may not have that environment quirk at all)
+            cands = self.state.data.setdefault(slot, {})
             if key in cands and cands[key]["ratio"] >= ratio:
                 return
-            d = os.path.join(self.cfg.out_dir, "candidates")
+            d = os.path.join(self.cfg.out_dir, slot)
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, key + ".in"), "wb") as f:
                 f.write(inp)
@@ -285,7 +287,8 @@ class Hunter:
                     # breaks only in the strict environment -> server-checked candidate (top priority)
                     # prefer the LONGEST number: the judge's limit is unknown (a 4526-digit probe was not enough)
                     longest = max(len(m.group()) for m in num.finditer(inp))
-                    self.offer_candidate(s, inp, self.judge.tle_limit * (1 + longest / 1e5), "env_strict_int_digits")
+                    self.offer_candidate(s, inp, self.judge.tle_limit * (1 + longest / 1e5), "env_strict_int_digits",
+                                        slot="env_candidates")
             return "ok", inp, hits
 
         with ThreadPoolExecutor(self.cfg.workers) as ex:
