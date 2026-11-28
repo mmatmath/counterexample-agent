@@ -1,8 +1,8 @@
 """Minimal OpenAI-compatible client for the contest Qwen endpoint.
 
 Environment:
-    QWEN_API_KEY     team key (never logged, never passed to child processes)
-    QWEN_BASE_URL    e.g. https://host/v1  (with or without the /v1 suffix)
+    QWEN_API_KEY     team key (or HACK_TOKEN / TEAM_API_KEY); never logged, never passed to children
+    QWEN_BASE_URL    default https://hack-contest.hse-hack-club.ru/v1 (with or without /v1)
     QWEN_MODEL       default Qwen/Qwen3-Coder-Next
     LLM_MAX_INPUT    stop calling the model after this many input tokens per process (default 400000)
 Every call is appended to work/llm_log.jsonl with its token usage. Answers are cached in
@@ -12,6 +12,7 @@ work/llm_cache by a hash of the endpoint and the full request, so reruns cost no
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -31,12 +32,20 @@ class LLMError(Exception):
     pass
 
 
+DEFAULT_BASE_URL = "https://hack-contest.hse-hack-club.ru/v1"
+KEY_VARS = ("QWEN_API_KEY", "HACK_TOKEN", "TEAM_API_KEY")
+
+
+def _key() -> str | None:
+    return next((os.environ[k] for k in KEY_VARS if os.environ.get(k)), None)
+
+
 def available() -> bool:
-    return bool(os.environ.get("QWEN_API_KEY") and os.environ.get("QWEN_BASE_URL"))
+    return bool(_key())
 
 
 def _url() -> str:
-    base = os.environ["QWEN_BASE_URL"].rstrip("/")
+    base = (os.environ.get("QWEN_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
     if base.endswith("/chat/completions"):
         return base
     if not base.endswith("/v1"):
@@ -71,7 +80,7 @@ def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: fl
     if _used["in"] >= limit:
         raise LLMError(f"input token budget of this run exhausted ({_used['in']} >= {limit})")
     headers = {"Content-Type": "application/json",
-               "Authorization": f"Bearer {os.environ['QWEN_API_KEY']}"}
+               "Authorization": f"Bearer {_key()}"}
     delay = 5.0
     for attempt in range(6):
         t0 = time.time()
@@ -88,7 +97,7 @@ def chat(messages: list[dict], tag: str, max_tokens: int = 4000, temperature: fl
                 delay = min(delay * 2, 120)
                 continue
             raise LLMError(f"HTTP {e.code}: {msg}")
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError, ValueError) as e:
             if attempt < 5:
                 time.sleep(delay)
                 delay = min(delay * 2, 120)

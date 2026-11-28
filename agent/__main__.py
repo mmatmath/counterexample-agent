@@ -34,7 +34,7 @@ def cmd_run(a):
     if use_llm:
         from . import llm
         if not llm.available():
-            log("LLM disabled: QWEN_API_KEY / QWEN_BASE_URL not set")
+            log("LLM disabled: set QWEN_API_KEY (or HACK_TOKEN / TEAM_API_KEY)")
             use_llm = False
     for d in dirs:
         p = load_problem(d)
@@ -99,6 +99,21 @@ def cmd_estimate(a):
     est_report([load_problem(d) for d in dirs], open_by, log=log)
 
 
+def cmd_ping(a):
+    from . import llm
+    if not llm.available():
+        log("no key: set QWEN_API_KEY (or HACK_TOKEN / TEAM_API_KEY)")
+        return 1
+    os.environ["LLM_NO_CACHE"] = "1"  # a real request, never a cached answer
+    log(f"endpoint {llm._url()} model {llm.MODEL}")
+    try:
+        text = llm.chat([{"role": "user", "content": "Reply with exactly: pong"}], tag="ping", max_tokens=5)
+    except llm.LLMError as e:
+        log(f"FAILED: {e}")
+        return 1
+    log(f"reply {text!r}, tokens {llm.usage()}")
+
+
 def cmd_verify(a):
     from .verify import verify
     verify(Path(a.problems), Path(a.judges), log=log)
@@ -134,6 +149,8 @@ def main(argv=None):
     es.add_argument("--tasks", default="")
     es.add_argument("--open-only", action="store_true", help="targeted cost only for still-open solutions")
     es.set_defaults(fn=cmd_estimate)
+    pg = sub.add_parser("ping", help="one tiny Qwen request to check key, endpoint and proxy")
+    pg.set_defaults(fn=cmd_ping)
     vf = sub.add_parser("verify", help="re-check found hacks with independent judges")
     vf.add_argument("--problems", default=str(DEFAULT_PROBLEMS))
     vf.add_argument("--judges", required=True, help="dir with <task>/validator.py and optional checker.py")
@@ -141,7 +158,7 @@ def main(argv=None):
     rp = sub.add_parser("report")
     rp.set_defaults(fn=lambda a: report.print_table(log))
     a = ap.parse_args(argv)
-    a.fn(a)
+    return a.fn(a)
 
 
 if __name__ == "__main__":
