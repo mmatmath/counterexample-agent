@@ -65,10 +65,14 @@ Contract: `python gen.py SEED MODE` prints ONE test to stdout in the exact input
   small - tiny tests (sizes 1..8, small values, many repeats and ties) to find wrong answers
           by comparison with a correct solution; vary the shape a lot between seeds;
   edge  - boundary cases: minimum and maximum of every parameter, equal values, extreme values,
-          degenerate structures allowed by the statement; vary between seeds;
-  max   - tests near the maximum size allowed (to expose slow or memory-hungry solutions);
-          must be produced in under 5 seconds and must NOT exceed the total input size limit
-          stated in the statement (e.g. 1 MB means at most 1000000 bytes including newlines).
+          degenerate structures allowed by the statement; for strings also: one string being a
+          prefix of another, long shared prefixes, a single repeated letter; vary between seeds;
+  max   - WORST-CASE tests to expose slow or memory-hungry solutions: put EVERY size parameter
+          at its maximum at the same time (count of items AND length of each string AND
+          magnitude of each number), and choose a heavy structure: strings sharing very long
+          common prefixes, many equal values, long chains/paths, deep nesting. Vary the shape
+          between seeds. Must be produced in under 5 seconds and must NOT exceed the total input
+          size limit stated in the statement (e.g. 1 MB means at most 1000000 bytes).
 - EVERY test must satisfy all constraints and guarantees of the statement (strictest reading).
   Construct guaranteed structures directly (e.g. connected graph = random tree + extra edges,
   realizable data = simulate the underlying process) instead of generating and hoping.

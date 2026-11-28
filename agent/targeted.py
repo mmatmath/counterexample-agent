@@ -28,7 +28,8 @@ ANGLES = [
     ("relations", "Construct exact equalities, ties, coincidences, empty or degenerate cases, and cases just on "
                   "either side of every comparison in the code."),
     ("scale", "Stress the suspect running time or memory: the largest allowed sizes and worst-case shapes "
-              "(long chains, many equal values, deep recursion). Only a clear time-limit failure counts."),
+              "(every size parameter at its maximum at once, strings with very long common prefixes, long chains, "
+              "many equal values, deep recursion). Only a clear time-limit failure counts."),
 ]
 
 TASK = """A solution to the problem below is believed to be WRONG, but it agreed with the correct
