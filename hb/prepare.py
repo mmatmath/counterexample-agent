@@ -223,8 +223,8 @@ class Prep:
             return None
         # ENSEMBLE: keep every good generator, not just the best one. Qwen's generators differ a lot from sample to
         # sample (one covers the structure that breaks a solution, another does not); stress then round-robins seeds
-        # over all of them (HB_GEN_ENSEMBLE, default 3). See README "Ансамбль генераторов" for the measurement.
-        k = max(1, int(os.environ.get("HB_GEN_ENSEMBLE", 3)))
+        # over all of them (HB_GEN_ENSEMBLE, default 2). See README "Ансамбль генераторов" for the measurement.
+        k = max(1, int(os.environ.get("HB_GEN_ENSEMBLE", 2)))   # 2 = what was measured; usually one sample pair
         feedback, best, best_score, good, seen = "", None, -1, [], set()
         for attempt in range(4):
             cands = self._sample_code(P.GENERATOR.format(statement=self.statement, constraints=self.constraints,

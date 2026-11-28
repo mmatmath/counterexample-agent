@@ -201,7 +201,10 @@ the code, instead of guessing.
                     vals = trace_values(self.judge.wrongs[sol].src, int(line),
                                         [n.strip() for n in names.split(",") if n.strip()][:4], inp)
                     exp_log.append(f"- trace line {line} [{names.strip()}] on {_short(inp, 80)!r}: {vals[:400]}")
-            for raw in _INPUT_RE.findall(text)[:4]:
+            n_traces = len(_TRACE_RE.findall(text))
+            for raw in _INPUT_RE.findall(_TRACE_RE.sub("", text))[:4]:   # trace blocks are not candidate inputs
+                if not raw.strip():
+                    continue
                 inp = raw.strip().encode() + b"\n"
                 if self.h.try_input(inp, "probe", [sol]):
                     self.log.event("role", task=self.h.task.id, sol=sol, role="probe", step=step, hacked=True)
@@ -211,7 +214,8 @@ the code, instead of guessing.
         if exp_log:
             self.h.add_fact(sol, f"{len(exp_log)} hand-made probe inputs did not break it, e.g. " + exp_log[-1][2:200])
         self.log.event("role", task=self.h.task.id, sol=sol, role="probe", steps=steps, experiments=len(exp_log),
-                       hacked=False)
+                       traces=sum(e.startswith("- trace") for e in exp_log), hacked=False)
+        self.last_probe_log = exp_log
         return False
 
     # ------------------------------------------------------------------ lens
