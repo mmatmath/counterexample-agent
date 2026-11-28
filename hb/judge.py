@@ -21,6 +21,7 @@ class Judge:
         self.checker = checker        # Program or None (only for multiple-answer tasks)
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
+        self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
 
     # ---- primitives ----
     def validate(self, inp: bytes):
@@ -83,6 +84,8 @@ class Judge:
 
     def confirm(self, sol, inp):
         """Full re-check before a test is saved: validator, author fits TL, wrong fails twice for TLE."""
+        if len(inp) > self.max_input_bytes:
+            return None, f"input is {len(inp)} bytes > judge limit {self.max_input_bytes}"
         ok, why = self.validate(inp)
         if not ok:
             return None, f"validator: {why}"

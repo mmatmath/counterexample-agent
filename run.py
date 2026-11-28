@@ -81,7 +81,8 @@ def server_limits(cfg, task_id):
     for p in probs:
         if str(p.get("group")) == str(task_id):
             return {"tl": float(p["time_limit_seconds"]), "ml": int(p.get("memory_limit_mib", 256)),
-                    "threshold": float(p.get("tl_threshold_seconds") or 2 * float(p["time_limit_seconds"]))}
+                    "threshold": float(p.get("tl_threshold_seconds") or 2 * float(p["time_limit_seconds"])),
+                    "input_bytes": int(p.get("input_limit_bytes") or 0)}
     return None
 
 
@@ -137,6 +138,8 @@ def setup_task(cfg, llm, log, task):
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
     if tle_limit:
         judge.tle_limit = tle_limit
+    if srv and srv.get("input_bytes"):
+        judge.max_input_bytes = srv["input_bytes"]
     if spec.get("multiple_answers") and checker is None:
         judge.wa_trusted = False
         log.say(f"task {task.id}: multiple answers and no checker -> only RE/TLE hacks")
