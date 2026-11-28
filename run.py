@@ -142,7 +142,9 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         # Solutions are hunted concurrently (the LLM is the bottleneck, not the CPU). CPU workers are split
         # between concurrent hunts so that wall-clock kills do not produce false TLEs under oversubscription.
         jobs = [(h, sol) for h in hunters for sol in sorted(h.alive)]
-        conc = max(1, min(len(jobs), cfg.llm_parallel // 2 or 1, 6))
+        # all surviving solutions in parallel (up to 6); the LLM client's semaphore + concurrency-limit waits
+        # throttle the actual API usage, so this only removes idle time (CPU roles run while others wait for the LLM)
+        conc = max(1, min(len(jobs), 6))
         sub_cfg = copy.copy(cfg)
         sub_cfg.workers = max(2, cfg.workers // max(conc, 1))
         for h in hunters:
