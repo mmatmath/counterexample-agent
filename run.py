@@ -181,6 +181,10 @@ def setup_task(cfg, llm, log, task):
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
     try:
+        judge.schema = prep.get_schema()
+    except Exception as e:   # optional second validator: never let it break the run
+        log.event("error", task=task.id, where="schema", err=repr(e))
+    try:
         judge.naive = prep.get_naive(author, tl)
     except Exception as e:   # a second judge is optional: never let it break the run
         log.event("error", task=task.id, where="naive", err=repr(e))

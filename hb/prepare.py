@@ -309,6 +309,42 @@ class Prep:
                 good += 1
         return good / max(total, 1), problems
 
+    # ---------------- declarative input schema (deterministic second validator) ----------------
+    def get_schema(self):
+        """The model extracts a formal schema (counts, bounds, nested test cases, sums); deterministic code checks
+        it. Kept only if every trusted sample matches it. Returns the schema dict or None."""
+        from . import schema as S
+        cached = os.path.join(self.wdir, "schema.json")
+        if os.path.exists(cached):
+            try:
+                return json.load(open(cached))
+            except Exception:
+                return None
+        if not self.llm or os.environ.get("HB_SCHEMA", "1") == "0":
+            return None
+        samples = self.sample_inputs()
+        if not samples:
+            return None
+        feedback = ""
+        for attempt in range(2):
+            for i in range(2):
+                text = self.llm.chat(self.msgs(S.PROMPT.format(statement=self.statement, feedback=feedback)),
+                                     temperature=0.2 + 0.3 * i, sample=attempt * 10 + i, max_tokens=3000,
+                                     tag=f"{self.task.id}:schema")
+                sch = extract_json(text)
+                if not S.well_formed(sch):
+                    feedback = "\nYour previous answer was not a well-formed schema JSON with a non-empty \"blocks\" list.\n"
+                    continue
+                bad = [f"sample {k + 1}: {r}" for k, s in enumerate(samples) for r in [S.check(sch, s.decode())] if r]
+                if not bad:
+                    json.dump(sch, open(cached, "w"), indent=1)
+                    self.log.event("prep", task=self.task.id, what="schema", attempt=attempt, ok=True)
+                    return sch
+                feedback = ("\nYour previous schema REJECTS the statement's own samples (they are valid):\n" +
+                            "\n".join(bad[:4]) + "\nFix it.\n")
+        self.log.event("prep", task=self.task.id, what="schema", ok=False)
+        return None
+
     # ---------------- naive solution (independent second judge) ----------------
     NAIVE = """Write a SIMPLE, OBVIOUSLY CORRECT brute-force solution of this competitive programming problem.
 

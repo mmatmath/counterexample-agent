@@ -40,12 +40,18 @@ class Judge:
         self.eps = 1e-6               # float tolerance (statement value if stated)
         self.sample_shapes = set()    # shapes of mixed tokens in the statement's sample outputs
         self.naive = None             # model-written brute force: vetoes inputs on which it disagrees with the author
+        self.schema = None            # model-extracted declarative schema, checked deterministically (hb/schema.py)
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
         self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
 
     # ---- primitives ----
     def validate(self, inp: bytes):
+        if self.schema is not None:
+            from .schema import check
+            why = check(self.schema, inp.decode(errors="replace"))
+            if why:
+                return False, "schema: " + why
         if self.validator is None:
             return True, "no validator"
         r = run(self.validator, inp, tl=10, ml_mb=2048, stack_mb=512)
