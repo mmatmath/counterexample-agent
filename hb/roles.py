@@ -1028,6 +1028,10 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
         nums = lambda s: {int(float(x)) for x in lits(s) if len(x) < 19}
         f = []
         extra = sorted(nums(wsrc) - nums(asrc), key=lambda x: -abs(x))[:8]
+        thr = sorted(_thresholds(wsrc, self.judge.wrongs[sol].lang) - nums(asrc), key=lambda x: -abs(x))[:8]
+        if thr:
+            f.append("thresholds the wrong solution compares against (bounds, loop limits): " + ", ".join(map(str, thr)))
+            extra = sorted(set(extra) | set(thr), key=lambda x: -abs(x))[:12]
         if extra:
             f.append("constants used only by the wrong solution (array sizes, thresholds, moduli): " + ", ".join(map(str, extra)))
         if self.judge.wrongs[sol].lang == "cpp":
@@ -1114,6 +1118,33 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
 
 
 _NUM = re.compile(rb"-?\d+")
+
+
+def _thresholds(src, lang):
+    """Integer constants used in comparisons / loop bounds of a program (Python: ast, C++: regex)."""
+    out = set()
+    if lang == "py":
+        try:
+            tree = __import__("ast").parse(src)
+        except SyntaxError:
+            tree = None
+        if tree is not None:
+            A = __import__("ast")
+            for node in A.walk(tree):
+                if isinstance(node, A.Compare):
+                    for c in [node.left] + list(node.comparators):
+                        if isinstance(c, A.Constant) and isinstance(c.value, int) and not isinstance(c.value, bool):
+                            out.add(c.value)
+                elif isinstance(node, A.Call) and getattr(node.func, "id", "") == "range":
+                    for c in node.args:
+                        if isinstance(c, A.Constant) and isinstance(c.value, int):
+                            out.add(c.value)
+    else:
+        for m in re.finditer(r"(?:<=|>=|<|>|==|!=)\s*\(?\s*(-?\d+)(?:LL|ll|L|l|u|U)?\b|\b(\d+)(?:LL|ll)?\s*(?:<=|>=|<|>|==|!=)", src):
+            v = m.group(1) or m.group(2)
+            if v and len(v) < 19:
+                out.add(int(v))
+    return {v for v in out if abs(v) >= 2}
 
 
 def mutate(inp: bytes, rnd: random.Random, big=False):

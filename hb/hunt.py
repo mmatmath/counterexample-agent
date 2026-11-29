@@ -254,7 +254,9 @@ class Hunter:
         seen = set()
         for s in seeds:
             seen.update(int(m.group()) for m in num.finditer(s))
-        vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)) | getattr(self, "extra_vocab", set()))
+        special = {2**31 - 1, 2**31, 2**32, 2**53 + 1, 2**63 - 1, 10**9 + 7, 10**18}   # overflow / float precision
+        vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)) | special |
+                       getattr(self, "extra_vocab", set()))
         rnd = _r.Random(1234 + 7919 * self.cfg.seed)
         # boundary LENGTHS: 32/64-bit type limits, the CPython 4300-digit int<->str limit, and every length bound
         # stated in THIS statement ("не более K цифр", "at most K digits") -- nothing task-specific in the code

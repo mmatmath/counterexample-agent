@@ -129,6 +129,9 @@ def ensemble_dispatcher(paths):
 
 
 def _write_code(path, code):
+    if "genlib" in code and "_GENLIB_DIR" not in code:   # generators may import hb/genlib.py
+        code = ("import sys as _s; _GENLIB_DIR = %r; _s.path.insert(0, _GENLIB_DIR)\n"
+                % os.path.dirname(os.path.abspath(__file__))) + code
     with open(path, "w", encoding="utf-8") as f:
         f.write(code)
     return path
