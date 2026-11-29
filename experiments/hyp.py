@@ -22,7 +22,7 @@ print(f"{name}: roles={roles}, |U|={len(U)} targets in {len(tasks)} tasks", flus
 procs = []
 key = open(f"{H}/.secrets/aitunnel.key").read().strip()
 env = dict(os.environ, HB_KEY=key, HB_API_BASE="https://api.aitunnel.ru", HB_MODEL="qwen3-coder-next",
-           HB_LLM_PARALLEL="3", HB_ROLES=roles, HB_STRESS_SECONDS="0", HB_RAW_SECONDS="0", HB_MAX_SECONDS="0",
+           HB_LLM_PARALLEL="3", HB_ROLES=roles, HB_STRESS_SECONDS="0", HB_RAW_SECONDS=os.environ.get("HB_RAW_SECONDS", "0"), HB_MAX_SECONDS="0",
            HB_SMUT_SECONDS=secs, HB_TARGETED_SECONDS=str(max(10, int(secs) // 4)))
 for t in tasks:
     src = f"runs/b200_1/work/task_{t}"

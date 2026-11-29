@@ -934,6 +934,12 @@ Revise the hypothesis from the facts. Never guess outputs by hand: the tools run
                 self.log.event("role", task=self.h.task.id, sol=sol, role="agent", error=str(e)[:200])
                 return False
             calls = msg.get("tool_calls") or []
+            if not calls and step <= 1 and not any(m.get("tool_calls") for m in msgs if m.get("role") == "assistant"):
+                silent = getattr(self, "_agent_silent", 0) + 1
+                self._agent_silent = silent
+                if silent >= 2:   # endpoint ignores `tools`: do not burn the budget
+                    self.log.event("role", task=self.h.task.id, sol=sol, role="agent", error="no tool calls: tools unsupported?")
+                    return False
             msgs.append({"role": "assistant", "content": msg.get("content") or "", **({"tool_calls": calls} if calls else {})})
             if not calls:
                 for raw in _INPUT_RE.findall(msg.get("content") or "")[:3]:

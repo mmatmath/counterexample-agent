@@ -10,7 +10,7 @@ export HB_MODEL=${BENCH_MODEL:-qwen3-coder:30b}
 export HB_KEY=${BENCH_KEY:-ollama}
 export HB_LLM_PARALLEL=${HB_LLM_PARALLEL:-1}
 export HB_STRESS_SECONDS=${HB_STRESS_SECONDS:-60} HB_RAW_SECONDS=${HB_RAW_SECONDS:-40} HB_MAX_SECONDS=${HB_MAX_SECONDS:-30}
-export HB_ROLES=${HB_ROLES:-corpus,cov,tle,worst,probe,lens,diverge,analyst}
+export HB_ROLES=${HB_ROLES:-corpus,static,cov,smut,agent,tle,worst,probe,lens,diverge,analyst}
 export HB_SOL_TOKENS=${HB_SOL_TOKENS:-80000}
 unset HB_PROBLEMS_JSON
 LO=${RANGE%-*}; HI=${RANGE#*-}
