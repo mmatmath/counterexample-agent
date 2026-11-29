@@ -37,6 +37,7 @@ Requirements:
 - Check: token counts, integer ranges, string alphabets/lengths, structural guarantees (tree is a tree, graph connected/no multi-edges if stated, permutation is a permutation, sums over test cases, distinctness, sortedness, etc.).
 - Be strict about extra/missing tokens, but tolerant to whitespace differences (spaces vs newlines, trailing newline).
 - Must run in < 2 seconds on the maximal input. Use sys.stdin.buffer.read().split().
+- Tested checks are importable: `import genlib as G` -> G.is_connected(n, edges), G.is_tree(n, edges), G.is_simple(edges, directed=False), G.is_permutation(a), G.all_distinct(a), G.is_dag(n, edges), G.boxes_disjoint(boxes) (axis-parallel boxes/rectangles as (x1,y1,[z1,]x2,y2,[z2]) do not overlap). Use them for structural guarantees instead of writing your own.
 {feedback}
 At most 10 short lines of explanation (no restating of the statement), then the code in one ```python block."""
 

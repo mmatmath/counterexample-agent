@@ -220,6 +220,104 @@ def edges_text(edges):
     return "\n".join(f"{a} {b}" for a, b in edges)
 
 
+
+# ---------------- deterministic checks for validators ----------------
+class DSU:
+    def __init__(self, n):
+        self.p = list(range(n + 1))
+
+    def find(self, x):
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]
+            x = self.p[x]
+        return x
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            return False
+        self.p[a] = b
+        return True
+
+
+def is_connected(n, edges):
+    """Undirected graph on 1..n is connected."""
+    d = DSU(n)
+    comps = n
+    for a, b in edges:
+        comps -= d.union(a, b)
+    return comps <= 1
+
+
+def is_tree(n, edges):
+    """n-1 edges, no cycle, connected, vertices in 1..n."""
+    if len(edges) != n - 1:
+        return False
+    d = DSU(n)
+    for a, b in edges:
+        if not (1 <= a <= n and 1 <= b <= n) or not d.union(a, b):
+            return False
+    return True
+
+
+def is_simple(edges, directed=False):
+    """No self-loops and no multi-edges."""
+    seen = set()
+    for a, b in edges:
+        if a == b:
+            return False
+        k = (a, b) if directed else (min(a, b), max(a, b))
+        if k in seen:
+            return False
+        seen.add(k)
+    return True
+
+
+def is_permutation(a, n=None):
+    n = len(a) if n is None else n
+    return len(a) == n and sorted(a) == list(range(1, n + 1))
+
+
+def all_distinct(a):
+    return len(set(a)) == len(a)
+
+
+def is_dag(n, edges):
+    indeg = [0] * (n + 1)
+    adj = [[] for _ in range(n + 1)]
+    for a, b in edges:
+        adj[a].append(b)
+        indeg[b] += 1
+    st = [v for v in range(1, n + 1) if indeg[v] == 0]
+    seen = 0
+    while st:
+        v = st.pop()
+        seen += 1
+        for w in adj[v]:
+            indeg[w] -= 1
+            if indeg[w] == 0:
+                st.append(w)
+    return seen == n
+
+
+def boxes_disjoint(boxes):
+    """Axis-parallel boxes (x1, y1, z1, x2, y2, z2) or rectangles (x1, y1, x2, y2) with positive volume do not
+    overlap (touching faces is fine). Sweep over the first axis: fast for up to ~1e5 boxes in practice."""
+    if not boxes:
+        return True
+    k = len(boxes[0]) // 2
+    ev = sorted(range(len(boxes)), key=lambda i: boxes[i][0])
+    active = []
+    for i in ev:
+        b = boxes[i]
+        active = [j for j in active if boxes[j][k] > b[0]]
+        for j in active:
+            c = boxes[j]
+            if all(max(b[d], c[d]) < min(b[d + k], c[d + k]) for d in range(k)):
+                return False
+        active.append(i)
+    return True
+
 if __name__ == "__main__":        # self-test
     r = random.Random(1)
     for shape in ("random", "path", "star", "caterpillar", "binary", "broom", "deep"):
@@ -248,4 +346,9 @@ if __name__ == "__main__":        # self-test
     for k in ("random", "sorted", "reverse", "equal", "few", "alternating", "boundary", "organ", "sawtooth", "distinct"):
         a = array(30, -5, 10**9, r, k)
         assert len(a) == 30 and all(-5 <= x <= 10**9 for x in a), k
+    assert is_tree(5, [(1, 2), (2, 3), (3, 4), (4, 5)]) and not is_tree(4, [(1, 2), (2, 1), (3, 4)])
+    assert is_connected(3, [(1, 2), (2, 3)]) and not is_connected(3, [(1, 2)])
+    assert is_permutation([2, 1, 3]) and not is_permutation([1, 1, 3]) and is_dag(3, [(1, 2), (2, 3)])
+    assert boxes_disjoint([(0, 0, 0, 2, 2, 2), (2, 0, 0, 4, 2, 2)])
+    assert not boxes_disjoint([(0, 0, 0, 6, 6, 6), (3, 3, 3, 10, 10, 10)])
     print("genlib self-test OK")
