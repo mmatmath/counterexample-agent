@@ -292,20 +292,39 @@ class Hunter:
             out.append(b[last:])
             return b"".join(out) if changed else None
 
+        def mutate_relation(b):
+            """Field relations (after master/native.py integer_relations): set one number equal to a nearby
+            number, or to it +-1 -- exact equalities and 'just on either side' cases that break < vs <=,
+            touching intervals, equal keys. Pure CPU; the validator decides what is allowed."""
+            toks = [m for m in num.finditer(b) if len(m.group()) <= 19]
+            if len(toks) < 2:
+                return None
+            i = rnd.randrange(len(toks))
+            near = [j for j in range(max(0, i - 8), min(len(toks), i + 9)) if j != i]
+            j = rnd.choice(near)
+            nv = int(toks[j].group()) + rnd.choice((0, 0, 1, -1))
+            if nv == int(toks[i].group()):
+                return None
+            m = toks[i]
+            return b[:m.start()] + str(nv).encode() + b[m.end():]
+
         deadline = time.time() + seconds
-        stats = {"tests": 0, "invalid": 0, "dup": 0}
+        stats = {"tests": 0, "invalid": 0, "dup": 0, "relation_tests": 0}
         seen_inp = set()
 
+        rel_share = float(os.environ.get("HB_REL_SHARE", 0.25))   # 0 = old behaviour (ablation)
+
         def job(_):
-            inp = mutate(rnd.choice(seeds))
+            rel = rnd.random() < rel_share
+            inp = (mutate_relation if rel else mutate)(rnd.choice(seeds))
             if inp is None or inp in seen_inp:
-                return "dup", None, []
+                return "dup", None, [], rel
             seen_inp.add(inp)
             if not self.judge.validate(inp)[0]:
-                return "invalid", None, []
+                return "invalid", None, [], rel
             a, _ = self.judge.author_ok(inp)
             if a is None:
-                return "invalid", None, []
+                return "invalid", None, [], rel
             hits = [(s, v) for s in list(self.alive) for v in [self.judge.verdict(s, inp, a)[0]] if v]
             hit_sols = {s for s, _ in hits}
             for s in list(self.alive):
@@ -315,17 +334,18 @@ class Hunter:
                     longest = max(len(m.group()) for m in num.finditer(inp))
                     self.offer_candidate(s, inp, self.judge.tle_limit * (1 + longest / 1e5), "env_strict_int_digits",
                                         slot="env_candidates")
-            return "ok", inp, hits
+            return "ok", inp, hits, rel
 
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             while time.time() < deadline and self.alive:
-                for st, inp, hits in ex.map(job, range(self.cfg.workers * 2)):
+                for st, inp, hits, rel in ex.map(job, range(self.cfg.workers * 2)):
                     stats["tests" if st == "ok" else st] += 1
+                    stats["relation_tests"] += st == "ok" and rel
                     for s, v in hits:
                         if s in self.alive:
                             cv, info = self.judge.confirm(s, inp)
                             if cv:
-                                self.record(s, inp, cv, strategy, info)
+                                self.record(s, inp, cv, strategy + ("_rel" if rel else ""), info)
                 if stats["dup"] > 50 * (stats["tests"] + stats["invalid"] + 1):
                     break   # tiny input space exhausted
         self.stress_summary.append((strategy, ["raw"], stats["tests"], None))
