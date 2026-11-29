@@ -1,0 +1,3357 @@
+[
+ {
+  "id": "1",
+  "name": "28_B. pSort",
+  "cf": "28B",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 1105,
+    "cf_submission": 122887,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 1088,
+    "cf_submission": 122859,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.325,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "2",
+  "name": "28_D. Don't fear, DravDe is kind",
+  "cf": "28D",
+  "rating": 2400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 1087,
+    "cf_submission": 123090,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.5,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "3",
+  "name": "40_A. Find Color",
+  "cf": "40A",
+  "rating": 1300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 2539,
+    "cf_submission": 179120,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 2623,
+    "cf_submission": 178636,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 2543,
+    "cf_submission": 179084,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 2684,
+    "cf_submission": 178841,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 2561,
+    "cf_submission": 179413,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.275,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 12
+ },
+ {
+  "id": "4",
+  "name": "42_A. Guilty — to the kitchen!",
+  "cf": "42A",
+  "rating": 1400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 3123,
+    "cf_submission": 198210,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.6,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 3124,
+    "cf_submission": 198026,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.6,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 3237,
+    "cf_submission": 198403,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.775,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 3270,
+    "cf_submission": 198425,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.775,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 3149,
+    "cf_submission": 197834,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.775,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 14
+ },
+ {
+  "id": "5",
+  "name": "42_B. Game of chess unfinished",
+  "cf": "42B",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 3179,
+    "cf_submission": 197939,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 3224,
+    "cf_submission": 197682,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 3137,
+    "cf_submission": 198066,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 3227,
+    "cf_submission": 198033,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 3085,
+    "cf_submission": 197711,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 5
+ },
+ {
+  "id": "6",
+  "name": "54_B. Cutting Jigsaw Puzzle",
+  "cf": "54B",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 5518,
+    "cf_submission": 245620,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 5502,
+    "cf_submission": 245356,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 5463,
+    "cf_submission": 245189,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 5430,
+    "cf_submission": 245526,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 5512,
+    "cf_submission": 245630,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 10
+ },
+ {
+  "id": "7",
+  "name": "57_A. Square Earth?",
+  "cf": "57A",
+  "rating": 1300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 6478,
+    "cf_submission": 264170,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 6433,
+    "cf_submission": 264350,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "8",
+  "name": "68_A. Irrational problem",
+  "cf": "68A",
+  "rating": 1100,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 12235,
+    "cf_submission": 342542,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 12167,
+    "cf_submission": 342006,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 12158,
+    "cf_submission": 341862,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 12260,
+    "cf_submission": 342636,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 12113,
+    "cf_submission": 341824,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.275,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 8
+ },
+ {
+  "id": "9",
+  "name": "68_B. Energy exchange",
+  "cf": "68B",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 12128,
+    "cf_submission": 341664,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 12198,
+    "cf_submission": 341617,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "10",
+  "name": "73_A. The Elder Trolls IV: Oblivon",
+  "cf": "73A",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 13876,
+    "cf_submission": 375765,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 13908,
+    "cf_submission": 375904,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 13885,
+    "cf_submission": 375815,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 13914,
+    "cf_submission": 375926,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 13857,
+    "cf_submission": 375626,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 9
+ },
+ {
+  "id": "11",
+  "name": "73_C. LionAge II",
+  "cf": "73C",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 13926,
+    "cf_submission": 375892,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "12",
+  "name": "73_D. FreeDiv",
+  "cf": "73D",
+  "rating": 2200,
+  "tl": 5.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 13900,
+    "cf_submission": 375850,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 13860,
+    "cf_submission": 375572,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 13906,
+    "cf_submission": 375809,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.275,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 13916,
+    "cf_submission": 375878,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.3,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 13873,
+    "cf_submission": 375672,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.575,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "13",
+  "name": "73_E. Morrowindows",
+  "cf": "73E",
+  "rating": 2400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 13933,
+    "cf_submission": 376013,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 13897,
+    "cf_submission": 375740,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 13896,
+    "cf_submission": 375654,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 13907,
+    "cf_submission": 375889,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 13938,
+    "cf_submission": 375661,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 6
+ },
+ {
+  "id": "14",
+  "name": "77_C. Beavermuncher-0xFF",
+  "cf": "77C",
+  "rating": 2100,
+  "tl": 3.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 14701,
+    "cf_submission": 400177,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 14710,
+    "cf_submission": 399491,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 14833,
+    "cf_submission": 400867,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.275,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "15",
+  "name": "87_A. Trains",
+  "cf": "87A",
+  "rating": 1500,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 18523,
+    "cf_submission": 478753,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 18623,
+    "cf_submission": 480947,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "16",
+  "name": "98_A. Help Victoria the Wise",
+  "cf": "98A",
+  "rating": 1700,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 20804,
+    "cf_submission": 557870,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 20577,
+    "cf_submission": 558960,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 20599,
+    "cf_submission": 559121,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 20545,
+    "cf_submission": 555868,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 20521,
+    "cf_submission": 556369,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.375,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 11
+ },
+ {
+  "id": "17",
+  "name": "98_D. Help Monks",
+  "cf": "98D",
+  "rating": 2500,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 20807,
+    "cf_submission": 559750,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.725,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "18",
+  "name": "98_E. Help Shrek and Donkey",
+  "cf": "98E",
+  "rating": 2700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 20813,
+    "cf_submission": 560201,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.7,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "19",
+  "name": "105_A. Transmigration",
+  "cf": "105A",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 21745,
+    "cf_submission": 607456,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": false,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 21695,
+    "cf_submission": 607440,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": false,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 21817,
+    "cf_submission": 607693,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": false,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 21753,
+    "cf_submission": 607639,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 21692,
+    "cf_submission": 607242,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 11
+ },
+ {
+  "id": "20",
+  "name": "107_B. Basketball Team",
+  "cf": "107B",
+  "rating": 1600,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 22713,
+    "cf_submission": 632542,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "21",
+  "name": "123_B. Squares",
+  "cf": "123B",
+  "rating": 1800,
+  "tl": 2.5,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 26991,
+    "cf_submission": 827271,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 27065,
+    "cf_submission": 829712,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 27082,
+    "cf_submission": 828691,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 27001,
+    "cf_submission": 830936,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 27091,
+    "cf_submission": 831777,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.3,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 8
+ },
+ {
+  "id": "22",
+  "name": "132_C. Logo Turtle",
+  "cf": "132C",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 28646,
+    "cf_submission": 925299,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 28670,
+    "cf_submission": 924928,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 28636,
+    "cf_submission": 924860,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 28652,
+    "cf_submission": 925014,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 28657,
+    "cf_submission": 926204,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "23",
+  "name": "138_A. Literature Lesson",
+  "cf": "138A",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 29628,
+    "cf_submission": 980955,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 1.0,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "24",
+  "name": "142_D. Help Shrek and Donkey 2",
+  "cf": "142D",
+  "rating": 2600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 31308,
+    "cf_submission": 1038750,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 31125,
+    "cf_submission": 1037235,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 31395,
+    "cf_submission": 1039303,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 31510,
+    "cf_submission": 1039366,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 1.0,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "25",
+  "name": "147_A. Punctuation",
+  "cf": "147A",
+  "rating": 1300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 29683,
+    "cf_submission": 995991,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 29834,
+    "cf_submission": 996192,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.55,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 29905,
+    "cf_submission": 996468,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.575,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 29982,
+    "cf_submission": 996443,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.575,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 29690,
+    "cf_submission": 995930,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.575,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 30
+ },
+ {
+  "id": "26",
+  "name": "147_B. Smile House",
+  "cf": "147B",
+  "rating": 2500,
+  "tl": 3.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 29911,
+    "cf_submission": 996472,
+    "cf_hack_verdict": "PRESENTATION_ERROR",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "27",
+  "name": "164_A. Variable, or There and Back Again",
+  "cf": "164A",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38115,
+    "cf_submission": 1500076,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "28",
+  "name": "164_B. Ancient Berland Hieroglyphs",
+  "cf": "164B",
+  "rating": 2000,
+  "tl": 1.5,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38142,
+    "cf_submission": 1499919,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 38048,
+    "cf_submission": 1502011,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 38181,
+    "cf_submission": 1500236,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 38063,
+    "cf_submission": 1501998,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.425,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 38134,
+    "cf_submission": 1502379,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 1.0,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "29",
+  "name": "167_A. Wizards and Trolleybuses",
+  "cf": "167A",
+  "rating": 1600,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 37231,
+    "cf_submission": 1428293,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "30",
+  "name": "169_B. Replacing Digits",
+  "cf": "169B",
+  "rating": 1100,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 36800,
+    "cf_submission": 1413765,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 36794,
+    "cf_submission": 1413688,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 36791,
+    "cf_submission": 1413546,
+    "cf_hack_verdict": "PRESENTATION_ERROR",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 36766,
+    "cf_submission": 1413095,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 5
+ },
+ {
+  "id": "31",
+  "name": "174_A. Problem About Equation",
+  "cf": "174A",
+  "rating": 1100,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38184,
+    "cf_submission": 1503035,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 38127,
+    "cf_submission": 1502319,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.675,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "32",
+  "name": "176_A. Trading Business",
+  "cf": "176A",
+  "rating": 1200,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38602,
+    "cf_submission": 1587257,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 38611,
+    "cf_submission": 1586855,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 38605,
+    "cf_submission": 1587372,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 1.0,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "33",
+  "name": "176_B. Word Cut",
+  "cf": "176B",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38668,
+    "cf_submission": 1589049,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 38909,
+    "cf_submission": 1588792,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 38834,
+    "cf_submission": 1588350,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 38861,
+    "cf_submission": 1590005,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "34",
+  "name": "176_C. Playing with Superglue",
+  "cf": "176C",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38919,
+    "cf_submission": 1590210,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 38706,
+    "cf_submission": 1589534,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 38746,
+    "cf_submission": 1589795,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 38715,
+    "cf_submission": 1588410,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 38787,
+    "cf_submission": 1588245,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 29
+ },
+ {
+  "id": "35",
+  "name": "181_E. Playing with Superglue",
+  "cf": "181E",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 38924,
+    "cf_submission": 1589622,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 38890,
+    "cf_submission": 1589069,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "36",
+  "name": "183_A. Headquarters",
+  "cf": "183A",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 39288,
+    "cf_submission": 1631425,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "37",
+  "name": "183_C. Cyclic Coloring",
+  "cf": "183C",
+  "rating": 2200,
+  "tl": 4.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 39294,
+    "cf_submission": 1631474,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 39289,
+    "cf_submission": 1632044,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 39309,
+    "cf_submission": 1631647,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 39292,
+    "cf_submission": 1631388,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "38",
+  "name": "193_A. Cutting Figure",
+  "cf": "193A",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 41370,
+    "cf_submission": 1759360,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.275,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "39",
+  "name": "193_B. Xor",
+  "cf": "193B",
+  "rating": 2000,
+  "tl": 4.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 41504,
+    "cf_submission": 1758972,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 41545,
+    "cf_submission": 1759315,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 41644,
+    "cf_submission": 1759290,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 41602,
+    "cf_submission": 1760224,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 41391,
+    "cf_submission": 1759472,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.425,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 8
+ },
+ {
+  "id": "40",
+  "name": "209_C. Trails and Glades",
+  "cf": "209C",
+  "rating": 2400,
+  "tl": 4.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 43570,
+    "cf_submission": 1898973,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 43552,
+    "cf_submission": 1898946,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.325,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 43546,
+    "cf_submission": 1898898,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 43592,
+    "cf_submission": 1899072,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 43551,
+    "cf_submission": 1898966,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.4,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 9
+ },
+ {
+  "id": "41",
+  "name": "212_E. IT Restaurants",
+  "cf": "212E",
+  "rating": 1500,
+  "tl": 1.5,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 43663,
+    "cf_submission": 1904548,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "42",
+  "name": "223_B. Two Strings",
+  "cf": "223B",
+  "rating": 1900,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 46817,
+    "cf_submission": 2197712,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "43",
+  "name": "238_C. World Eater Brothers",
+  "cf": "238C",
+  "rating": 2100,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 50783,
+    "cf_submission": 2501980,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 50562,
+    "cf_submission": 2502410,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 50607,
+    "cf_submission": 2501997,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.4,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 50613,
+    "cf_submission": 2501478,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.4,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 50828,
+    "cf_submission": 2503739,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.4,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 7
+ },
+ {
+  "id": "44",
+  "name": "249_A. Robo-Footballer",
+  "cf": "249A",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 52460,
+    "cf_submission": 2648043,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 52310,
+    "cf_submission": 2646640,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 52379,
+    "cf_submission": 2645598,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 52340,
+    "cf_submission": 2645708,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.55,
+    "difficulty": "easy"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 52397,
+    "cf_submission": 2647618,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.55,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 6
+ },
+ {
+  "id": "45",
+  "name": "249_B. Sweets for Everyone!",
+  "cf": "249B",
+  "rating": 2300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 52426,
+    "cf_submission": 2647595,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 52484,
+    "cf_submission": 2645472,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 52318,
+    "cf_submission": 2646637,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 52315,
+    "cf_submission": 2647307,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 52458,
+    "cf_submission": 2646168,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "46",
+  "name": "256_A. Almost Arithmetical Progression",
+  "cf": "256A",
+  "rating": 1500,
+  "tl": 5.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 54046,
+    "cf_submission": 2777284,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 54313,
+    "cf_submission": 2774368,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 54070,
+    "cf_submission": 2776238,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 54205,
+    "cf_submission": 2778511,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 54326,
+    "cf_submission": 2776199,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 13
+ },
+ {
+  "id": "47",
+  "name": "256_B. Mr. Bender and Square",
+  "cf": "256B",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 54242,
+    "cf_submission": 2779943,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 54229,
+    "cf_submission": 2780606,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 54127,
+    "cf_submission": 2780409,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 54022,
+    "cf_submission": 2776784,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 54289,
+    "cf_submission": 2779761,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "48",
+  "name": "256_C. Furlo and Rublo and Game",
+  "cf": "256C",
+  "rating": 2200,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 54148,
+    "cf_submission": 2779601,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 54087,
+    "cf_submission": 2778689,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": false,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 54124,
+    "cf_submission": 2780532,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": false,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 54073,
+    "cf_submission": 2779505,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 54244,
+    "cf_submission": 2781567,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 23
+ },
+ {
+  "id": "49",
+  "name": "273_A. Dima and Staircase",
+  "cf": "273A",
+  "rating": 1500,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 60420,
+    "cf_submission": 3113563,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 60414,
+    "cf_submission": 3112681,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 60598,
+    "cf_submission": 3121381,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 60709,
+    "cf_submission": 3115645,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 60472,
+    "cf_submission": 3113456,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 9
+ },
+ {
+  "id": "50",
+  "name": "273_B. Dima and Two Sequences",
+  "cf": "273B",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 60602,
+    "cf_submission": 3118066,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 60732,
+    "cf_submission": 3122488,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 60526,
+    "cf_submission": 3118201,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "51",
+  "name": "280_A. Rectangle Puzzle",
+  "cf": "280A",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 62411,
+    "cf_submission": 3282859,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 62359,
+    "cf_submission": 3283509,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.4,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 62315,
+    "cf_submission": 3282882,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.45,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "52",
+  "name": "286_A. Lucky Permutation",
+  "cf": "286A",
+  "rating": 1400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 64271,
+    "cf_submission": 3388748,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 64547,
+    "cf_submission": 3391315,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.5,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "53",
+  "name": "286_C. Main Sequence",
+  "cf": "286C",
+  "rating": 2100,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 64653,
+    "cf_submission": 3391472,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 64584,
+    "cf_submission": 3390676,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 64732,
+    "cf_submission": 3391216,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.3,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "54",
+  "name": "293_A. Weird Game",
+  "cf": "293A",
+  "rating": 1500,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 69171,
+    "cf_submission": 3605485,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 69248,
+    "cf_submission": 3603748,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 68934,
+    "cf_submission": 3604777,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 69210,
+    "cf_submission": 3603872,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 69175,
+    "cf_submission": 3606265,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 13
+ },
+ {
+  "id": "55",
+  "name": "293_C. Cube Problem",
+  "cf": "293C",
+  "rating": 2400,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 69199,
+    "cf_submission": 3606186,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "56",
+  "name": "594_A. Warrior and Archer",
+  "cf": "594A",
+  "rating": 2300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 174773,
+    "cf_submission": 14146865,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.375,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 174677,
+    "cf_submission": 14146427,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.375,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "57",
+  "name": "627_A. XOR Equation",
+  "cf": "627A",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 217093,
+    "cf_submission": 16408029,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": true,
+    "fail_rate": 0.0,
+    "difficulty": "hacked-passes-tests"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 216891,
+    "cf_submission": 16407786,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 216892,
+    "cf_submission": 16409255,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.35,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "58",
+  "name": "634_A. Island Puzzle",
+  "cf": "634A",
+  "rating": 1300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 217073,
+    "cf_submission": 16408308,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 217139,
+    "cf_submission": 16408514,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 217122,
+    "cf_submission": 16413486,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 1.0,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "59",
+  "name": "634_B. XOR Equation",
+  "cf": "634B",
+  "rating": 1700,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 217097,
+    "cf_submission": 16412468,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 217119,
+    "cf_submission": 16411367,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 217061,
+    "cf_submission": 16411326,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 217066,
+    "cf_submission": 16408691,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 216920,
+    "cf_submission": 16409952,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.325,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 8
+ },
+ {
+  "id": "60",
+  "name": "635_B. Island Puzzle",
+  "cf": "635B",
+  "rating": 1300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 217125,
+    "cf_submission": 16415897,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 217134,
+    "cf_submission": 16415694,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.275,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "61",
+  "name": "641_C. Little Artem and Dance",
+  "cf": "641C",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 228026,
+    "cf_submission": 17491002,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "62",
+  "name": "662_B. Graph Coloring",
+  "cf": "662B",
+  "rating": 2200,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 226188,
+    "cf_submission": 17329074,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.8,
+    "difficulty": "easy"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "63",
+  "name": "663_B. International Olympiad",
+  "cf": "663B",
+  "rating": 2000,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 226400,
+    "cf_submission": 17346171,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 226463,
+    "cf_submission": 17349632,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.1,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 226505,
+    "cf_submission": 17348477,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 226239,
+    "cf_submission": 17347372,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.425,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 226302,
+    "cf_submission": 17349425,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.425,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 18
+ },
+ {
+  "id": "64",
+  "name": "663_C. Graph Coloring",
+  "cf": "663C",
+  "rating": 2200,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 226428,
+    "cf_submission": 17350226,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.375,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "65",
+  "name": "663_E. Binary Table",
+  "cf": "663E",
+  "rating": 2600,
+  "tl": 6.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 226368,
+    "cf_submission": 17348728,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "66",
+  "name": "736_A. Tennis Championship",
+  "cf": "736A",
+  "rating": 1600,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 267745,
+    "cf_submission": 22532272,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 267535,
+    "cf_submission": 22532935,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "67",
+  "name": "737_A. Road to Cinema",
+  "cf": "737A",
+  "rating": 1700,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 265923,
+    "cf_submission": 22348008,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.175,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 265857,
+    "cf_submission": 22345254,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.2,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 265865,
+    "cf_submission": 22346472,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.25,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "68",
+  "name": "737_C. Subordinates",
+  "cf": "737C",
+  "rating": 1900,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 265908,
+    "cf_submission": 22355282,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 265890,
+    "cf_submission": 22356526,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 265869,
+    "cf_submission": 22353269,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 265936,
+    "cf_submission": 22355165,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "69",
+  "name": "772_B. Volatile Kite",
+  "cf": "772B",
+  "rating": 1800,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 315868,
+    "cf_submission": 26422934,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 315973,
+    "cf_submission": 26432589,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.225,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 3,
+    "lang": "cpp",
+    "cf_hack_id": 316071,
+    "cf_submission": 26422705,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.3,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 4,
+    "lang": "cpp",
+    "cf_hack_id": 315955,
+    "cf_submission": 26423235,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.3,
+    "difficulty": "medium"
+   },
+   {
+    "sol": 5,
+    "lang": "cpp",
+    "cf_hack_id": 315387,
+    "cf_submission": 26425542,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.325,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 4
+ },
+ {
+  "id": "70",
+  "name": "774_J. Stepan's Series",
+  "cf": "774J",
+  "rating": 2000,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 312690,
+    "cf_submission": 26154247,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 312865,
+    "cf_submission": 26155473,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 3,
+    "lang": "py",
+    "cf_hack_id": 313058,
+    "cf_submission": 26153574,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.075,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "71",
+  "name": "809_A. Do you want a date?",
+  "cf": "809A",
+  "rating": 1500,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 324091,
+    "cf_submission": 27248061,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.375,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ },
+ {
+  "id": "72",
+  "name": "830_C. Bamboo Partition",
+  "cf": "830C",
+  "rating": 2300,
+  "tl": 2.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 336309,
+    "cf_submission": 28521111,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.125,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 336403,
+    "cf_submission": 28521428,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.3,
+    "difficulty": "medium"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 2
+ },
+ {
+  "id": "73",
+  "name": "833_A. The Meaningless Game",
+  "cf": "833A",
+  "rating": 1700,
+  "tl": 1.0,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 339006,
+    "cf_submission": 29010823,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.05,
+    "difficulty": "hard"
+   },
+   {
+    "sol": 2,
+    "lang": "cpp",
+    "cf_hack_id": 338992,
+    "cf_submission": 29011639,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.15,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 3
+ },
+ {
+  "id": "74",
+  "name": "833_B. The Bakery",
+  "cf": "833B",
+  "rating": 2200,
+  "tl": 2.5,
+  "targets": [
+   {
+    "sol": 1,
+    "lang": "cpp",
+    "cf_hack_id": 339157,
+    "cf_submission": 29012579,
+    "cf_hack_verdict": "WRONG_ANSWER",
+    "own_hack_reproduces": true,
+    "passes_dataset_tests": false,
+    "fail_rate": 0.025,
+    "difficulty": "hard"
+   }
+  ],
+  "oracle_lang": "cpp",
+  "hack_inputs": 1
+ }
+]
