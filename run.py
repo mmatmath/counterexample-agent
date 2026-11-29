@@ -349,12 +349,12 @@ def cmd_candidates(a, cfg, log):
     cands = state.data.get("candidates", {})
     srv = server.progress()
     todo = {}
-    for key, c in sorted(cands.items(), key=lambda kv: -kv[1]["ratio"]):
+    for key, c in sorted(cands.items(), key=lambda kv: -kv[1].get("median_ratio", kv[1]["ratio"])):
         if key in state.data["hacks"] or srv.get(key) == "HACKED":
             continue
         if c.get("server_verdict"):
             continue
-        if c["ratio"] < a.min_ratio:
+        if c.get("median_ratio", c["ratio"]) < a.min_ratio:
             log.say(f"candidate {key}: ratio {c['ratio']} < {a.min_ratio}, skipped")
             continue
         todo[key] = os.path.join(cfg.out_dir, "candidates", key + ".in")
@@ -407,6 +407,32 @@ def cmd_report(a, cfg, log):
         print("not hacked:", {k: v for k, v in left.items() if v})
 
 
+def measure_candidate(judge, prep, sol, inp, reps=3):
+    """TLE-candidate re-measurement (after master/timing.py). The wrong solution and the author run in ALTERNATING
+    order (machine noise hits both alike) and medians are compared. CONTROL: the same wrong solution on the smallest
+    trusted sample. If the candidate is not clearly slower than the control, the slowness does not depend on the
+    input (start-up / precomputation, cf. master/fib93_research on 9-3): a heavier input will not help, only the
+    judge's speed decides."""
+    from statistics import median
+    w, a = [], []
+    for r in range(reps):
+        if r % 2:
+            w.append(judge.run_wrong(sol, inp).time)
+            a.append(judge.run_author(inp).time)
+        else:
+            a.append(judge.run_author(inp).time)
+            w.append(judge.run_wrong(sol, inp).time)
+    ctrl = None
+    samples = sorted(prep.sample_inputs(), key=len)
+    if samples:
+        ctrl = median(judge.run_wrong(sol, samples[0]).time for _ in range(reps))
+    mw = median(w)
+    return {"median_time": round(mw, 3), "author_median": round(median(a), 3),
+            "median_ratio": round(mw / max(judge.tle_limit, 1e-9), 3),
+            "control_time": None if ctrl is None else round(ctrl, 3),
+            "input_dependent": None if ctrl is None else bool(mw >= 1.5 * ctrl + 0.05)}
+
+
 def cmd_verify(a, cfg, log):
     """Independent re-check of out/hacks/*.in: format sanity, validator, author within TL, the wrong solution
     fails with the same verdict class in REPEATED fresh runs. Uses only cached tools (no LLM calls).
@@ -419,6 +445,14 @@ def cmd_verify(a, cfg, log):
     for key in sorted(hacks):
         tid, sol = key.rsplit("-", 1)
         by_task[tid].append((key, sol))
+    cands = state.data.get("candidates", {})
+    cand_by_task = collections.defaultdict(list)
+    for key in sorted(cands):
+        if key not in hacks:
+            tid, sol = key.rsplit("-", 1)
+            cand_by_task[tid].append((key, sol))
+    for tid in set(cand_by_task) - set(by_task):
+        by_task[tid] = []
     for tid, items in sorted(by_task.items(), key=lambda x: int(x[0]) if x[0].isdigit() else x[0]):
         if tid not in tasks:
             continue
@@ -426,6 +460,15 @@ def cmd_verify(a, cfg, log):
         if h is None:
             continue
         judge = h.judge
+        for key, sol in cand_by_task.get(tid, []):   # TLE candidates: medians + control input
+            f = os.path.join(cfg.out_dir, "candidates", key + ".in")
+            if sol not in judge.wrongs or not os.path.exists(f):
+                continue
+            m = measure_candidate(judge, h.prep, sol, open(f, "rb").read())
+            cands[key].update(m)
+            dep = {True: "input-dependent", False: "NOT input-dependent (control is as slow)", None: "no control"}
+            print(f"{key:6s} TLE-candidate median {m['median_time']}s = {m['median_ratio']:.0%} of threshold, "
+                  f"author {m['author_median']}s, control {m['control_time']}s -> {dep[m['input_dependent']]}")
         for key, sol in items:
             inp = open(os.path.join(cfg.out_dir, "hacks", key + ".in"), "rb").read()
             notes = []
