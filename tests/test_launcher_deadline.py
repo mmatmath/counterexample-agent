@@ -50,7 +50,8 @@ class LauncherDeadlineTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name) / "checkout with spaces"
+        self.root.mkdir()
         for file in ("start.sh", "scripts/run_until.py", "hb/tasks.py"):
             target = self.root / file
             target.parent.mkdir(exist_ok=True)
@@ -67,10 +68,12 @@ class LauncherDeadlineTests(unittest.TestCase):
         (self.root / "tools" / "final_submit.py").write_text(PACK)
         self.run_dir = self.root / "output"
 
-    def launch(self, **options):
+    def launch(self, *args, **options):
         env = {"PATH": os.environ["PATH"], "HB_RUN_DIR": str(self.run_dir), "HB_KEY": "fixture", "HB_PASSES": "1",
                **options}
-        return subprocess.run(["bash", str(self.root / "start.sh"), str(self.tasks), "--no-submit"],
+        if not args:
+            args = (str(self.tasks), "--no-submit")
+        return subprocess.run(["bash", str(self.root / "start.sh"), *args],
                               cwd=self.root, env=env, capture_output=True, text=True, timeout=15)
 
     def test_short_shared_deadline_reaps_detached_solvers_before_replay_and_pack(self):
@@ -105,3 +108,56 @@ class LauncherDeadlineTests(unittest.TestCase):
         self.assertEqual(report.read_bytes(), original)
         self.assertNotIn("== packed (final)", p.stdout)
         self.assertIn("final snapshot incomplete", p.stderr)
+
+    def test_invalid_options_report_actionable_errors_before_hunting(self):
+        for option in ("--client", "--rehunt"):
+            for tail in ([], ["--no-submit"]):
+                with self.subTest(option=option, tail=tail):
+                    p = self.launch(str(self.tasks), option, *tail)
+                    self.assertNotEqual(p.returncode, 0)
+                    self.assertIn(option + " requires a value", p.stderr)
+        p = self.launch(str(self.tasks), "--client", "does not exist.py")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("client file not found: does not exist.py", p.stderr)
+        p = self.launch(str(self.tasks), "--no-submit", "--rehunt", "9-2")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("Unknown --rehunt solution", p.stderr)
+        self.assertFalse((self.run_dir / "out_1" / "hunt").exists())
+        unusable = self.root / "file instead of output folder"
+        unusable.write_text("original")
+        p = self.launch(HB_RUN_DIR=str(unusable))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("cannot create run directory", p.stderr)
+        self.assertEqual(unusable.read_text(), "original")
+
+    def test_spaces_nested_output_and_previously_staged_input(self):
+        source = self.tasks / "case with spaces"
+        (self.tasks / "1").rename(source)
+        output = source / "my run"
+        p = self.launch(str(source), "--no-submit", "--rehunt", "case with spaces-1", HB_RUN_DIR=str(output))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue((output / "out_case with spaces" / "hunt").is_file())
+        staged = output / "tasks_input" / "case with spaces"
+        self.assertTrue((staged / "statement.md").is_file())
+        self.assertFalse((staged / output.name).exists())
+        p = self.launch(str(staged), "--no-submit", HB_RUN_DIR=str(output))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue((staged / "statement.md").is_file())
+
+    def test_autolocates_nested_client_and_prefers_explicit_path(self):
+        nested = self.root / "client" / "client.py"
+        nested.parent.mkdir()
+        override = self.root / "my client.py"
+        for client in (nested, override):
+            client.write_text("import sys\nfrom pathlib import Path\n"
+                              "Path(__file__).with_suffix('.used').write_text(sys.argv[1])\n"
+                              "print('{\"problems\": []}')")
+        p = self.launch(str(self.tasks))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(nested.with_suffix(".used").read_text(), "problems")
+        self.assertIn("dry=False", (self.run_dir / "final_report.txt").read_text())
+        nested.with_suffix(".used").unlink()
+        p = self.launch(str(self.tasks), "--client", override.name)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(override.with_suffix(".used").read_text(), "problems")
+        self.assertFalse(nested.with_suffix(".used").exists())

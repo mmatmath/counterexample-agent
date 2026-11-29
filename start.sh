@@ -38,14 +38,21 @@ left() { echo $(( DEADLINE - $(date +%s) )); }
 INPUTS=(); CLIENT="${HB_CLIENT:-}"; SUBMIT=1; REHUNT=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --client) CLIENT="$2"; shift 2 ;;
+    --client|--rehunt)
+      if [[ $# -lt 2 || -z "${2:-}" || "$2" == -* ]]; then die "$1 requires a value"; fi
+      if [[ "$1" == --client ]]; then CLIENT="$2"; else REHUNT="$2"; fi
+      shift 2 ;;
     --no-submit) SUBMIT=0; shift ;;
-    --rehunt) REHUNT="$2"; shift 2 ;;   # e.g. 3-2,7-5: drop these hacks and search again
+    --) shift; INPUTS+=("$@"); break ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -*) die "unknown option: $1" ;;
     *) INPUTS+=("$1"); shift ;;
   esac
 done
 [ ${#INPUTS[@]} -gt 0 ] || die "usage: ./start.sh TASKS [--client client.py] [--no-submit]"
+
+[[ -z "$CLIENT" || -f "$CLIENT" ]] || die "client file not found: $CLIENT"
+for x in "${INPUTS[@]}"; do [[ -f "$x" || -d "$x" ]] || die "input not found: $x"; done
 
 # ---- 1. environment, time budget ----
 [ "$(uname -s)" = "Linux" ] || die "run on Linux or inside WSL (CPU/memory limits use rlimit)"
@@ -63,16 +70,25 @@ HUNT_END=$(( DEADLINE - MARGIN ))
 PACK_RESERVE=$(( (MARGIN + 1) / 2 ))
 VERIFY_END=$(( DEADLINE - PACK_RESERVE ))
 RUN="${HB_RUN_DIR:-$PWD/hackbot_run}"
-mkdir -p "$RUN"; RUN="$(cd "$RUN" && pwd)"
+mkdir -p -- "$RUN" || die "cannot create run directory: $RUN"
+RUN="$(cd -- "$RUN" && pwd -P)" || die "cannot enter run directory"
 
 # client.py: given, or found next to the tasks / in the current folder / in the repo
-abspath() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
 if [ -z "$CLIENT" ]; then
-  for c in "$PWD/client.py" "$(dirname "${INPUTS[0]}")/client.py" "${INPUTS[0]%/}/../client.py" "$HERE/client.py"; do
-    [ -f "$c" ] && { CLIENT="$c"; break; }
+  roots=("$PWD" "$(dirname -- "${INPUTS[0]}")" "${INPUTS[0]%/}/.." "$HERE")
+  for root in "${roots[@]}"; do
+    if [[ -f "$root/client.py" ]]; then CLIENT="$root/client.py"; break; fi
   done
+  if [[ -z "$CLIENT" && "$SUBMIT" = 1 ]]; then
+    for root in "${roots[@]}" "$HERE/.."; do
+      if [[ -f "$root/client/client.py" ]]; then CLIENT="$root/client/client.py"; break; fi
+    done
+  fi
 fi
-[ -n "$CLIENT" ] && [ -f "$CLIENT" ] && CLIENT="$(abspath "$CLIENT")"
+if [[ -n "$CLIENT" ]]; then
+  client_dir="$(cd -- "$(dirname -- "$CLIENT")" && pwd -P)" || die "cannot resolve client path"
+  CLIENT="$client_dir/$(basename -- "$CLIENT")"
+fi
 if [ "$SUBMIT" = 1 ] && { [ -z "$CLIENT" ] || [ ! -f "$CLIENT" ]; }; then
   echo "WARNING: client.py not found: tests will only be packed (pass --client /path/to/client.py)"; SUBMIT=0
 fi
@@ -105,7 +121,19 @@ echo "== run dir: $RUN; time budget ${BUDGET}s (until $(date -d @$DEADLINE +%T))
 
 # ---- 2. tasks: folders and/or archives -> one folder of task folders ----
 TASKS="$RUN/tasks_input"
-rm -rf "$TASKS"; mkdir -p "$TASKS"
+# A prior staged task or archive may itself be today's input. Keep that source intact.
+if [[ -e "$TASKS" ]]; then
+  previous="$(realpath -- "$TASKS")" || die "cannot resolve staged inputs"
+  for x in "${INPUTS[@]}"; do
+    source="$(realpath -- "$x")" || die "cannot resolve input: $x"
+    if [[ "$source" == "$previous" || "$source" == "$previous/"* ]]; then
+      TASKS="$(mktemp -d -- "$RUN/tasks_input.XXXXXXXX")" || die "cannot stage inputs"
+      break
+    fi
+  done
+fi
+if [[ "$TASKS" == "$RUN/tasks_input" ]]; then rm -rf -- "$TASKS" || die "cannot reset staged inputs"; fi
+mkdir -p -- "$TASKS" || die "cannot stage inputs"
 k=0
 for x in "${INPUTS[@]}"; do
   k=$((k + 1))
@@ -126,22 +154,26 @@ PYEOF
     die "not found: $x"
   fi
   # copy every task found under SRC (a folder of tasks, a single task, or one wrapping folder)
-  python3 - "$HERE" "$SRC" "$TASKS" <<'PYEOF'
+  python3 - "$HERE" "$SRC" "$TASKS" "$RUN" <<'PYEOF' || die "cannot copy task input: $x"
 import os, shutil, sys
-here, src, dst = sys.argv[1:4]
+here, src, dst, run = sys.argv[1:]
 sys.path.insert(0, here)
 from hb.tasks import discover
+
+def skip_output(directory, names):
+    return [name for name in names if os.path.realpath(os.path.join(directory, name)) in (run, dst)]
+
 for t in discover(src):
     target = os.path.join(dst, t.id)
     if os.path.abspath(t.dir) != os.path.abspath(target) and not os.path.exists(target):
-        shutil.copytree(t.dir, target)
+        shutil.copytree(t.dir, target, ignore=skip_output)
 PYEOF
   [ -d "$TASKS/in$k" ] && rm -rf "$TASKS/in$k"
 done
 cd "$RUN"
 python3 -I "$HERE/run.py" inspect --tasks "$TASKS" --work-dir "$RUN/work" --out-dir "$RUN/out_inspect" | tee "$RUN/inspect.txt"
-IDS=$(sed -n 's/^task \([^:]*\): dir=.*/\1/p' "$RUN/inspect.txt")
-[ -n "$IDS" ] || die "no tasks recognised in ${INPUTS[*]}"
+mapfile -t IDS < <(sed -n 's/^task \([^:]*\): dir=.*/\1/p' "$RUN/inspect.txt")
+(( ${#IDS[@]} > 0 )) || die "no tasks recognised in ${INPUTS[*]}"
 
 # ---- 3. exact limits (TL, TLE threshold, input size) from the judge ----
 if [ -n "$CLIENT" ]; then
@@ -158,9 +190,17 @@ fi
 
 # ---- helpers: rehunt, what to search again, submission of a snapshot ----
 rehunt() {
-  python3 - "$RUN" "$1" <<'PYEOF'
+  python3 - "$RUN" "$1" "$TASKS" "$HERE" "${2:-}" <<'PYEOF'
 import json, os, sys
-run, keys = sys.argv[1], [k.strip() for k in sys.argv[2].split(",") if k.strip()]
+run, raw_keys, tasks, here, mode = sys.argv[1:]
+keys = [key.strip() for key in raw_keys.split(",")]
+if mode == "explicit":
+    sys.path.insert(0, here)
+    from hb.tasks import discover
+    known = {f"{task.id}-{sol}" for task in discover(tasks) for sol in task.wrong}
+    unknown = [key for key in keys if key not in known]
+    if unknown:
+        sys.exit("Unknown --rehunt solution(s): " + ", ".join(repr(k) for k in unknown))
 for k in keys:
     t = k.rsplit("-", 1)[0]
     st = os.path.join(run, f"out_{t}", "state.json")
@@ -176,7 +216,7 @@ for k in keys:
     print("== rehunt", k)
 PYEOF
 }
-[ -n "$REHUNT" ] && rehunt "$REHUNT"
+if [[ -n "$REHUNT" ]]; then rehunt "$REHUNT" explicit || die "cannot apply --rehunt"; fi
 
 to_rehunt() {   # not reproduced by verify, or rejected by the server (INVALID_TEST / NOT_HACKED)
   python3 - "$RUN" <<'PYEOF'
@@ -215,7 +255,8 @@ for t in discover(tasks):
         hacked = set()
     if any(f"{t.id}-{s}" not in hacked for s in t.wrong):
         left.append(t.id)
-print(" ".join(left))
+for task_id in left:
+    print(task_id)
 PYEOF
 }
 
@@ -278,24 +319,24 @@ for PASS in $(seq 1 "$PASSES"); do
     [ "$(left)" -gt $(( MARGIN + 240 )) ] || { echo "== no time for pass $PASS"; break; }
     BAD="$(to_rehunt)"
     [ -n "$BAD" ] && rehunt "$BAD"
-    IDS_PASS="$(unbroken_tasks)"
-    [ -n "$IDS_PASS" ] || { echo "== every solution has a test: no more passes"; break; }
+    mapfile -t IDS_PASS < <(unbroken_tasks)
+    (( ${#IDS_PASS[@]} > 0 )) || { echo "== every solution has a test: no more passes"; break; }
     SOL=$BASE_SOL
     if (( BASE_SOL > 0 && BASE_SOL < 240000 )); then
       SOL=$(( BASE_SOL * PASS )); [ "$SOL" -gt 240000 ] && SOL=240000
     fi
     export HB_SEED=$(( BASE_SEED + PASS - 1 )) HB_SOL_TOKENS=$SOL
-    echo "== pass $PASS: tasks with unbroken solutions: $IDS_PASS (HB_SEED=$HB_SEED, HB_SOL_TOKENS=$HB_SOL_TOKENS)"
+    echo "== pass $PASS: tasks with unbroken solutions: ${IDS_PASS[*]} (HB_SEED=$HB_SEED, HB_SOL_TOKENS=$HB_SOL_TOKENS)"
   else
-    IDS_PASS="$IDS"
+    IDS_PASS=("${IDS[@]}")
   fi
-  NP=$(echo $IDS_PASS | wc -w)
+  NP=${#IDS_PASS[@]}
   W=$(( CORES / NP )); [ "$W" -lt 2 ] && W=2
   HUNT_LIMIT=$(( HUNT_END - $(date +%s) ))
   (( HUNT_LIMIT > 0 )) || { echo "== search deadline reached before pass $PASS"; break; }
   echo "== pass $PASS: $NP tasks, $W CPU workers each, at most ${HUNT_LIMIT}s; logs: $RUN/log_<task>.txt"
   T0=$(date +%s); PIDS=(); started_pass=1
-  for id in $IDS_PASS; do
+  for id in "${IDS_PASS[@]}"; do
     ( echo "===== pass $PASS =====" >> "$RUN/log_$id.txt"
       until_time "$HUNT_END" python3 -I "$HERE/run.py" hunt --tasks "$TASKS" --only "$id" --work-dir "$RUN/work" \
           --out-dir "$RUN/out_$id" --workers "$W" >> "$RUN/log_$id.txt" 2>&1
