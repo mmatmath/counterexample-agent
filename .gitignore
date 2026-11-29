@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+work/
+out/
+runs/
+.secrets/
+*.token
+*.zip
+/.venv/
+/.pytest_cache/
+/hackbot_run/
+/run-example/
+/run-rng/
+/run-contest/

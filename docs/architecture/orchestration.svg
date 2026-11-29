@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">От архива задач до готового ZIP</title>
+  <desc id="desc">Оркестратор читает условия и решения. Для каждой задачи судья сверяет результаты на одном входе. Упаковщик периодически сохраняет входы в ZIP. Повторную проверку можно отследить по отдельному отчёту.</desc>
+  <defs>
+    <marker id="green" viewBox="0 0 11 12" refX="10" refY="6" markerWidth="11" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 1 L10 6 L0 11 Z" fill="#096859" />
+    </marker>
+    <marker id="rust" viewBox="0 0 11 12" refX="10" refY="6" markerWidth="11" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 1 L10 6 L0 11 Z" fill="#9F432B" />
+    </marker>
+  </defs>
+  <g font-family="Arial, Liberation Sans, sans-serif">
+    <rect x="0" y="0" width="1280" height="720" fill="#F6F6F0" />
+    <rect x="55" y="47" width="60" height="6" fill="#096859" />
+    <text x="55" y="112.3" fill="#152D29" font-size="48" font-weight="700">От архива задач до готового ZIP</text>
+    <text x="57" y="157.9" fill="#445953" font-size="22" font-weight="400">Оркестратор start.sh распаковывает задачи и запускает их параллельно с общим сроком.</text>
+    <rect x="55" y="210" width="246" height="111" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="55" y="210" width="5" height="111" fill="#096859" />
+    <text x="75" y="243.6" fill="#096859" font-size="24" font-weight="700">Архив задач</text>
+    <text x="75" y="279.3" fill="#445953" font-size="20" font-weight="400">Условия, эталоны</text>
+    <text x="75" y="304.3" fill="#445953" font-size="20" font-weight="400">и решения</text>
+    <rect x="55" y="388" width="246" height="111" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="55" y="388" width="5" height="111" fill="#096859" />
+    <text x="75" y="421.6" fill="#096859" font-size="24" font-weight="700">Qwen</text>
+    <text x="75" y="457.3" fill="#445953" font-size="20" font-weight="400">Пишет генераторы</text>
+    <text x="75" y="482.3" fill="#445953" font-size="20" font-weight="400">и входы для проверки</text>
+    <rect x="387" y="192" width="470" height="394" fill="#DFEDE5" stroke="#B9C9BF" stroke-width="1.5" />
+    <text x="409" y="232.4" fill="#096859" font-size="26" font-weight="700">Один процесс на задачу</text>
+    <rect x="409" y="266" width="426" height="84" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="409" y="266" width="5" height="84" fill="#096859" />
+    <text x="429" y="299.6" fill="#096859" font-size="24" font-weight="700">Подготовка</text>
+    <text x="429" y="335.3" fill="#445953" font-size="20" font-weight="400">Валидатор входа и генераторы</text>
+    <path d="M620 350 L620 369" fill="none" stroke="#096859" stroke-width="2.5" marker-end="url(#green)" />
+    <rect x="409" y="370" width="426" height="84" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="409" y="370" width="5" height="84" fill="#096859" />
+    <text x="429" y="403.6" fill="#096859" font-size="24" font-weight="700">Поиск теста</text>
+    <text x="429" y="439.3" fill="#445953" font-size="20" font-weight="400">Примеры, генераторы и идеи Qwen</text>
+    <path d="M620 454 L620 472" fill="none" stroke="#096859" stroke-width="2.5" marker-end="url(#green)" />
+    <rect x="409" y="473" width="426" height="90" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="409" y="473" width="5" height="90" fill="#096859" />
+    <text x="429" y="506.6" fill="#096859" font-size="24" font-weight="700">Локальный судья</text>
+    <text x="429" y="542.3" fill="#445953" font-size="20" font-weight="400">Сверяет вывод решения с эталоном</text>
+    <path d="M301 264 L346 264" fill="none" stroke="#096859" stroke-width="3" />
+    <path d="M346 264 L346 306" fill="none" stroke="#096859" stroke-width="3" />
+    <path d="M346 306 L409 306" fill="none" stroke="#096859" stroke-width="3" marker-end="url(#green)" />
+    <path d="M301 444 L346 444" fill="none" stroke="#096859" stroke-width="3" />
+    <path d="M346 444 L346 414" fill="none" stroke="#096859" stroke-width="3" />
+    <path d="M346 414 L409 414" fill="none" stroke="#096859" stroke-width="3" marker-end="url(#green)" />
+    <rect x="936" y="211" width="287" height="104" fill="#F7E6DD" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="936" y="211" width="5" height="104" fill="#9F432B" />
+    <text x="956" y="244.6" fill="#9F432B" font-size="24" font-weight="700">Первичная находка</text>
+    <text x="956" y="280.3" fill="#445953" font-size="20" font-weight="400">Вход и первая стратегия</text>
+    <rect x="936" y="366" width="287" height="105" fill="#F7E6DD" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="936" y="366" width="5" height="105" fill="#9F432B" />
+    <text x="956" y="399.6" fill="#9F432B" font-size="24" font-weight="700">Перепроверка verify</text>
+    <text x="956" y="435.3" fill="#445953" font-size="20" font-weight="400">Дважды проверяет находку</text>
+    <rect x="936" y="516" width="287" height="108" fill="#F7E6DD" stroke="#B9C9BF" stroke-width="1.5" />
+    <rect x="936" y="516" width="5" height="108" fill="#9F432B" />
+    <text x="956" y="549.6" fill="#9F432B" font-size="24" font-weight="700">Архив hacks.zip</text>
+    <text x="956" y="585.3" fill="#445953" font-size="20" font-weight="400">1-2.in — тестовый вход</text>
+    <text x="956" y="609.3" fill="#445953" font-size="20" font-weight="400">Задача 1, решение 2</text>
+    <path d="M835 518 L892 518" fill="none" stroke="#096859" stroke-width="3" />
+    <path d="M892 518 L892 264" fill="none" stroke="#096859" stroke-width="3" />
+    <path d="M892 264 L936 264" fill="none" stroke="#096859" stroke-width="3" marker-end="url(#green)" />
+    <path d="M1080 315 L1080 365" fill="none" stroke="#9F432B" stroke-width="3" marker-end="url(#rust)" />
+    <path d="M1080 471 L1080 515" fill="none" stroke="#9F432B" stroke-width="3" marker-end="url(#rust)" />
+    <path d="M55 656 L1225 656" fill="none" stroke="#B9C9BF" stroke-width="1" />
+    <text x="55" y="684.8" fill="#445953" font-size="19" font-weight="400">В ZIP хранятся входы. Из-за периодической упаковки часть из них проходит перепроверку уже после сборки архива.</text>
+  </g>
+</svg>

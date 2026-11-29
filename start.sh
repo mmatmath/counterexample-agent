@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+# hackbot: one command for the jury.
+#
+#   export HB_KEY=<team key>          # model API key (TEAM_API_KEY or HACK_TOKEN are used too if HB_KEY is not set)
+#   ./start.sh TASKS --client /path/to/client.py     # find counter-tests and submit them through client.py
+#   ./start.sh TASKS --no-submit                     # only find, verify and pack the ZIP
+#
+# TASKS: a folder of task folders, ONE task folder, a .zip / .tar.gz archive of them, or several of these.
+# A task folder: statement.md (or .pdf/.txt/.html), N-correct.<ext>, N-1.<ext> ... N-5.<ext> (or task.json).
+# Time: the whole run finishes within HB_TIME_BUDGET seconds (default 1620 = 27 min; jury limit 30 min).
+# Found tests are submitted early (after the cheap phase) and then every HB_SUBMIT_EVERY seconds, so a run that
+# is cut off still has its tests on the server. Up to HB_PASSES (default 3) passes while time remains: later
+# passes search only unbroken solutions or tests the server rejected, with new seeds and a larger model budget.
+# Requires Linux or WSL, python3 >= 3.10, g++. Output: $HB_RUN_DIR (default ./hackbot_run).
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+T_START=$(date +%s)
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+INPUTS=(); CLIENT="${HB_CLIENT:-}"; SUBMIT=1; REHUNT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --client) CLIENT="$2"; shift 2 ;;
+    --no-submit) SUBMIT=0; shift ;;
+    --rehunt) REHUNT="$2"; shift 2 ;;   # e.g. 3-2,7-5: drop these hacks and search again
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) INPUTS+=("$1"); shift ;;
+  esac
+done
+[ ${#INPUTS[@]} -gt 0 ] || die "usage: ./start.sh TASKS [--client client.py] [--no-submit]"
+
+# ---- 1. environment, time budget ----
+[ "$(uname -s)" = "Linux" ] || die "run on Linux or inside WSL (CPU/memory limits use rlimit)"
+command -v python3 >/dev/null || die "python3 not found"
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "python3 >= 3.10 required"
+command -v g++ >/dev/null || die "g++ not found (apt install g++)"
+BUDGET="${HB_TIME_BUDGET:-1620}"
+DEADLINE=$(( T_START + BUDGET )); export HB_DEADLINE=$DEADLINE
+MARGIN="${HB_FINAL_MARGIN:-150}"           # seconds kept for the final verify + submission
+left() { echo $(( DEADLINE - $(date +%s) )); }
+RUN="${HB_RUN_DIR:-$PWD/hackbot_run}"
+mkdir -p "$RUN"; RUN="$(cd "$RUN" && pwd)"
+
+# client.py: given, or found next to the tasks / in the current folder / in the repo
+abspath() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
+if [ -z "$CLIENT" ]; then
+  for c in "$PWD/client.py" "$(dirname "${INPUTS[0]}")/client.py" "${INPUTS[0]%/}/../client.py" "$HERE/client.py"; do
+    [ -f "$c" ] && { CLIENT="$c"; break; }
+  done
+fi
+[ -n "$CLIENT" ] && [ -f "$CLIENT" ] && CLIENT="$(abspath "$CLIENT")"
+if [ "$SUBMIT" = 1 ] && { [ -z "$CLIENT" ] || [ ! -f "$CLIENT" ]; }; then
+  echo "WARNING: client.py not found: tests will only be packed (pass --client /path/to/client.py)"; SUBMIT=0
+fi
+[ -n "$CLIENT" ] && export HB_CLIENT="$CLIENT"
+
+# model key: HB_KEY, else TEAM_API_KEY / HACK_TOKEN, else the client's token file
+HB_KEY="${HB_KEY:-${TEAM_API_KEY:-${HACK_TOKEN:-}}}"
+if [ -z "$HB_KEY" ] && [ -n "$CLIENT" ] && [ -f "$(dirname "$CLIENT")/.secrets/participant.token" ]; then
+  HB_KEY="$(cat "$(dirname "$CLIENT")/.secrets/participant.token")"
+fi
+[ -n "$HB_KEY" ] || die "set the model key: export HB_KEY=<team key> (TEAM_API_KEY / HACK_TOKEN work too)"
+export HB_KEY
+# the team key also authorises client.py, unless it has its own token
+if [ -n "$CLIENT" ] && [ -z "${HACK_TOKEN:-}" ] && [ ! -f "$(dirname "$CLIENT")/.secrets/participant.token" ]; then
+  export HACK_TOKEN="$HB_KEY"
+fi
+export HB_API_BASE="${HB_API_BASE:-https://hack-contest.hse-hack-club.ru}"
+export HB_MODEL="${HB_MODEL:-Qwen/Qwen3-Coder-Next}"
+export HB_LLM_PARALLEL="${HB_LLM_PARALLEL:-2}"
+export HB_LLM_TIMEOUT="${HB_LLM_TIMEOUT:-300}"
+echo "== model: $HB_MODEL at $HB_API_BASE"
+echo "== run dir: $RUN; time budget ${BUDGET}s (until $(date -d @$DEADLINE +%T))"
+
+# ---- 2. tasks: folders and/or archives -> one folder of task folders ----
+TASKS="$RUN/tasks_input"
+rm -rf "$TASKS"; mkdir -p "$TASKS"
+k=0
+for x in "${INPUTS[@]}"; do
+  k=$((k + 1))
+  if [ -f "$x" ]; then
+    mkdir -p "$TASKS/in$k"
+    python3 - "$x" "$TASKS/in$k" <<'PYEOF' || die "cannot unpack $x"
+import sys, tarfile, zipfile
+src, dst = sys.argv[1:3]
+if zipfile.is_zipfile(src):
+    zipfile.ZipFile(src).extractall(dst)
+else:
+    tarfile.open(src).extractall(dst)
+PYEOF
+    SRC="$TASKS/in$k"
+  elif [ -d "$x" ]; then
+    SRC="$(cd "$x" && pwd)"
+  else
+    die "not found: $x"
+  fi
+  # copy every task found under SRC (a folder of tasks, a single task, or one wrapping folder)
+  python3 - "$HERE" "$SRC" "$TASKS" <<'PYEOF'
+import os, shutil, sys
+here, src, dst = sys.argv[1:4]
+sys.path.insert(0, here)
+from hb.tasks import discover
+for t in discover(src):
+    target = os.path.join(dst, t.id)
+    if os.path.abspath(t.dir) != os.path.abspath(target) and not os.path.exists(target):
+        shutil.copytree(t.dir, target)
+PYEOF
+  [ -d "$TASKS/in$k" ] && rm -rf "$TASKS/in$k"
+done
+cd "$RUN"
+python3 -I "$HERE/run.py" inspect --tasks "$TASKS" --work-dir "$RUN/work" --out-dir "$RUN/out_inspect" | tee "$RUN/inspect.txt"
+IDS=$(sed -n 's/^task \([^:]*\): dir=.*/\1/p' "$RUN/inspect.txt")
+[ -n "$IDS" ] || die "no tasks recognised in ${INPUTS[*]}"
+N=$(echo "$IDS" | wc -w)
+
+# ---- 3. exact limits (TL, TLE threshold, input size) from the judge ----
+if [ -n "$CLIENT" ]; then
+  if timeout 60 python3 "$CLIENT" problems > "$RUN/problems.json" 2>/dev/null && python3 -c "import json,sys; json.load(open(sys.argv[1]))['problems']" "$RUN/problems.json" 2>/dev/null; then
+    export HB_PROBLEMS_JSON="$RUN/problems.json"; echo "== judge limits: $RUN/problems.json"
+  else
+    echo "== judge limits unavailable, limits are parsed from the statements"
+  fi
+fi
+
+# ---- helpers: rehunt, what to search again, submission of a snapshot ----
+rehunt() {
+  python3 - "$RUN" "$1" <<'PYEOF'
+import json, os, sys
+run, keys = sys.argv[1], [k.strip() for k in sys.argv[2].split(",") if k.strip()]
+for k in keys:
+    t = k.rsplit("-", 1)[0]
+    st = os.path.join(run, f"out_{t}", "state.json")
+    if os.path.exists(st):
+        d = json.load(open(st))
+        d["hacks"].pop(k, None)
+        d.get("candidates", {}).pop(k, None)
+        json.dump(d, open(st, "w"), indent=1)
+    for sub in ("hacks", "candidates"):
+        f = os.path.join(run, f"out_{t}", sub, k + ".in")
+        if os.path.exists(f):
+            os.replace(f, f + ".rejected")
+    print("== rehunt", k)
+PYEOF
+}
+[ -n "$REHUNT" ] && rehunt "$REHUNT"
+
+to_rehunt() {   # not reproduced by verify, or rejected by the server (INVALID_TEST / NOT_HACKED)
+  python3 - "$RUN" <<'PYEOF'
+import glob, json, os, sys
+run = sys.argv[1]
+bad = set()
+for st in glob.glob(os.path.join(run, "out_*", "state.json")):
+    try:
+        for k, v in json.load(open(st))["hacks"].items():
+            if v.get("verified") is False:
+                bad.add(k)
+    except Exception:
+        pass
+srv = os.path.join(run, "final", "final_server_results.json")
+if os.path.exists(srv):
+    for k, v in json.load(open(srv)).items():
+        if str(v).upper() in ("INVALID_TEST", "NOT_HACKED"):
+            bad.add(k)
+print(",".join(sorted(bad)))
+PYEOF
+}
+
+unbroken_tasks() {
+  python3 - "$RUN" "$TASKS" "$HERE" <<'PYEOF'
+import json, os, sys
+run, tasks, here = sys.argv[1:4]
+sys.path.insert(0, here)
+from hb.tasks import discover
+left = []
+for t in discover(tasks):
+    st = os.path.join(run, f"out_{t.id}", "state.json")
+    try:
+        hacked = set(json.load(open(st))["hacks"]) if os.path.exists(st) else set()
+    except Exception:
+        hacked = set()
+    if any(f"{t.id}-{s}" not in hacked for s in t.wrong):
+        left.append(t.id)
+print(" ".join(left))
+PYEOF
+}
+
+DRY=""; [ "$SUBMIT" = 1 ] || DRY="--dry"
+submit_snapshot() {   # $1 label, $2 seconds to wait for verdicts, $3 hard limit (s), $4 "wait" = queue for the lock
+  (
+    if [ "${4:-}" = wait ]; then flock -w "$3" 9 || exit 0; else flock -n 9 || exit 0; fi
+    S="$RUN/snap"; rm -rf "$S"; mkdir -p "$S"
+    for d in "$RUN"/out_*; do [ -d "$d" ] && [ "$(basename "$d")" != out_inspect ] && cp -r "$d" "$S/" 2>/dev/null; done
+    [ -n "$(find "$S" \( -path "*/hacks/*.in" -o -path "*/candidates/*.in" \) -print -quit)" ] || exit 0
+    HB_SUBMIT_WAIT="$2" HB_SUBMIT_RETRIES=2 timeout "$3" \
+      python3 -I "$HERE/tools/final_submit.py" "$RUN/final" "$S"/out_* --tasks "$TASKS" $DRY > "$RUN/submit_$1.txt" 2>&1
+    cp "$RUN/submit_$1.txt" "$RUN/final_report.txt"
+    echo "== submitted ($1): $(grep -m1 'tests (' "$RUN/submit_$1.txt")"
+  ) 9>"$RUN/.submit.lock"
+}
+
+# periodic submission: whatever is found so far is on the server even if the run is cut off
+( sleep "${HB_FIRST_SUBMIT:-300}"
+  while [ "$(left)" -gt $(( MARGIN + 30 )) ]; do
+    submit_snapshot "t$(( $(date +%s) - T_START ))" 15 120
+    sleep "${HB_SUBMIT_EVERY:-240}"
+  done ) &
+SUBMITTER=$!
+
+# ---- 4. passes ----
+PASSES="${HB_PASSES:-3}"
+BASE_SEED="${HB_SEED:-0}"
+BASE_SOL="${HB_SOL_TOKENS:-80000}"
+CORES=$(nproc)
+for PASS in $(seq 1 "$PASSES"); do
+  if [ "$PASS" -gt 1 ]; then
+    [ "$(left)" -gt $(( MARGIN + 240 )) ] || { echo "== no time for pass $PASS"; break; }
+    BAD="$(to_rehunt)"
+    [ -n "$BAD" ] && rehunt "$BAD"
+    IDS_PASS="$(unbroken_tasks)"
+    [ -n "$IDS_PASS" ] || { echo "== every solution has a test: no more passes"; break; }
+    SOL=$(( BASE_SOL * PASS )); [ "$SOL" -gt 240000 ] && SOL=240000
+    export HB_SEED=$(( BASE_SEED + PASS - 1 )) HB_SOL_TOKENS=$SOL
+    echo "== pass $PASS: tasks with unbroken solutions: $IDS_PASS (HB_SEED=$HB_SEED, HB_SOL_TOKENS=$HB_SOL_TOKENS)"
+  else
+    IDS_PASS="$IDS"
+  fi
+  NP=$(echo $IDS_PASS | wc -w)
+  W=$(( CORES / NP )); [ "$W" -lt 2 ] && W=2
+  HUNT_LIMIT=$(( $(left) - MARGIN )); [ "$HUNT_LIMIT" -lt 30 ] && HUNT_LIMIT=30
+  echo "== pass $PASS: $NP tasks, $W CPU workers each, at most ${HUNT_LIMIT}s; logs: $RUN/log_<task>.txt"
+  T0=$(date +%s); PIDS=()
+  for id in $IDS_PASS; do
+    ( echo "===== pass $PASS =====" >> "$RUN/log_$id.txt"
+      timeout -s TERM "$HUNT_LIMIT" python3 -I "$HERE/run.py" hunt --tasks "$TASKS" --only "$id" --work-dir "$RUN/work" \
+          --out-dir "$RUN/out_$id" --workers "$W" >> "$RUN/log_$id.txt" 2>&1
+      L=$(( $(left) - 100 ))
+      [ "$L" -gt 20 ] && timeout -s TERM "$L" python3 -I "$HERE/run.py" verify --tasks "$TASKS" --only "$id" \
+          --work-dir "$RUN/work" --out-dir "$RUN/out_$id" >> "$RUN/log_$id.txt" 2>&1
+      echo "== task $id pass $PASS finished: $(grep -c '\[+\]' "$RUN/log_$id.txt") hacks so far" ) &
+    PIDS+=($!)
+  done
+  wait "${PIDS[@]}"
+  echo "== pass $PASS took $(( $(date +%s) - T0 ))s, $(left)s left"
+  if [ "$(left)" -gt $(( MARGIN + 60 )) ]; then
+    submit_snapshot "pass$PASS" 30 150 wait
+  fi
+done
+
+# ---- 5. final submission (always) ----
+kill "$SUBMITTER" 2>/dev/null; wait "$SUBMITTER" 2>/dev/null
+HARD=$(( $(left) - 10 )); [ "$HARD" -lt 30 ] && HARD=30
+W_FINAL=$(( HARD - 40 )); [ "$W_FINAL" -gt 60 ] && W_FINAL=60; [ "$W_FINAL" -lt 5 ] && W_FINAL=5
+submit_snapshot "final" "$W_FINAL" "$HARD" wait
+cat "$RUN/final_report.txt" 2>/dev/null | tail -40
+echo "== total $(( $(date +%s) - T_START ))s (budget ${BUDGET}s)"
+echo "== ZIP: $(ls "$RUN"/final/submissions/*.zip "$RUN"/final/hacks.zip 2>/dev/null | tail -1)"
