@@ -290,7 +290,24 @@ class Hunter:
                 out.append(b[last:m.start()] + str(nv).encode())
                 last = m.end()
             out.append(b[last:])
-            return b"".join(out) if changed else None
+            res = b"".join(out)
+            if len(toks) >= 2 and rnd.random() < 0.34:
+                # relations between fields: copy one field's value (or +-1) into another field
+                t2 = list(num.finditer(res))
+                if len(t2) >= 2:
+                    k = rnd.randint(1, 3)
+                    for _ in range(k):
+                        t2 = list(num.finditer(res))
+                        src, dst = rnd.sample(range(len(t2)), 2)
+                        if rnd.random() < 0.5:     # prefer nearby fields (same line / record)
+                            dst = min(len(t2) - 1, max(0, src + rnd.choice((-2, -1, 1, 2))))
+                            if dst == src:
+                                continue
+                        v = int(t2[src].group()) + rnd.choice((0, 0, 0, -1, 1))
+                        m = t2[dst]
+                        res = res[:m.start()] + str(v).encode() + res[m.end():]
+                    changed = changed or res != b
+            return res if changed and res != b else None
 
         deadline = time.time() + seconds
         stats = {"tests": 0, "invalid": 0, "dup": 0}
