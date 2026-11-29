@@ -27,6 +27,7 @@ class Config:
     stack_mb: int = _env("HB_STACK_MB", 256, int)           # stack limit for solutions (judge value unknown!)
     problems_json: str = _env("HB_PROBLEMS_JSON", "")       # output of `client.py problems` (exact TL / TLE threshold)
     raw_seconds: float = _env("HB_RAW_SECONDS", 60, float)  # per task: format-level fuzzing (anti-generator-bias)
+    seed: int = _env("HB_SEED", 0, int)                     # RNG offset for repeated experiments; 0 = default
 
     # --- search budgets ---
     stress_seconds: float = _env("HB_STRESS_SECONDS", 90, float)   # per task, cheap random stress

@@ -13,12 +13,15 @@ secs = sys.argv[3] if len(sys.argv) > 3 else "240"
 man = {m["id"]: m for m in json.load(open(f"{H}/bench200_judges/manifest.json"))}
 ev = json.load(open(sorted(glob.glob(f"{H}/runs/b200_1/out*/bench_eval.json"))[0]))["per_target"]
 U = sorted(k for k, v in ev.items() if not v.startswith("CONFIRMED") and not man[k.rsplit("-", 1)[0]].get("multi_by_statement"))
-json.dump(U, open(f"{H}/runs/hyp_U.json", "w"))
+if os.path.exists(f"{H}/runs/hyp_U.json"):   # repeated runs: the SAME pool as the first experiment
+    U = json.load(open(f"{H}/runs/hyp_U.json"))
+else:
+    json.dump(U, open(f"{H}/runs/hyp_U.json", "w"))
 tasks = sorted({k.rsplit("-", 1)[0] for k in U}, key=int)
 R = f"runs/hyp_{name}"
 shutil.rmtree(R, ignore_errors=True)
 os.makedirs(R)
-print(f"{name}: roles={roles}, |U|={len(U)} targets in {len(tasks)} tasks", flush=True)
+print(f"{name}: roles={roles}, HB_SEED={os.environ.get('HB_SEED', '0')}, |U|={len(U)} targets in {len(tasks)} tasks", flush=True)
 procs = []
 key = open(f"{H}/.secrets/aitunnel.key").read().strip()
 env = dict(os.environ, HB_KEY=key, HB_API_BASE="https://api.aitunnel.ru", HB_MODEL="qwen3-coder-next",
@@ -59,7 +62,7 @@ for f in glob.glob(f"{R}/out_*/log.jsonl"):
         e = json.loads(l)
         if e.get("kind") == "llm":
             tok += e.get("tokens_in", 0) + e.get("tokens_out", 0)
-summary = {"name": name, "roles": roles, "U": len(U), "broken": len(broken), "invalid": len(invalid),
+summary = {"name": name, "roles": roles, "seed": int(os.environ.get("HB_SEED", "0")), "U": len(U), "broken": len(broken), "invalid": len(invalid),
            "broken_keys": broken, "invalid_keys": invalid, "tokens": tok, "wall_s": round(time.time() - t0)}
 json.dump(summary, open(f"{R}/summary.json", "w"), indent=1)
 print(json.dumps(summary))

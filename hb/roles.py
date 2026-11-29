@@ -615,7 +615,7 @@ if __name__ == "__main__":
         seeds = list(self.prep.sample_inputs()) + list(self.h.corpus)
         if self.h.gen is not None:
             for s in range(16):
-                g = run(self.h.gen, b"", tl=10, ml_mb=2048, args=(str(700000 + s), ("tiny", "small", "edge")[s % 3]))
+                g = run(self.h.gen, b"", tl=10, ml_mb=2048, args=(str(700000 + s + 1000 * self.cfg.seed), ("tiny", "small", "edge")[s % 3]))
                 if g.ok and g.out.strip():
                     seeds.append(g.out)
         seeds = [s for s in seeds if s.strip() and len(s) < 20000]
@@ -637,7 +637,8 @@ if __name__ == "__main__":
         def job(_):
             with lock:
                 counter[0] += 1
-                rnd = random.Random(counter[0] * 7919 + int(sol) if str(sol).isdigit() else counter[0])
+                rnd = random.Random((counter[0] * 7919 + int(sol) if str(sol).isdigit() else counter[0])
+                                    + 10 ** 9 * self.cfg.seed)
                 base = rnd.choice(queue[-30:]) if rnd.random() < 0.7 else rnd.choice(queue)
             inp = C.mutate(base, rnd, vocab)
             if not inp or not inp.strip():

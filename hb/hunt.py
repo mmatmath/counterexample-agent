@@ -60,7 +60,7 @@ class Hunter:
         os.makedirs(self.hack_dir, exist_ok=True)
         self.alive = {s for s in judge.wrongs if not state.hacked(f"{task.id}-{s}")}
         self.lock = threading.Lock()
-        self.seed_base = 0
+        self.seed_base = cfg.seed * 10 ** 7
         self.stress_summary = []      # (strategy, modes, tests) of every stress run on this task
         self.best_slowdown = {}       # sol -> best wrong/author time ratio seen on max tests
         self._facts = {}              # sol -> list of facts from real runs (fed back to the model)
@@ -244,7 +244,7 @@ class Hunter:
                 seeds += list(self.corpus)
         if self.gen is not None and not corpus_only:
             for s in range(12):
-                g = run(self.gen, b"", tl=10, ml_mb=2048, args=(str(900000 + s), ("tiny", "small")[s % 2]))
+                g = run(self.gen, b"", tl=10, ml_mb=2048, args=(str(900000 + s + 1000 * self.cfg.seed), ("tiny", "small")[s % 2]))
                 if g.ok and g.out.strip() and len(g.out) < 4000:
                     seeds.append(g.out)
         seeds = [s for s in seeds if num.search(s)]
@@ -255,7 +255,7 @@ class Hunter:
         for s in seeds:
             seen.update(int(m.group()) for m in num.finditer(s))
         vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)) | getattr(self, "extra_vocab", set()))
-        rnd = _r.Random(1234)
+        rnd = _r.Random(1234 + 7919 * self.cfg.seed)
         # boundary LENGTHS: 32/64-bit type limits, the CPython 4300-digit int<->str limit, and every length bound
         # stated in THIS statement ("не более K цифр", "at most K digits") -- nothing task-specific in the code
         lengths = [10, 11, 19, 20, 4301] + sorted({k + d for k in length_bounds(self.statement) for d in (-1, 0)
