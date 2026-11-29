@@ -5,6 +5,7 @@ Manual override: put gen.py / validator.py / checker.py into the task folder and
 import json
 import os
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from . import prompts as P
@@ -13,6 +14,38 @@ from .compare import same_answer
 from .llm import extract_code, extract_json
 
 MODES = ("tiny", "small", "edge", "max")
+
+
+MATH_GENERATOR = """Design a seeded generator of mathematically diverse legal inputs for this olympiad problem.
+
+Statement
+{statement}
+
+Extracted constraints (check these against the full statement)
+{constraints}
+
+Interface: python3 gen.py SEED MODE prints exactly one complete valid input to stdout.
+Use random.Random(int(SEED)) for reproducibility and vary both structure and values across seeds.
+Implement these modes inside the legal domain, respecting aggregate limits across cases:
+- tiny: cover the smallest legal instances, ties and boundary values; include cases easy to verify by hand.
+- small: vary ordering, ties, signs, dimensions and symmetry when the statement permits them.
+- edge: construct inputs backwards from different solution structures, for example an optimum in the interior
+  or at an endpoint, several optimal witnesses, alternating segments, or feasible and infeasible instances.
+- max: scale several mathematically distinct constructions to the largest legal instances that fit the input
+  size limit. Use buffered output and finish generation in under three seconds.
+
+Use the provided Python library via import genlib as G when applicable. It provides G.array(n, lo, hi, rng, kind),
+G.permutation(n, rng), G.split_sum(total, parts, rng), G.tree_edges(n, rng, shape), G.connected_graph(n, m, rng),
+G.dag_edges(n, m, rng), G.string(n, rng, alphabet, kind), G.lines(*rows), and G.edges_text(edges).
+Implement the exact input grammar, including all guarantees and sums of sizes. Explain how the constructions
+stay valid in at most ten lines, then return the complete generator in one Python code block.
+{feedback}"""
+
+MATH_GENERATOR_FOCI = (
+    "Cover small exact instances and legal boundary values systematically.",
+    "Build families backwards from contrasting feasible answers, optima or witnesses.",
+    "Construct combinatorially different families; vary symmetry, order and multiplicities where applicable.",
+)
 
 
 def _regex_limits(statement):
@@ -161,6 +194,7 @@ class Prep:
         self.build = os.path.join(wdir, "build")
         os.makedirs(self.build, exist_ok=True)
         self.spec = {}
+        self._probe_lock = threading.Lock()
 
     def msgs(self, user):
         return [{"role": "system", "content": P.SYSTEM}, {"role": "user", "content": user}]
@@ -207,28 +241,84 @@ class Prep:
         return out
 
     # ---------------- validator ----------------
+    def get_validators(self, verify=False):
+        """Build independent reviewers concurrently. Verification reopens the same accepted slots."""
+        slots = {"validator": 0, "validator_2": 5}
+        manifest = os.path.join(self.wdir, "validators.json")
+        if verify and os.path.isfile(manifest):
+            with open(manifest) as f:
+                names = json.load(f)
+            validators = []
+            for name in names:
+                program = self.get_validator(name + ".py", slots[name])
+                if program is None:
+                    raise FileNotFoundError(f"saved validator {name} is missing in {self.wdir}")
+                validators.append(program)
+            return validators
+
+        dual = int(os.environ.get("HB_VALIDATORS", "1")) >= 2
+        if verify:  # old work directories predate the manifest
+            dual = dual or os.path.isfile(os.path.join(self.wdir, "validator_2.py"))
+        if dual:
+            with ThreadPoolExecutor(2) as pool:
+                jobs = {name: pool.submit(self.get_validator, name + ".py", offset)
+                        for name, offset in slots.items()}
+                programs = {}
+                for name, job in jobs.items():
+                    try:
+                        programs[name] = job.result()
+                    except Exception as e:
+                        self.log.event("error", task=self.task.id, where=name, err=repr(e))
+        else:
+            programs = {"validator": self.get_validator()}
+        accepted = {}
+        sources = set()
+        for name, program in programs.items():
+            if program is None:
+                continue
+            with open(program.src, "rb") as f:
+                source = f.read()
+            if source not in sources:
+                accepted[name] = program
+                sources.add(source)
+        if not verify:
+            tmp = manifest + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(list(accepted), f)
+            os.replace(tmp, manifest)
+        return list(accepted.values())
+
     def get_validator(self, name="validator.py", offset=0):
         """offset > 0: an independent second validator (other samples of the model), saved under `name`."""
+        slot = name[:-3]
+        build = os.path.join(self.build, slot)
+        os.makedirs(build, exist_ok=True)
         manual = os.path.join(self.task.dir, "validator.py")
         if offset == 0 and os.path.exists(manual):
-            return compile_program(manual, self.build, "validator")
+            return compile_program(manual, build, slot)
         cached = os.path.join(self.wdir, name)
         if os.path.exists(cached):
-            return compile_program(cached, self.build, name[:-3])
+            return compile_program(cached, build, slot)
         if not self.llm:
             return None
         samples = self.sample_inputs()
         negatives = negative_probes(samples)
         if os.environ.get("HB_GUARANTEE_PROBES", "1") != "0":   # measured: 9/18 invalid caught vs 6/18, 1/22 valid lost
-            negatives = negatives + self.guarantee_violations()
+            with self._probe_lock:
+                negatives = negatives + self.guarantee_violations()
+        perspective = ""
+        if offset:
+            perspective = ("\nWork independently as the mathematical constraints reviewer. Derive the input grammar "
+                           "from the original statement. Check cardinalities, inclusive boundary cases, and relations "
+                           "between fields. Distinguish input constraints from conditions required of the answer.\n")
         feedback, fallback = "", None
         for attempt in range(3):
             cands = self._sample_code(P.VALIDATOR.format(statement=self.statement, constraints=self.constraints,
                                                          guarantees=statement_guarantees(self.statement),
-                                                         feedback=feedback), n=2, tag="validator", attempt=attempt + offset)
+                                                         feedback=perspective + feedback), n=2, tag=slot, attempt=attempt + offset)
             problems, lax = [], []
             for code in cands:
-                p = compile_program(_write_code(os.path.join(self.build, "validator_cand.py"), code), self.build, "validator")
+                p = compile_program(_write_code(os.path.join(build, "candidate.py"), code), build, slot)
                 bad = []
                 for i, s in enumerate(samples):
                     r = run(p, s, tl=10, ml_mb=2048)
@@ -245,21 +335,21 @@ class Prep:
                             for why, inp in negatives if run(p, inp, tl=10, ml_mb=2048).ok]
                 if not accepted:
                     _write_code(cached, code)
-                    self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=True,
+                    self.log.event("prep", task=self.task.id, what=slot, attempt=attempt, ok=True,
                                    negatives=len(negatives))
-                    return compile_program(cached, self.build, "validator")
+                    return compile_program(cached, build, slot)
                 fallback = fallback or code
                 lax.extend(accepted)
             if fallback and attempt >= 1:
                 break
             feedback = ("\nYour previous validator was wrong:\n" + "\n".join((problems + lax)[:6]) +
                         "\nFix it (check the exact number of tokens / lines the format requires).\n")
-            self.log.event("prep", task=self.task.id, what="validator", attempt=attempt, ok=False,
+            self.log.event("prep", task=self.task.id, what=slot, attempt=attempt, ok=False,
                            problems=(problems + lax)[:6])
         if fallback:
             _write_code(cached, fallback)
-            self.log.event("prep", task=self.task.id, what="validator", ok=True, lax=True)
-            return compile_program(cached, self.build, "validator")
+            self.log.event("prep", task=self.task.id, what=slot, ok=True, lax=True)
+            return compile_program(cached, build, slot)
         return None
 
 
@@ -287,7 +377,7 @@ class Prep:
         return self._gviol
 
     # ---------------- generator ----------------
-    def get_generator(self, validator, author, tl):
+    def get_generator(self, validator, author, tl, extra_validators=()):
         manual = os.path.join(self.task.dir, "gen.py")
         if os.path.exists(manual):
             return compile_program(manual, self.build, "gen")
@@ -300,10 +390,14 @@ class Prep:
         # sample (one covers the structure that breaks a solution, another does not); stress then round-robins seeds
         # over all of them (HB_GEN_ENSEMBLE, default 2). See README "Ансамбль генераторов" for the measurement.
         k = max(1, int(os.environ.get("HB_GEN_ENSEMBLE", 2)))   # 2 = what was measured; usually one sample pair
+        math_review = "math_review" in {role.strip() for role in self.cfg.roles.split(",")}
+        prompt = MATH_GENERATOR if math_review else P.GENERATOR
         feedback, best, best_score, good, seen = "", None, -1, [], set()
         for attempt in range(4):
-            cands = self._sample_code(P.GENERATOR.format(statement=self.statement, constraints=self.constraints,
-                                                         feedback=feedback), n=2, tag="gen", attempt=attempt)
+            n = min(max(2, k - len(good)), self.cfg.llm_parallel) if math_review else 2
+            cands = self._sample_code(prompt.format(statement=self.statement, constraints=self.constraints,
+                                                    feedback=feedback), n=n, tag="gen", attempt=attempt,
+                                      perspectives=MATH_GENERATOR_FOCI if math_review else ())
             problems = []
             for code in cands:
                 if code in seen:
@@ -311,7 +405,7 @@ class Prep:
                 seen.add(code)
                 p = compile_program(_write_code(os.path.join(self.build, f"gen_cand{attempt}_{len(seen)}.py"), code),
                                     self.build, "gen")
-                score, probs = self.check_generator(p, validator, author, tl)
+                score, probs = self.check_generator(p, validator, author, tl, extra_validators=extra_validators)
                 problems += probs
                 if score > best_score:
                     best, best_score = code, score
@@ -337,9 +431,10 @@ class Prep:
         self.log.event("prep", task=self.task.id, what="generator_ensemble", size=len(paths))
         return compile_program(cached, self.build, "gen")
 
-    def check_generator(self, gen, validator, author, tl, per_mode=4):
+    def check_generator(self, gen, validator, author, tl, per_mode=4, extra_validators=()):
         """Score = share of (mode, seed) runs that produce a valid test the author solves within TL."""
         good, total, problems = 0, 0, []
+        validators = ([validator] if validator is not None else []) + list(extra_validators)
         for mode in MODES:
             for seed in range(per_mode):
                 total += 1
@@ -347,12 +442,16 @@ class Prep:
                 if not g.ok or not g.out.strip():
                     problems.append(f"mode={mode} seed={seed}: generator crashed/empty: {g.err.decode(errors='replace')[-300:]}")
                     continue
-                if validator is not None:
-                    v = run(validator, g.out, tl=10, ml_mb=2048)
+                rejection = None
+                for reviewer in validators:
+                    v = run(reviewer, g.out, tl=10, ml_mb=2048)
                     if not v.ok:
-                        problems.append(f"mode={mode} seed={seed}: INVALID test ({v.err.decode(errors='replace')[-200:].strip()}); "
-                                        f"test starts with: {g.out[:200]!r}")
-                        continue
+                        rejection = f"{reviewer.name}: {v.err.decode(errors='replace')[-200:].strip()}"
+                        break
+                if rejection is not None:
+                    problems.append(f"mode={mode} seed={seed}: INVALID test ({rejection}); "
+                                    f"test starts with: {g.out[:200]!r}")
+                    continue
                 a = run(author, g.out, tl=max(tl * 3, 5), ml_mb=2048)
                 if not a.ok:
                     problems.append(f"mode={mode} seed={seed}: author solution {a.status} on this test, the test is probably invalid; "
@@ -576,12 +675,17 @@ Requirements:
         return out
 
     # ---------------- helpers ----------------
-    def _sample_code(self, prompt, n, tag, attempt):
-        if os.environ.get("HB_DEADLINE") and tag in ("validator", "checker", "checker_value"):
+    def _sample_code(self, prompt, n, tag, attempt, perspectives=()):
+        if os.environ.get("HB_DEADLINE") and tag in ("validator", "validator_2", "checker", "checker_value"):
             # jury run: wall time, not tokens, is the limit -> more parallel samples per round, fewer rounds
             n = max(n, int(os.environ.get("HB_SAMPLES", 3)))
         def one(i):
-            text = self.llm.chat(self.msgs(prompt), temperature=0.4 + 0.3 * i, sample=attempt * 10 + i,
+            design = prompt
+            temp_index = i
+            if perspectives:
+                design += "\nGenerator design focus: " + perspectives[(attempt + i) % len(perspectives)]
+                temp_index %= len(perspectives)
+            text = self.llm.chat(self.msgs(design), temperature=0.4 + 0.3 * temp_index, sample=attempt * 10 + i,
                                  tag=f"{self.task.id}:{tag}")
             lang, code = extract_code(text, prefer=("python", "py"))
             return code if lang == "py" else None

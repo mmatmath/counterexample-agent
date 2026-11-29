@@ -107,7 +107,7 @@ def server_limits(cfg, task_id):
     return None
 
 
-def setup_task(cfg, llm, log, task):
+def setup_task(cfg, llm, log, task, verify=False):
     """Compile everything and prepare validator/generator/checker. Returns (Hunter, Prep) or None."""
     wdir = os.path.join(cfg.work_dir, f"task_{task.id}")
     build = os.path.join(wdir, "build")
@@ -184,23 +184,20 @@ def setup_task(cfg, llm, log, task):
         log.say(f"task {task.id}: server limits TL={tl}s TLE-threshold={tle_limit}s ML={ml}MB")
     # a failed model call (API down, deadline) must not drop the task: continue with what exists. Without a
     # validator the author is the only validity check (crash, nondeterminism, answer shape) -- jury mode only.
+    validators = []
     validator = gen = checker = None
     try:
-        validator = prep.get_validator()
-        gen = prep.get_generator(validator, author, tl)
+        validators = prep.get_validators(verify=verify)
+        validator = validators[0] if validators else None
+        gen = prep.get_generator(validator, author, tl, extra_validators=validators[1:])
         checker = prep.get_checker(author, gen, tl)
     except Exception as e:
         log.say(f"task {task.id}: tool preparation stopped ({e!r}); validator={validator is not None} gen={gen is not None}")
         log.event("error", task=task.id, where="prepare", err=repr(e))
-        if not os.environ.get("HB_DEADLINE"):
+        if verify or not os.environ.get("HB_DEADLINE"):
             raise
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
-    if validator is not None and int(os.environ.get("HB_VALIDATORS", "1")) >= 2:
-        try:   # an independent second validator: inputs must satisfy both (off by default)
-            v2 = prep.get_validator(name="validator_2.py", offset=5)
-            judge.extra_validators = [v2] if v2 is not None else []
-        except Exception as e:
-            log.event("error", task=task.id, where="validator_2", err=repr(e))
+    judge.extra_validators = validators[1:]
     try:
         judge.schema = prep.get_schema()
     except Exception as e:   # optional second validator: never let it break the run
@@ -225,7 +222,7 @@ def setup_task(cfg, llm, log, task):
     if spec.get("multiple_answers") and checker is None:
         judge.wa_trusted = False
         log.say(f"task {task.id}: multiple answers and no checker -> only RE/TLE hacks")
-    log.event("setup", task=task.id, tl=tl, ml=ml, validator=validator is not None, generator=gen is not None,
+    log.event("setup", task=task.id, tl=tl, ml=ml, validator=validator is not None, validators=len(validators), generator=gen is not None,
               checker=checker is not None, multiple_answers=bool(spec.get("multiple_answers")),
               wrong=sorted(wrongs), samples=len(prep.sample_inputs()))
     log.say(f"task {task.id}: TL={tl}s ML={ml}MB validator={'yes' if validator else 'NO'} "
@@ -319,7 +316,7 @@ def cmd_hunt(a, cfg, log, do_submit=False):
                         time.sleep(30)
                 if sol not in h.alive:
                     return "stop"
-                if llm and role not in CPU_ROLES and llm.used(h.key(sol)) >= cfg.sol_tokens:
+                if llm and role not in CPU_ROLES and cfg.token_limit_reached(llm.used(h.key(sol)), cfg.sol_tokens):
                     log.say(f"{h.key(sol)}: token budget per solution spent ({llm.used(h.key(sol))}), skip {role}")
                     log.event("sol_budget", task=h.task.id, sol=sol, role=role, used=llm.used(h.key(sol)))
                     return None
@@ -337,9 +334,7 @@ def cmd_hunt(a, cfg, log, do_submit=False):
                     log.say(f"{h.key(sol)}: role {role} failed: {e!r}")
                     log.event("error", task=h.task.id, sol=sol, where=role, err=repr(e))
                 log.event("role_done", task=h.task.id, sol=sol, role=role, seconds=round(time.time() - t0, 1),
-                          hacked=sol not in h.alive)
-                if sol not in h.alive:
-                    log.say(f"  [+] {h.key(sol)} broken by role {role}")
+                          solution_solved=sol not in h.alive)
 
 
             cpu = [r for r in roles if r in CPU_ROLES]
@@ -448,8 +443,16 @@ def cmd_verify(a, cfg, log):
     for tid, items in sorted(by_task.items(), key=lambda x: int(x[0]) if x[0].isdigit() else x[0]):
         if tid not in tasks:
             continue
-        h = setup_task(cfg, None, log, tasks[tid])
-        if h is None:
+        try:
+            h = setup_task(cfg, None, log, tasks[tid], verify=True)
+            if h is None:
+                raise ValueError("task setup failed")
+        except Exception as e:
+            log.event("error", task=tid, where="verify_setup", err=repr(e))
+            for key, _ in items:
+                res[key] = {"verdict": hacks[key]["verdict"], "rechecks": [], "notes": [str(e)], "stable": False}
+                hacks[key]["verified"] = False
+            bad += len(items)
             continue
         judge = h.judge
         for key, sol in items:
@@ -493,7 +496,7 @@ def main():
     ap.add_argument("--stress-seconds", type=float)
     ap.add_argument("--max-seconds", type=float)
     ap.add_argument("--llm-rounds", type=int)
-    ap.add_argument("--roles", help="comma list, in order: tle,probe,lens,diverge,analyst (default from HB_ROLES)")
+    ap.add_argument("--roles", help="comma-separated roles, including math_review (default from HB_ROLES)")
     ap.add_argument("--token-budget", type=int)
     ap.add_argument("--work-dir")
     ap.add_argument("--out-dir")

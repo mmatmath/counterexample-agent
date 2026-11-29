@@ -126,7 +126,7 @@ class Judge:
             return "WA", w
         return None, w
 
-    def confirm(self, sol, inp):
+    def confirm(self, sol, inp, *, observations=False):
         """Full re-check before a test is saved: validator, author fits TL, wrong fails twice for TLE."""
         if len(inp) > self.max_input_bytes:
             return None, f"input is {len(inp)} bytes > judge limit {self.max_input_bytes}"
@@ -147,6 +147,9 @@ class Judge:
                 return None, "independent naive solution disagrees with the author (input violates a guarantee?)"
         v, w = self.verdict(sol, inp, a)
         if v is None:
+            if observations:
+                return None, (f"no difference confirmed: reference {a.out[:100]!r}, candidate {w.out[:100]!r}, "
+                              f"CPU {a.time:.3f}s and {w.time:.3f}s, TL {self.tl:g}s")
             return None, "passes"
         if v == "TLE":
             v2, _ = self.verdict(sol, inp, a)

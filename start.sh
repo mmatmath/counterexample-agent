@@ -69,6 +69,12 @@ export HB_API_BASE="${HB_API_BASE:-https://hack-contest.hse-hack-club.ru}"
 export HB_MODEL="${HB_MODEL:-Qwen/Qwen3-Coder-Next}"
 export HB_LLM_PARALLEL="${HB_LLM_PARALLEL:-12}"
 export HB_GEN_ENSEMBLE="${HB_GEN_ENSEMBLE:-3}"   # the organisers raised the parallel-request limit
+export HB_ROLES="${HB_ROLES:-math_review}"
+if [ "$HB_ROLES" = math_review ]; then
+  export HB_VALIDATORS="${HB_VALIDATORS:-2}"
+  export HB_RAW_SECONDS="${HB_RAW_SECONDS:-0}"
+  export HB_TOKEN_BUDGET="${HB_TOKEN_BUDGET:-0}" HB_SOL_TOKENS="${HB_SOL_TOKENS:-0}"
+fi
 export HB_LLM_TIMEOUT="${HB_LLM_TIMEOUT:-300}"
 echo "== model: $HB_MODEL at $HB_API_BASE"
 echo "== run dir: $RUN; time budget ${BUDGET}s (until $(date -d @$DEADLINE +%T))"
@@ -219,7 +225,10 @@ for PASS in $(seq 1 "$PASSES"); do
     [ -n "$BAD" ] && rehunt "$BAD"
     IDS_PASS="$(unbroken_tasks)"
     [ -n "$IDS_PASS" ] || { echo "== every solution has a test: no more passes"; break; }
-    SOL=$(( BASE_SOL * PASS )); [ "$SOL" -gt 240000 ] && SOL=240000
+    SOL=$BASE_SOL
+    if (( BASE_SOL > 0 && BASE_SOL < 240000 )); then
+      SOL=$(( BASE_SOL * PASS )); [ "$SOL" -gt 240000 ] && SOL=240000
+    fi
     export HB_SEED=$(( BASE_SEED + PASS - 1 )) HB_SOL_TOKENS=$SOL
     echo "== pass $PASS: tasks with unbroken solutions: $IDS_PASS (HB_SEED=$HB_SEED, HB_SOL_TOKENS=$HB_SOL_TOKENS)"
   else

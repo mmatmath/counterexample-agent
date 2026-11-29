@@ -18,16 +18,60 @@ class State:
     def __init__(self, out_dir):
         self.path = os.path.join(out_dir, "state.json")
         self.lock = threading.Lock()
-        self.data = json.load(open(self.path)) if os.path.exists(self.path) else {"hacks": {}}
+        self.data = {"hacks": {}}
+        if os.path.exists(self.path):
+            with open(self.path, encoding="utf-8") as f:
+                self.data = json.load(f)
 
     def save(self):
         with self.lock:
-            tmp = self.path + ".tmp"
-            json.dump(self.data, open(tmp, "w"), ensure_ascii=False, indent=1)
-            os.replace(tmp, self.path)
+            self._save_locked()
+
+    def _save_locked(self):
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, self.path)
+
+    def store_input(self, slot, key, inp, entry):
+        """Keep the first confirmed result or the best candidate. Publish a complete input before its metadata."""
+        with self.lock:
+            records = self.data.setdefault(slot, {})
+            previous = records.get(key)
+            if previous is not None and (slot == "hacks" or previous["ratio"] >= entry["ratio"]):
+                return False
+            directory = os.path.join(os.path.dirname(self.path), slot)
+            os.makedirs(directory, exist_ok=True)
+            path = os.path.join(directory, key + ".in")
+            tmp = path + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(inp)
+            # Keep the existing candidate's input available for rollback if publishing state.json fails.
+            old_input = None
+            if previous is not None and os.path.exists(path):
+                with open(path, "rb") as f:
+                    old_input = f.read()
+            os.replace(tmp, path)
+            records[key] = entry
+            try:
+                self._save_locked()
+            except Exception:
+                if previous is None:
+                    del records[key]
+                else:
+                    records[key] = previous
+                if old_input is None:
+                    os.remove(path)
+                else:
+                    with open(tmp, "wb") as f:
+                        f.write(old_input)
+                    os.replace(tmp, path)
+                raise
+            return True
 
     def hacked(self, key):
-        return key in self.data["hacks"]
+        with self.lock:
+            return key in self.data["hacks"]
 
 
 def code_diff(a_path, b_path, limit=80):
@@ -56,8 +100,7 @@ class Hunter:
         self.cfg, self.llm, self.log, self.task = cfg, llm, log, task
         self.judge, self.gen, self.prep, self.state = judge, gen, prep, state
         self.statement = statement[:30000]
-        self.hack_dir = os.path.join(cfg.out_dir, "hacks")
-        os.makedirs(self.hack_dir, exist_ok=True)
+        os.makedirs(os.path.join(cfg.out_dir, "hacks"), exist_ok=True)
         self.alive = {s for s in judge.wrongs if not state.hacked(f"{task.id}-{s}")}
         self.lock = threading.Lock()
         self.seed_base = cfg.seed * 10 ** 7
@@ -88,19 +131,9 @@ class Hunter:
         ratio = local_time / max(self.judge.tle_limit, 1e-9)
         key = self.key(sol)
         self.add_corpus(inp)
-        with self.lock:
-            # environment-dependent candidates live in their own slot: they must never displace a real
-            # timing candidate (the judge may not have that environment quirk at all)
-            cands = self.state.data.setdefault(slot, {})
-            if key in cands and cands[key]["ratio"] >= ratio:
-                return
-            d = os.path.join(self.cfg.out_dir, slot)
-            os.makedirs(d, exist_ok=True)
-            with open(os.path.join(d, key + ".in"), "wb") as f:
-                f.write(inp)
-            cands[key] = {"ratio": round(ratio, 3), "local_time": round(local_time, 3), "threshold": self.judge.tle_limit,
-                          "strategy": strategy, "size": len(inp), "t": time.time()}
-        self.state.save()
+        entry = {"ratio": round(ratio, 3), "local_time": round(local_time, 3), "threshold": self.judge.tle_limit,
+                 "strategy": strategy, "size": len(inp), "t": time.time()}
+        self.state.store_input(slot, key, inp, entry)
 
     # ---------------- facts for the model ----------------
     def add_fact(self, sol, text):
@@ -126,16 +159,16 @@ class Hunter:
     def record(self, sol, inp, verdict, strategy, info):
         with self.lock:
             if sol not in self.alive:
-                return
+                return False
+            entry = {"verdict": verdict, "strategy": strategy, "info": info, "size": len(inp),
+                     "t": time.time(), "submitted": False}
+            if not self.state.store_input("hacks", self.key(sol), inp, entry):
+                return False
             self.alive.discard(sol)
         self.add_corpus(inp)
-        path = os.path.join(self.hack_dir, self.key(sol) + ".in")
-        open(path, "wb").write(inp)
-        self.state.data["hacks"][self.key(sol)] = {"verdict": verdict, "strategy": strategy, "info": info,
-                                                   "size": len(inp), "t": time.time(), "submitted": False}
-        self.state.save()
         self.log.event("hack", task=self.task.id, sol=sol, verdict=verdict, strategy=strategy, info=info, size=len(inp))
         self.log.say(f"  [+] {self.key(sol)} {verdict} via {strategy} ({info})")
+        return True
 
     def try_input(self, inp, strategy, sols=None):
         """Check one concrete input against alive solutions. Returns {sol: verdict} of NEW hacks."""
@@ -152,8 +185,7 @@ class Hunter:
             v, _ = self.judge.verdict(s, inp, a)
             if v:
                 cv, info = self.judge.confirm(s, inp)
-                if cv:
-                    self.record(s, inp, cv, strategy, info)
+                if cv and self.record(s, inp, cv, strategy, info):
                     found[s] = cv
         return found
 

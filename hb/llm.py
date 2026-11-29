@@ -4,6 +4,7 @@ import json
 import os
 import random
 import re
+import tempfile
 import threading
 import time
 import urllib.error
@@ -94,6 +95,17 @@ class LLM:
         self.hourly_limit = int(os.environ.get("HB_HOURLY_TOKENS", 0)) or None
         self.sem = threading.Semaphore(cfg.llm_parallel)
 
+    def _save_cache(self, path, entry):
+        # Writers (including other task processes) may finish the same request together.
+        tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.cache_dir, delete=False)
+        try:
+            with tmp:
+                json.dump(entry, tmp, ensure_ascii=False)
+            os.replace(tmp.name, path)
+        finally:
+            if os.path.exists(tmp.name):
+                os.unlink(tmp.name)
+
     def last_hour(self):
         now = time.time()
         with self.lock:
@@ -106,11 +118,27 @@ class LLM:
             return True
         return bool(self.hourly_limit and self.last_hour() >= 0.95 * self.hourly_limit)
 
+    def _check_request_budget(self, tag):
+        if self.cfg.token_limit_reached(self.tokens, self.cfg.token_budget):
+            raise BudgetExceeded(f"{self.tokens} tokens used")
+        key, _, role = tag.partition(":")
+        if role.split(":", 1)[0] == "math_review" and self.cfg.token_limit_reached(self.used(key), self.cfg.sol_tokens):
+            raise BudgetExceeded(f"{key}: {self.used(key)} tokens used")
+
+    def _account_usage(self, tag, usage):
+        prompt = usage.get("prompt_tokens", 0)
+        completion = usage.get("completion_tokens", 0)
+        key = tag.partition(":")[0]
+        with self.lock:
+            self.tokens_in += prompt
+            self.tokens_out += completion
+            self.by_key[key] = self.by_key.get(key, 0) + prompt + completion
+            self.recent.append((time.time(), prompt + completion))
+
     def chat_tools(self, messages, tools, temperature=0.4, max_tokens=3000, tag=""):
         """One completion with OpenAI function calling. Returns the assistant message dict (content, tool_calls).
         Raises RuntimeError if the endpoint does not support tools (the caller degrades gracefully)."""
-        if self.tokens >= self.cfg.token_budget:
-            raise BudgetExceeded(f"{self.tokens} tokens used")
+        self._check_request_budget(tag)
         _check_deadline()
         body = json.dumps({"model": self.cfg.model, "messages": messages, "tools": tools, "temperature": temperature,
                            "max_tokens": max_tokens}).encode()
@@ -121,17 +149,15 @@ class LLM:
                 "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
             try:
                 with self.sem:
+                    _check_deadline()
+                    self._check_request_budget(tag)
                     t0 = time.time()
                     with urllib.request.urlopen(req, timeout=_req_timeout()) as r:
                         js = json.loads(r.read())
-                msg = js["choices"][0]["message"]
-                u = js.get("usage") or {}
-                with self.lock:
-                    self.tokens_in += u.get("prompt_tokens", 0)
-                    self.tokens_out += u.get("completion_tokens", 0)
-                    self.recent.append((time.time(), u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)))
-                    k = tag.split(":")[0]
-                    self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+                    msg = js["choices"][0]["message"]
+                    u = js.get("usage") or {"prompt_tokens": len(body) // 4,
+                                            "completion_tokens": len(json.dumps(msg, ensure_ascii=False)) // 3}
+                    self._account_usage(tag, u)
                 if self.log:
                     self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),
                                    tokens_out=u.get("completion_tokens", 0), seconds=round(time.time() - t0, 1))
@@ -158,14 +184,17 @@ class LLM:
 
     def chat(self, messages, temperature=0.7, sample=0, max_tokens=None, tag=""):
         """One completion. `sample` makes otherwise identical requests distinct (and cacheable)."""
-        if self.tokens >= self.cfg.token_budget:
-            raise BudgetExceeded(f"{self.tokens} tokens used")
+        self._check_request_budget(tag)
         body = {"model": self.cfg.model, "messages": messages, "temperature": temperature,
                 "max_tokens": max_tokens or self.cfg.max_tokens}
         key = hashlib.sha1(json.dumps([body, sample], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         path = os.path.join(self.cache_dir, key + ".json")
-        if os.path.exists(path):
-            return json.load(open(path))["text"]
+        try:
+            with open(path, encoding="utf-8") as cached:
+                return json.load(cached)["text"]
+        except (FileNotFoundError, ValueError, KeyError, TypeError):
+            # Older versions could leave a partial entry after an interrupted write.
+            pass
         _check_deadline()
         url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
         delay = 5.0
@@ -180,6 +209,8 @@ class LLM:
                 "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
             try:
                 with self.sem:
+                    _check_deadline()
+                    self._check_request_budget(tag)
                     t0 = time.time()
                     with urllib.request.urlopen(req, timeout=_req_timeout()) as r:
                         if stream and "event-stream" in (r.headers.get("Content-Type") or ""):
@@ -188,15 +219,10 @@ class LLM:
                             js = json.loads(r.read())
                             text = js["choices"][0]["message"]["content"] or ""
                             u = js.get("usage") or {}
-                if not u:   # a stream without usage: estimate it (only budgets depend on it)
-                    u = {"prompt_tokens": len(data) // 4, "completion_tokens": len(text) // 3}
-                with self.lock:
-                    self.tokens_in += u.get("prompt_tokens", 0)
-                    self.tokens_out += u.get("completion_tokens", 0)
-                    self.recent.append((time.time(), u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)))
-                    k = tag.split(":")[0]
-                    self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
-                json.dump({"text": text, "usage": u, "tag": tag}, open(path, "w"), ensure_ascii=False)
+                    if not u:   # a stream without usage: estimate it for accounting
+                        u = {"prompt_tokens": len(data) // 4, "completion_tokens": len(text) // 3}
+                    self._account_usage(tag, u)
+                self._save_cache(path, {"text": text, "usage": u, "tag": tag})
                 if self.log:
                     self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),
                                    tokens_out=u.get("completion_tokens", 0), seconds=round(time.time() - t0, 1))

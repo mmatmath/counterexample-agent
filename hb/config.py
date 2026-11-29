@@ -16,7 +16,7 @@ class Config:
     model: str = _env("HB_MODEL", "Qwen/Qwen3-Coder-Next")
     max_tokens: int = _env("HB_MAX_TOKENS", 16000, int)   # the contest model reasons at length before the code
     llm_parallel: int = _env("HB_LLM_PARALLEL", 4, int)     # simultaneous requests
-    token_budget: int = _env("HB_TOKEN_BUDGET", 3_000_000, int)  # hard stop for the whole run
+    token_budget: int = _env("HB_TOKEN_BUDGET", 3_000_000, int)  # total tokens per model client
 
     # --- local execution ---
     workers: int = _env("HB_WORKERS", max(1, (os.cpu_count() or 2)), int)
@@ -49,3 +49,9 @@ class Config:
 
     use_llm: bool = True
     only: list = field(default_factory=list)  # task ids to process
+
+    def token_limit_reached(self, used, limit):
+        """In mathematical review, zero disables this local token ceiling."""
+        if limit == 0 and self.roles.strip() == "math_review":
+            return False
+        return used >= limit

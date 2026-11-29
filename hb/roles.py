@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .execute import compile_program, run
 from .llm import extract_code, extract_json
 
-ALL_ROLES = ("corpus", "cov", "smut", "agent", "z3", "static", "tle", "worst", "probe", "lens", "diverge")
+ALL_ROLES = ("math_review", "corpus", "cov", "smut", "agent", "z3", "static", "tle", "worst", "probe", "lens", "diverge")
 CPU_ROLES = ("corpus", "cov", "tle")   # need no LLM: also run in --no-llm mode
 
 LENSES = {
@@ -167,6 +167,15 @@ class Roles:
             if d:
                 lines.append(d)
         return "\n".join(lines), a
+
+    def math_review(self, sol):
+        from .math_families import family_search
+        from .math_review import math_review
+        with ThreadPoolExecutor(2) as pool:
+            families = pool.submit(family_search, self, sol)
+            math_review(self, sol)
+            families.result()
+        return sol not in self.h.alive
 
     # ------------------------------------------------------------------ probe
     PROBE_PROMPT = """{ctx}
