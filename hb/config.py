@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import NamedTuple
 
-from .role_names import DEFAULT_ROLES
+from .role_names import DEFAULT_ROLES, math_profile
 
 
 def _flag(value):
@@ -49,6 +49,7 @@ SETTINGS = {
     "HB_TARGETED_SECONDS": Setting(20.0, float, "Time per proposed generator."),
     "HB_SEED": Setting(0, int, "Run's random seed offset."),
     "HB_LLM_ROUNDS": Setting(3, int, "Maximum analysis rounds per solution."),
+    "HB_RNG_REPEATS": Setting(5, int, "Fresh processes per shortlisted RNG input (minimum 2)."),
     "HB_LLM_HYPS": Setting(3, int, "Samples per analysis round."),
     "HB_ROLES": Setting(",".join(DEFAULT_ROLES), str, "Comma-separated list of roles."),
     "HB_ROLE_PARALLEL": Setting(lambda: 8 if setting("HB_DEADLINE") else 1, int, "Concurrent roles per solution."),
@@ -68,7 +69,7 @@ SETTINGS = {
     "HB_BENCH_MANIFEST": Setting("", str, "Optional earlier benchmark manifest excluded from the hard benchmark."),
     "HB_HOLDOUT_PARQUET": Setting("data/cc_test.parquet", str, "CodeContests test parquet for building a held-out set."),
     # Launcher-only options are also listed here for config discovery.
-    "HB_TIME_BUDGET": Setting(1620, int, "Overall time available to start.sh, in seconds."),
+    "HB_TIME_BUDGET": Setting(1800, int, "Batch wall-clock budget in seconds (maximum 1800), including verification and packaging."),
     "HB_FINAL_MARGIN": Setting(150, int, "Seconds reserved for final verification and submission."),
     "HB_FIRST_SUBMIT": Setting(300, int, "Seconds before the first intermediate submission."),
     "HB_SUBMIT_EVERY": Setting(240, int, "Delay between intermediate submissions, in seconds."),
@@ -134,6 +135,6 @@ class Config:
 
     def token_limit_reached(self, used, limit):
         """In mathematical review, zero disables this local token ceiling."""
-        if limit == 0 and self.roles.strip() == "math_review":
+        if limit == 0 and math_profile(self.roles):
             return False
         return used >= limit

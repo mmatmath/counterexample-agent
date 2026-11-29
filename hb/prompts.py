@@ -158,3 +158,15 @@ Guarantees:
 {guarantees}
 
 For each input: a line `### violates: <the guarantee>` followed by the input in a ``` block. No other text."""
+
+RNG_REVIEW = """Review the randomized part of this olympiad algorithm. Explain what the random choice changes:
+the probability of sampling a rare eligible element, a bounded number of attempts, or the amount of ordinary
+algorithmic work under a random traversal order. Check whether the mathematical answer is invariant. A PRNG
+call or a fixed seed alone is not evidence of an error. Use the actual seeds and code as written.
+Follow the statement and propose up to four complete valid input files. For a scalable mathematical family
+you may supply one Python function generate(seed, scale) -> str. That seed controls only the construction of
+input data; the harness runs the original solutions in fresh processes with their own seeds. Compare timings
+at legal sizes, preserving all guarantees. If previous trials disagree, propose a different input on which
+the mathematical discrepancy is more reproducible. If you see no justified hypothesis, return an empty list.
+Return JSON with keys hypothesis (brief explanation), inputs (list of strings or lists of literal fragments)
+and optionally generator (source of the function)."""

@@ -10,7 +10,7 @@ import unittest
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from hb.config import Config
@@ -70,6 +70,7 @@ class ModelClientTest(unittest.TestCase):
 
     def test_server_429_still_retries_without_local_token_caps(self):
         first = True
+        self.llm.log = Mock()
 
         def throttled(request, timeout):
             nonlocal first
@@ -82,6 +83,8 @@ class ModelClientTest(unittest.TestCase):
             self.assertEqual(self.llm.chat([], tag="2-1:math_review"), "5")
         self.assertEqual(request.call_count, 2)
         sleep.assert_called_once()
+        self.llm.log.event.assert_any_call("llm_concurrency_wait", tag="2-1:math_review",
+                                           backoff_seconds=round(sleep.call_args.args[0], 3))
         self.assertEqual(self.llm.tokens, 4)
 
     def test_old_partial_cache_is_repaired(self):

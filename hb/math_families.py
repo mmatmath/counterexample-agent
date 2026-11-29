@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 from .config import setting
@@ -73,6 +74,31 @@ def usable_source(code):
     return True
 
 
+@contextmanager
+def input_generator(code, directory, prefix):
+    """Prepare a bounded mathematical input constructor; yield a function producing bytes or None."""
+    if not usable_source(code):
+        yield None
+        return
+    with tempfile.TemporaryDirectory(prefix=prefix, dir=directory) as folder:
+        base = Path(folder)
+        family = base / "family.py"
+        family.write_text(code, encoding="utf-8")
+        launcher = base / "run_family.py"
+        launcher.write_text(LAUNCH, encoding="utf-8")
+        program = compile_program(str(launcher), str(base / "build"), "math_family")
+
+        def generate(seed, scale, max_bytes, seconds):
+            result = run(program, b"", tl=min(3, seconds), ml_mb=256,
+                         args=(str(family), str(seed), str(scale), str(max_bytes)),
+                         env={"PATH": os.defpath, "LANG": "C.UTF-8", "PYTHONNOUSERSITE": "1"})
+            if result.ok and 0 < len(result.out) <= max_bytes:
+                return result.out
+            return None
+
+        yield generate
+
+
 def family_search(roles, sol):
     h = roles.h
     n = h.cfg.llm_hypotheses
@@ -116,18 +142,13 @@ def family_search(roles, sol):
                            {"role": "user", "content": prompt}], sample=h.cfg.seed * n + lane, max_tokens=3500,
                           temperature=0.75, tag=f"{key}:math_review:family:{lane}")
         lang, code = extract_code(text)
-        if lang != "py" or not usable_source(code) or sol not in h.alive:
+        if lang != "py" or sol not in h.alive:
             return
         budget = min(deadline, time.time() + h.cfg.targeted_seconds)
         tested = 0
-        # Each program is isolated in its own short-lived build directory, including concurrent invocations.
-        with tempfile.TemporaryDirectory(prefix=f"math_family_{sol}_{lane}_", dir=roles.dir) as folder:
-            base = Path(folder)
-            family = base / "family.py"
-            family.write_text(code, encoding="utf-8")
-            launcher = base / "run_family.py"
-            launcher.write_text(LAUNCH, encoding="utf-8")
-            program = compile_program(str(launcher), str(base / "build"), "math_family")
+        with input_generator(code, roles.dir, f"math_family_{sol}_{lane}_") as generate:
+            if generate is None:
+                return
             for i in range(24):
                 with cpu:
                     remaining = budget - time.time()
@@ -136,12 +157,10 @@ def family_search(roles, sol):
                     # Start just beyond the predicted transition, then cover a large, a near-boundary and a small case.
                     seed = h.cfg.seed + i // 4
                     scale = (2, 3, 1, 0)[i % 4]
-                    result = run(program, b"", tl=min(3, remaining), ml_mb=256,
-                                 args=(str(family), str(seed), str(scale), str(judge.max_input_bytes)),
-                                 env={"PATH": os.defpath, "LANG": "C.UTF-8", "PYTHONNOUSERSITE": "1"})
-                    if result.ok and result.out and len(result.out) <= judge.max_input_bytes and sol in h.alive:
+                    data = generate(seed, scale, judge.max_input_bytes, remaining)
+                    if data and sol in h.alive:
                         tested += 1
-                        if evaluate(result.out):
+                        if evaluate(data):
                             break
         h.log.event("math_family", task=h.task.id, sol=sol, lane=lane, generated=tested, solved=sol not in h.alive)
 

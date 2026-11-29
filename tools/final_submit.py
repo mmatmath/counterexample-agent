@@ -2,10 +2,12 @@
 Unless --dry, submit it through client.py (HB_CLIENT) and print the team's reported statuses.
 Usage: python3 final_submit.py DEST OUT_DIR [OUT_DIR ...] [--tasks TASKS_DIR] [--dry]
 """
+from contextlib import contextmanager
 import json
 import math
 import os
 import sys
+import tempfile
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,6 +18,23 @@ from hb.tasks import discover
 class Log:
     def say(self, m): print(m, flush=True)
     def event(self, kind, **kw): print(kind, json.dumps(kw)[:300], flush=True)
+
+
+@contextmanager
+def atomic_output(path, mode, **options):
+    """Publish a complete snapshot with one rename on the destination filesystem."""
+    tmp = tempfile.NamedTemporaryFile(mode=mode, dir=os.path.dirname(path),
+                                      prefix="." + os.path.basename(path) + ".", suffix=".tmp",
+                                      delete=False, **options)
+    try:
+        with tmp:
+            yield tmp
+        os.replace(tmp.name, path)
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except FileNotFoundError:
+            pass
 
 
 def input_file(src, slot, key, entry):
@@ -114,16 +133,17 @@ if tasks_dir:
     expected = [f"{t.id}-{s}" for t in discover(tasks_dir) for s in sorted(t.wrong)]
     missing = [k for k in expected if k not in keys]
     print(f"solutions with a test: {len(expected) - len(missing)}/{len(expected)}; no test for: {missing or 'none'}")
-with zipfile.ZipFile(os.path.join(dest, "hacks.zip"), "w", zipfile.ZIP_DEFLATED) as z:
-    for k in keys:
-        z.write(files[k], arcname=k + ".in")
-with open(os.path.join(dest, "final_hacks.json"), "w", encoding="utf-8") as f:
+with atomic_output(os.path.join(dest, "hacks.zip"), "w+b") as f:
+    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+        for k in keys:
+            z.write(files[k], arcname=k + ".in")
+with atomic_output(os.path.join(dest, "final_hacks.json"), "w", encoding="utf-8") as f:
     json.dump({k: hacks[k] for k in keys}, f, indent=1)
 print("ZIP:", os.path.join(dest, "hacks.zip"))
 if dry:
     sys.exit(0)
 res = server.submit_files({k: files[k] for k in keys}, dest, Log(), label="final")
-with open(os.path.join(dest, "final_server_results.json"), "w", encoding="utf-8") as f:
+with atomic_output(os.path.join(dest, "final_server_results.json"), "w", encoding="utf-8") as f:
     json.dump(res, f, indent=1)
 print("SERVER RESULTS (the status API includes earlier team successes; HACKED alone cannot identify which submission succeeded):")
 for k in keys:

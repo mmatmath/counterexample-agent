@@ -184,6 +184,11 @@ class Roles:
     def analyst(self, sol):
         return self.h.llm_hunt(sol)
 
+    def rng(self, sol):
+        from .rng_role import run_rng
+
+        return run_rng(self, sol)
+
     def math_review(self, sol):
         from .math_families import family_search
         from .math_review import math_review

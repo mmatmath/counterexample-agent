@@ -7,10 +7,13 @@ import json
 import os
 import re
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from pathlib import Path
 
-from . import prompts as P, schema
+from . import prompts as P
+from . import schema
+from .role_names import MATH_ROLES
 from .config import setting
 from .execute import compile_program, run
 from .llm import BudgetExceeded, extract_code, extract_json
@@ -211,6 +214,9 @@ class Prep:
         self.build = os.path.join(wdir, "build")
         os.makedirs(self.build, exist_ok=True)
         self.spec = {}
+        self._proposal_pool = None
+        self._initial_proposals = {}
+        self._guarantee_job = None
 
     def msgs(self, user):
         return [{"role": "system", "content": P.SYSTEM}, {"role": "user", "content": user}]
@@ -267,6 +273,48 @@ class Prep:
                 out.append(s["input"].strip().encode() + b"\n")
         return out
 
+    @contextmanager
+    def overlap_proposals(self):
+        """Generate independent first drafts early; normal validation and checker selection remain ordered."""
+        if not (self.llm and self.cfg.llm_parallel > 1 and setting("HB_DEADLINE") and self._math_generators()):
+            yield
+            return
+        pool = ThreadPoolExecutor(self.cfg.llm_parallel)
+        self._proposal_pool = pool
+        try:
+
+            def missing(name):
+                return not any((Path(folder) / (name + ".py")).is_file() for folder in (self.task.dir, self.wdir))
+
+            if missing("validator"):
+                if setting("HB_GUARANTEE_PROBES"):
+                    self._guarantee_job = pool.submit(self.guarantee_violations)
+                self._initial_proposals["validator"] = self._schedule_code(
+                    pool, self._validator_prompt(""), 2, "validator", 0
+                )
+            if missing("gen"):
+                prompt, n, perspectives = self._generator_query("", max(1, setting("HB_GEN_ENSEMBLE")))
+                self._initial_proposals["gen"] = self._schedule_code(pool, prompt, n, "gen", 0, perspectives)
+            if self.spec.get("multiple_answers") and missing("checker"):
+                prompt = P.CHECKER.format(statement=self.statement, feedback="")
+                self._initial_proposals["checker"] = self._schedule_code(pool, prompt, 2, "checker", 0)
+            yield
+        finally:
+            # Running calls have their own HTTP deadline and only publish to the model cache. Never wait for a
+            # discarded validator response before starting the search; cancel every proposal still in the queue.
+            self._initial_proposals.clear()
+            self._guarantee_job = None
+            self._proposal_pool = None
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    def _validator_prompt(self, feedback):
+        return P.VALIDATOR.format(
+            statement=self.statement,
+            constraints=self.constraints,
+            guarantees=statement_guarantees(self.statement),
+            feedback=feedback,
+        )
+
     # ---------------- validator ----------------
     def get_validator(self):
         """Use the supplied input validator or the single locally accepted validator."""
@@ -282,16 +330,13 @@ class Prep:
         samples = self.sample_inputs()
         negatives = negative_probes(samples)
         if setting("HB_GUARANTEE_PROBES"):
-            negatives += self.guarantee_violations()
+            negatives += (
+                self._guarantee_job.result() if self._guarantee_job is not None else self.guarantee_violations()
+            )
         feedback, fallback = "", None
         for attempt in range(3):
             cands = self._sample_code(
-                P.VALIDATOR.format(
-                    statement=self.statement,
-                    constraints=self.constraints,
-                    guarantees=statement_guarantees(self.statement),
-                    feedback=feedback,
-                ),
+                self._validator_prompt(feedback),
                 n=2,
                 tag="validator",
                 attempt=attempt,
@@ -368,6 +413,16 @@ class Prep:
         return self._gviol
 
     # ---------------- generator ----------------
+    def _math_generators(self):
+        return bool(MATH_ROLES.intersection(role.strip() for role in self.cfg.roles.split(",")))
+
+    def _generator_query(self, feedback, remaining):
+        math = self._math_generators()
+        template = MATH_GENERATOR if math else P.GENERATOR
+        prompt = template.format(statement=self.statement, constraints=self.constraints, feedback=feedback)
+        n = min(max(2, remaining), self.cfg.llm_parallel) if math else 2
+        return prompt, n, MATH_GENERATOR_FOCI if math else ()
+
     def get_generator(self, validator, author, tl):
         manual = os.path.join(self.task.dir, "gen.py")
         if os.path.exists(manual):
@@ -381,25 +436,17 @@ class Prep:
         # sample (one covers the structure that breaks a solution, another does not); stress then round-robins seeds
         # over all of them (HB_GEN_ENSEMBLE, default 2). See README "Ансамбль генераторов" for the measurement.
         k = max(1, setting("HB_GEN_ENSEMBLE"))  # 2 = what was measured; usually one sample pair
-        math_review = "math_review" in {role.strip() for role in self.cfg.roles.split(",")}
-        prompt = MATH_GENERATOR if math_review else P.GENERATOR
         feedback, best, best_score, good, seen = "", None, -1, [], set()
         for attempt in range(4):
-            n = min(max(2, k - len(good)), self.cfg.llm_parallel) if math_review else 2
-            cands = self._sample_code(
-                prompt.format(statement=self.statement, constraints=self.constraints, feedback=feedback),
-                n=n,
-                tag="gen",
-                attempt=attempt,
-                perspectives=MATH_GENERATOR_FOCI if math_review else (),
-            )
+            prompt, n, perspectives = self._generator_query(feedback, k - len(good))
+            cands = self._sample_code(prompt, n=n, tag="gen", attempt=attempt, perspectives=perspectives)
             problems = []
             fresh = []
             for code in cands:
                 if code not in seen:
                     seen.add(code)
                     fresh.append((f"gen_cand{attempt}_{len(seen)}", code))
-            workers = self.cfg.workers if math_review else 1
+            workers = self.cfg.workers if self._math_generators() else 1
             for code, score, probs in self._score_generators(fresh, validator, author, tl, workers):
                 problems += probs
                 if score > best_score:
@@ -713,7 +760,7 @@ class Prep:
         return out
 
     # ---------------- helpers ----------------
-    def _sample_code(self, prompt, n, tag, attempt, perspectives=()):
+    def _schedule_code(self, pool, prompt, n, tag, attempt, perspectives=()):
         if setting("HB_DEADLINE") and tag in ("validator", "checker", "checker_value"):
             # jury run: wall time, not tokens, is the limit -> more parallel samples per round, fewer rounds
             n = max(n, setting("HB_SAMPLES"))
@@ -733,5 +780,37 @@ class Prep:
             lang, code = extract_code(text, prefer=("python", "py"))
             return code if lang == "py" else None
 
-        with ThreadPoolExecutor(n) as ex:
-            return [c for c in ex.map(one, range(n)) if c]
+        return [pool.submit(one, i) for i in range(n)]
+
+    def _sample_code(self, prompt, n, tag, attempt, perspectives=()):
+        if self._proposal_pool is None:
+            with ThreadPoolExecutor(max(1, self.cfg.llm_parallel)) as pool:
+                jobs = self._schedule_code(pool, prompt, n, tag, attempt, perspectives)
+                return [code for job in jobs if (code := job.result())]
+
+        jobs = self._initial_proposals.pop(tag, None) if attempt == 0 else None
+        if jobs is None:
+            jobs = self._schedule_code(self._proposal_pool, prompt, n, tag, attempt, perspectives)
+        return self._read_proposals(jobs, tag)
+
+    def _read_proposals(self, jobs, tag):
+        # Any fully tested validator is sufficient. Generators and checkers keep their proposal order so that
+        # ensemble ranking, feedback, and independent checker consensus retain the same tie breaking.
+        failed = 0
+        error = None
+        try:
+            for job in as_completed(jobs) if tag == "validator" else jobs:
+                try:
+                    code = job.result()
+                except (BudgetExceeded, OSError, RuntimeError) as exc:
+                    failed += 1
+                    error = exc
+                    self.log.event("error", task=self.task.id, where=f"{tag}_proposal", err=repr(exc))
+                    continue
+                if code:
+                    yield code
+            if failed == len(jobs) and error is not None:
+                raise error
+        finally:
+            for job in jobs:
+                job.cancel()

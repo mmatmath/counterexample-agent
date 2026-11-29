@@ -194,9 +194,10 @@ def setup_task(cfg, llm, log, task, verify=False):
 
     validator = gen = checker = None
     try:
-        validator = prep.get_validator()
-        gen = prep.get_generator(validator, author, tl)
-        checker = prep.get_checker(author, gen, tl)
+        with prep.overlap_proposals():
+            validator = prep.get_validator()
+            gen = prep.get_generator(validator, author, tl)
+            checker = prep.get_checker(author, gen, tl)
     except Exception as exc:
         log.event("error", task=task.id, where="prepare", err=repr(exc))
         log.say(f"task {task.id}: tool preparation stopped: {exc!r}")

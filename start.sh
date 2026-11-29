@@ -7,7 +7,7 @@
 #
 # TASKS: a folder of task folders, ONE task folder, a .zip / .tar.gz archive of them, or several of these.
 # A task folder: statement.md (or .pdf/.txt/.html), N-correct.<ext>, N-1.<ext> ... N-5.<ext> (or task.json).
-# Time: the whole run finishes within HB_TIME_BUDGET seconds (default 1620 = 27 min; jury limit 30 min).
+# Time: the whole run finishes within HB_TIME_BUDGET seconds (default 1800 = 30 min for all tasks together).
 # Found tests are submitted early (after the cheap phase) and then every HB_SUBMIT_EVERY seconds, so a run that
 # is cut off still has its tests on the server. Up to HB_PASSES (default 3) passes while time remains: later
 # passes search only unbroken solutions or tests the server rejected, with new seeds and a larger model budget.
@@ -16,6 +16,24 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 T_START=$(date +%s)
 die() { echo "ERROR: $*" >&2; exit 1; }
+BUDGET="${HB_TIME_BUDGET:-1800}"
+[[ "$BUDGET" =~ ^[0-9]+$ && ${#BUDGET} -le 8 ]] || die "HB_TIME_BUDGET must be a positive integer"
+BUDGET=$((10#$BUDGET))
+(( BUDGET > 0 )) || die "HB_TIME_BUDGET must be positive"
+(( BUDGET <= 1800 )) || BUDGET=1800
+if [[ "${1:-}" == --_supervised ]]; then
+  T_START="$2"; DEADLINE="$3"; shift 3
+  BUDGET=$((DEADLINE - T_START))
+else
+  DEADLINE=$((T_START + BUDGET))
+  if [[ -n "${HB_DEADLINE:-}" ]]; then
+    DEADLINE=$(python3 -c 'import math, sys; deadline=float(sys.argv[2]); print(min(int(sys.argv[1]),math.floor(deadline)) if deadline > 0 else int(sys.argv[1]))' "$DEADLINE" "$HB_DEADLINE") || die "invalid HB_DEADLINE"
+  fi
+  exec python3 "$HERE/scripts/run_until.py" "$DEADLINE" bash "$HERE/start.sh" --_supervised "$T_START" "$DEADLINE" "$@"
+fi
+export HB_DEADLINE=$DEADLINE
+until_time() { local cutoff="$1"; shift; python3 "$HERE/scripts/run_until.py" "$cutoff" "$@"; }
+left() { echo $(( DEADLINE - $(date +%s) )); }
 
 INPUTS=(); CLIENT="${HB_CLIENT:-}"; SUBMIT=1; REHUNT=""
 while [ $# -gt 0 ]; do
@@ -34,10 +52,16 @@ done
 command -v python3 >/dev/null || die "python3 not found"
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "python3 >= 3.10 required"
 command -v g++ >/dev/null || die "g++ not found (apt install g++)"
-BUDGET="${HB_TIME_BUDGET:-1620}"
-DEADLINE=$(( T_START + BUDGET )); export HB_DEADLINE=$DEADLINE
-MARGIN="${HB_FINAL_MARGIN:-150}"           # seconds kept for the final verify + submission
-left() { echo $(( DEADLINE - $(date +%s) )); }
+MARGIN="${HB_FINAL_MARGIN:-150}"
+[[ "$MARGIN" =~ ^[0-9]+$ && ${#MARGIN} -le 8 ]] || die "HB_FINAL_MARGIN must be a nonnegative integer"
+MARGIN=$((10#$MARGIN))
+# Short local runs divide the same overall budget between search, replay, and packaging.
+MAX_MARGIN=$(( (BUDGET + 2) / 3 ))
+(( MARGIN < 2 && BUDGET >= 3 )) && MARGIN=2
+(( MARGIN > MAX_MARGIN )) && MARGIN=$MAX_MARGIN
+HUNT_END=$(( DEADLINE - MARGIN ))
+PACK_RESERVE=$(( (MARGIN + 1) / 2 ))
+VERIFY_END=$(( DEADLINE - PACK_RESERVE ))
 RUN="${HB_RUN_DIR:-$PWD/hackbot_run}"
 mkdir -p "$RUN"; RUN="$(cd "$RUN" && pwd)"
 
@@ -70,7 +94,7 @@ export HB_MODEL="${HB_MODEL:-Qwen/Qwen3-Coder-Next}"
 export HB_LLM_PARALLEL="${HB_LLM_PARALLEL:-12}"
 export HB_GEN_ENSEMBLE="${HB_GEN_ENSEMBLE:-3}"   # the organisers raised the parallel-request limit
 export HB_ROLES="${HB_ROLES:-math_review}"
-if [ "$HB_ROLES" = math_review ]; then
+if [[ "${HB_ROLES//[[:space:]]/}" =~ ^(math_review|rng)(,(math_review|rng))*$ ]]; then
   export HB_HOURLY_TOKENS="${HB_HOURLY_TOKENS:-0}"
   export HB_RAW_SECONDS="${HB_RAW_SECONDS:-0}"
   export HB_TOKEN_BUDGET="${HB_TOKEN_BUDGET:-0}" HB_SOL_TOKENS="${HB_SOL_TOKENS:-0}"
@@ -118,11 +142,14 @@ cd "$RUN"
 python3 -I "$HERE/run.py" inspect --tasks "$TASKS" --work-dir "$RUN/work" --out-dir "$RUN/out_inspect" | tee "$RUN/inspect.txt"
 IDS=$(sed -n 's/^task \([^:]*\): dir=.*/\1/p' "$RUN/inspect.txt")
 [ -n "$IDS" ] || die "no tasks recognised in ${INPUTS[*]}"
-N=$(echo "$IDS" | wc -w)
 
 # ---- 3. exact limits (TL, TLE threshold, input size) from the judge ----
 if [ -n "$CLIENT" ]; then
-  if timeout 60 python3 "$CLIENT" problems > "$RUN/problems.json" 2>/dev/null && python3 -c "import json,sys; json.load(open(sys.argv[1]))['problems']" "$RUN/problems.json" 2>/dev/null; then
+  LOOKUP_END=$(( $(date +%s) + 60 ))
+  EARLY_LIMIT=$(( T_START + (BUDGET + 9) / 10 ))
+  (( LOOKUP_END > EARLY_LIMIT )) && LOOKUP_END=$EARLY_LIMIT
+  (( LOOKUP_END > HUNT_END )) && LOOKUP_END=$HUNT_END
+  if until_time "$LOOKUP_END" python3 "$CLIENT" problems > "$RUN/problems.json" 2>/dev/null && python3 -c "import json,sys; json.load(open(sys.argv[1]))['problems']" "$RUN/problems.json" 2>/dev/null; then
     export HB_PROBLEMS_JSON="$RUN/problems.json"; echo "== judge limits: $RUN/problems.json"
   else
     echo "== judge limits unavailable, limits are parsed from the statements"
@@ -193,18 +220,33 @@ PYEOF
 }
 
 DRY=""; [ "$SUBMIT" = 1 ] || DRY="--dry"
-submit_snapshot() {   # $1 label, $2 seconds to wait for verdicts, $3 hard limit (s), $4 "wait" = queue for the lock
+submit_snapshot() {   # label, poll seconds, maximum duration, optional lock wait, optional absolute cutoff
   (
-    if [ "${4:-}" = wait ]; then flock -w "$3" 9 || exit 0; else flock -n 9 || exit 0; fi
+    end=$(( $(date +%s) + $3 ))
+    (( end > ${5:-DEADLINE} )) && end=$(( ${5:-DEADLINE} ))
+    remaining=$(( end - $(date +%s) ))
+    (( remaining > 0 )) || exit 124
+    if [ "${4:-}" = wait ]; then flock -w "$remaining" 9 || exit 124; else flock -n 9 || exit 0; fi
     S="$RUN/snap"; rm -rf "$S"; mkdir -p "$S"
-    for d in "$RUN"/out_*; do [ -d "$d" ] && [ "$(basename "$d")" != out_inspect ] && cp -r "$d" "$S/" 2>/dev/null; done
-    [ -n "$(find "$S" \( -path "*/hacks/*.in" -o -path "*/candidates/*.in" \) -print -quit)" ] || exit 0
-    HB_SUBMIT_WAIT="$2" HB_SUBMIT_RETRIES=2 timeout "$3" \
-      python3 -I "$HERE/tools/final_submit.py" "$RUN/final" "$S"/out_* --tasks "$TASKS" $DRY > "$RUN/submit_$1.txt" 2>&1
-    cp "$RUN/submit_$1.txt" "$RUN/final_report.txt"
+    dirs=()
+    for d in "$RUN"/out_*; do
+      [ -d "$d" ] && [[ "$d" != "$RUN/out_inspect" ]] && dirs+=("$d")
+    done
+    (( ${#dirs[@]} > 0 )) || exit 3
+    until_time "$end" cp -r "${dirs[@]}" "$S/" || exit $?
+    [ -n "$(find "$S" \( -path "*/hacks/*.in" -o -path "*/candidates/*.in" \) -print -quit)" ] || exit 3
+    report="$RUN/submit_$1.txt"
+    HB_SUBMIT_WAIT="$2" HB_SUBMIT_RETRIES=2 until_time "$end" \
+      python3 -I "$HERE/tools/final_submit.py" "$RUN/final" "$S"/out_* --tasks "$TASKS" $DRY > "$report" 2>&1
+    status=$?
+    if (( status != 0 )); then
+      echo "== snapshot $1 incomplete (exit $status); see $report" >&2
+      exit "$status"
+    fi
+    cp "$report" "$RUN/.final_report.tmp" && mv -f "$RUN/.final_report.tmp" "$RUN/final_report.txt" || exit 1
     verb="packed"
-    if grep -q '^server_submit ' "$RUN/submit_$1.txt"; then verb="submitted"; fi
-    echo "== $verb ($1): $(grep -m1 'tests (' "$RUN/submit_$1.txt")"
+    if grep -q '^server_submit ' "$report"; then verb="submitted"; fi
+    echo "== $verb ($1): $(grep -m1 'tests (' "$report")"
   ) 9>"$RUN/.submit.lock"
 }
 
@@ -219,7 +261,7 @@ submit_snapshot() {   # $1 label, $2 seconds to wait for verdicts, $3 hard limit
     wait "$timer_pid" || exit 0
     timer_pid=""
     [ "$(left)" -gt $(( MARGIN + 30 )) ] || break
-    submit_snapshot "t$(( $(date +%s) - T_START ))" 15 120
+    submit_snapshot "t$(( $(date +%s) - T_START ))" 15 120 nowait "$HUNT_END"
     interval="${HB_SUBMIT_EVERY:-240}"
   done
 ) &
@@ -248,31 +290,44 @@ for PASS in $(seq 1 "$PASSES"); do
   fi
   NP=$(echo $IDS_PASS | wc -w)
   W=$(( CORES / NP )); [ "$W" -lt 2 ] && W=2
-  HUNT_LIMIT=$(( $(left) - MARGIN )); [ "$HUNT_LIMIT" -lt 30 ] && HUNT_LIMIT=30
+  HUNT_LIMIT=$(( HUNT_END - $(date +%s) ))
+  (( HUNT_LIMIT > 0 )) || { echo "== search deadline reached before pass $PASS"; break; }
   echo "== pass $PASS: $NP tasks, $W CPU workers each, at most ${HUNT_LIMIT}s; logs: $RUN/log_<task>.txt"
   T0=$(date +%s); PIDS=()
   for id in $IDS_PASS; do
     ( echo "===== pass $PASS =====" >> "$RUN/log_$id.txt"
-      timeout -s TERM "$HUNT_LIMIT" python3 -I "$HERE/run.py" hunt --tasks "$TASKS" --only "$id" --work-dir "$RUN/work" \
+      until_time "$HUNT_END" python3 -I "$HERE/run.py" hunt --tasks "$TASKS" --only "$id" --work-dir "$RUN/work" \
           --out-dir "$RUN/out_$id" --workers "$W" >> "$RUN/log_$id.txt" 2>&1
-      L=$(( $(left) - 100 ))
-      [ "$L" -gt 20 ] && timeout -s TERM "$L" python3 -I "$HERE/run.py" verify --tasks "$TASKS" --only "$id" \
+      if (( $(date +%s) < VERIFY_END )); then
+        until_time "$VERIFY_END" python3 -I "$HERE/run.py" verify --tasks "$TASKS" --only "$id" \
           --work-dir "$RUN/work" --out-dir "$RUN/out_$id" >> "$RUN/log_$id.txt" 2>&1
+      fi
       echo "== task $id pass $PASS finished; see out_$id/state.json for unique results" ) &
     PIDS+=($!)
   done
   wait "${PIDS[@]}"
   echo "== pass $PASS took $(( $(date +%s) - T0 ))s, $(left)s left"
   if [ "$(left)" -gt $(( MARGIN + 60 )) ]; then
-    submit_snapshot "pass$PASS" 30 150 wait
+    submit_snapshot "pass$PASS" 30 150 wait "$HUNT_END"
   fi
 done
 
 # ---- 5. final submission (always) ----
 kill "$SUBMITTER" 2>/dev/null; wait "$SUBMITTER" 2>/dev/null
-HARD=$(( $(left) - 10 )); [ "$HARD" -lt 30 ] && HARD=30
-W_FINAL=$(( HARD - 40 )); [ "$W_FINAL" -gt 60 ] && W_FINAL=60; [ "$W_FINAL" -lt 5 ] && W_FINAL=5
+HARD=$(left)
+(( HARD > 0 )) || { echo "== deadline reached before final snapshot" >&2; exit 124; }
+W_FINAL=$(( HARD / 2 )); (( W_FINAL > 60 )) && W_FINAL=60
 submit_snapshot "final" "$W_FINAL" "$HARD" wait
-cat "$RUN/final_report.txt" 2>/dev/null | tail -40
+final_status=$?
+if (( final_status == 3 )); then
+  echo "== final snapshot: no inputs to pack"
+  echo "== total $(( $(date +%s) - T_START ))s (budget ${BUDGET}s)"
+  exit 0
+elif (( final_status != 0 )); then
+  echo "== final snapshot incomplete (exit $final_status); previous completed reports remain in $RUN" >&2
+else
+  [ ! -f "$RUN/submit_final.txt" ] || tail -40 "$RUN/submit_final.txt"
+fi
 echo "== total $(( $(date +%s) - T_START ))s (budget ${BUDGET}s)"
-echo "== ZIP: $(ls "$RUN"/final/submissions/*.zip "$RUN"/final/hacks.zip 2>/dev/null | tail -1)"
+if (( final_status == 0 )) && [ -f "$RUN/final/hacks.zip" ]; then echo "== ZIP: $RUN/final/hacks.zip"; fi
+exit "$final_status"

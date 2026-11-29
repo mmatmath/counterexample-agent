@@ -15,6 +15,7 @@ from email.utils import parsedate_to_datetime
 
 from .config import setting
 from .quota import HourlyQuota
+from .role_names import MATH_ROLES
 
 
 class BudgetExceeded(Exception):
@@ -144,7 +145,7 @@ class LLM:
         if self.cfg.token_limit_reached(self.tokens, self.cfg.token_budget):
             raise BudgetExceeded(f"{self.tokens} tokens used")
         key, _, role = tag.partition(":")
-        if role.split(":", 1)[0] == "math_review" and self.cfg.token_limit_reached(self.used(key), self.cfg.sol_tokens):
+        if role.split(":", 1)[0] in MATH_ROLES and self.cfg.token_limit_reached(self.used(key), self.cfg.sol_tokens):
             raise BudgetExceeded(f"{key}: {self.used(key)} tokens used")
 
     def _account_usage(self, tag, usage):
@@ -254,7 +255,9 @@ class LLM:
                     self._event("llm_stream_off", code=exc.code, msg=detail[:150])
                     continue
                 if exc.code == 429 and "concurrency" in detail and time.time() < busy_until:
-                    _sleep(retry_after if retry_after is not None else 1.5 + random.random() * 3)
+                    pause = retry_after if retry_after is not None else 1.5 + random.random() * 3
+                    self._event("llm_concurrency_wait", tag=tag, backoff_seconds=round(pause, 3))
+                    _sleep(pause)
                     continue
                 if exc.code == 429 and "insufficient_quota" in detail:
                     left = quota_until - time.time()
