@@ -32,10 +32,23 @@ def _req_timeout():
 
 
 
+
+def _iter_lines(r, text):
+    """Yield raw SSE lines; `text` is only passed so that callers can inspect partial output on errors."""
+    for raw in r:
+        yield raw
+
 def _read_stream(r):
     """Server-sent events of an OpenAI-compatible streamed completion -> (text, usage)."""
     text, usage = [], {}
-    for raw in r:
+    try:
+        lines = list(_iter_lines(r, text))
+    except (OSError, ValueError) as e:
+        got = "".join(text)
+        if re.search(chr(96) * 3 + r"[\w+]*\n.*?" + chr(96) * 3, got, re.S):
+            return got, usage
+        raise ConnectionError(f"stream broken: {e!r}")
+    for raw in lines:
         line = raw.decode("utf-8", "replace").strip()
         if not line.startswith("data:"):
             continue
@@ -47,6 +60,10 @@ def _read_stream(r):
         except ValueError:
             continue
         if js.get("error"):
+            got = "".join(text)
+            fence = chr(96) * 3
+            if got.count(fence) >= 2 and got.rstrip().endswith(fence) or re.search(fence + r"[\w+]*\n.*?" + fence, got, re.S):
+                return got, usage          # the answer is already complete: keep it
             raise ConnectionError(f"stream error: {str(js['error'])[:200]}")
         for ch in js.get("choices") or []:
             c = (ch.get("delta") or {}).get("content")

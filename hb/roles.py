@@ -1073,6 +1073,22 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
         if gen is None:
             return False
         rnd = random.Random(11)
+        # control input (idea from the fib93 study in master): slow already on the smallest valid sample ->
+        # the slowness does not depend on the input, climbing is pointless; any valid input is the candidate
+        ctrl = [x for x in self.prep.sample_inputs() if x.strip() and self.judge.validate(x)[0]]
+        if ctrl:
+            c = min(ctrl, key=len)
+            if self.judge.author_ok(c)[0] is not None:
+                t_ctrl = sorted(self.judge.run_wrong(sol, c).time for _ in range(3))[1]
+                if t_ctrl >= 0.5 * self.judge.tle_limit:
+                    self.h.try_input(c, "tle_control", [sol])
+                    if sol in self.h.alive:
+                        self.h.offer_candidate(sol, c, t_ctrl, "tle_input_independent")
+                        self.h.add_fact(sol, f"the wrong solution needs {t_ctrl:.2f}s even on the smallest sample: its "
+                                             f"time does not depend on the input (precomputation)")
+                    self.log.event("role", task=self.h.task.id, sol=sol, role="tle", control_time=round(t_ctrl, 3),
+                                   input_independent=True, hacked=sol not in self.h.alive)
+                    return sol not in self.h.alive
         deadline = time.time() + seconds
         pool = []   # (time, inp)
 
@@ -1108,6 +1124,8 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
                 del pool[20:]
         best = pool[0][0] if pool else 0
         if pool and sol in self.h.alive:
+            # median of 3 runs: one noisy run must not decide the ranking of TLE candidates
+            best = sorted([best] + [self.judge.run_wrong(sol, pool[0][1]).time for _ in range(2)])[1]
             self.h.offer_candidate(sol, pool[0][1], best, "tle_climb")
         self.log.event("role", task=self.h.task.id, sol=sol, role="tle", best_time=round(best, 3),
                        threshold=self.judge.tle_limit, hacked=sol not in self.h.alive)
