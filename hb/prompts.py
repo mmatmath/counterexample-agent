@@ -140,3 +140,17 @@ Exit 0 if the uniquely determined parts of the contestant output equal the jury 
 stderr). Reject an empty or malformed contestant output. Read both outputs token by token.
 {feedback}
 Keep the explanation short, then the code in one ```python block."""
+
+
+GUARANTEE_VIOLATIONS = """Below are a problem statement and the guarantees it states about the input.
+For EACH guarantee write one SMALL input (a few lines) that follows the input FORMAT exactly (the right number of lines
+and tokens, every value inside its stated range) but VIOLATES exactly that guarantee. Skip a guarantee that cannot be
+violated without breaking the format.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+Guarantees:
+{guarantees}
+
+For each input: a line `### violates: <the guarantee>` followed by the input in a ``` block. No other text."""

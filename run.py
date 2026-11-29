@@ -186,6 +186,12 @@ def setup_task(cfg, llm, log, task):
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    if validator is not None and int(os.environ.get("HB_VALIDATORS", "1")) >= 2:
+        try:   # an independent second validator: inputs must satisfy both (off by default)
+            v2 = prep.get_validator(name="validator_2.py", offset=5)
+            judge.extra_validators = [v2] if v2 is not None else []
+        except Exception as e:
+            log.event("error", task=task.id, where="validator_2", err=repr(e))
     try:
         judge.schema = prep.get_schema()
     except Exception as e:   # optional second validator: never let it break the run

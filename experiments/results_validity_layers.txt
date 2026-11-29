@@ -1,0 +1,16 @@
+tasks with invalid hacks: ['2', '6', '12', '31', '60', '63', '102', '134', '137']
+6 hacks 5 violations 1 {'6-1': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}}
+31 hacks 5 violations 1 {'31-1': {'label': 'invalid', 'V1': False, 'V2': True, 'V3': False}, '31-4': {'label': 'invalid', 'V1': False, 'V2': True, 'V3': False}, '31-5': {'label': 'invalid', 'V1': False, 'V2': True, 'V3': False}}
+63 hacks 5 violations 0 {'63-4': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}}
+60 hacks 5 violations 0 {'60-1': {'label': 'invalid', 'V1': True, 'V2': True, 'V3': True}, '60-2': {'label': 'invalid', 'V1': True, 'V2': True, 'V3': True}, '60-4': {'label': 'invalid', 'V1': True, 'V2': True, 'V3': True}, '60-5': {'label': 'invalid', 'V1': True, 'V2': True, 'V3': True}}
+102 hacks 5 violations 0 {'102-2': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}, '102-4': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}}
+134 hacks 5 violations 0 {'134-1': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}, '134-2': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}, '134-3': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}, '134-5': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}}
+12 hacks 1 violations 0 {'12-1': {'label': 'invalid', 'V1': True, 'V2': True, 'V3': True}}
+137 hacks 4 violations 1 {'137-2': {'label': 'invalid', 'V1': True, 'V2': True, 'V3': True}}
+2 hacks 5 violations 5 {'2-4': {'label': 'invalid', 'V1': False, 'V2': False, 'V3': False}}
+
+hacks: 18 invalid, 22 valid (labels from the hidden judges)
+V1 guarantee checklist in the prompt    invalid caught 6/18   valid lost 0/22
+V2 + guarantee-violation probes         invalid caught 9/18   valid lost 1/22
+V3 + second validator (consensus)       invalid caught 6/18   valid lost 3/22
+model tokens: 262567

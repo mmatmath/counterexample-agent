@@ -55,7 +55,13 @@ class Judge:
         if self.validator is None:
             return True, "no validator"
         r = run(self.validator, inp, tl=10, ml_mb=2048, stack_mb=512)
-        return r.ok, r.err.decode(errors="replace")[-300:]
+        if not r.ok:
+            return False, r.err.decode(errors="replace")[-300:]
+        for i, v in enumerate(getattr(self, "extra_validators", []) or [], 2):   # consensus: all must accept
+            r2 = run(v, inp, tl=10, ml_mb=2048, stack_mb=512)
+            if not r2.ok:
+                return False, f"validator_{i}: " + r2.err.decode(errors="replace")[-300:]
+        return True, r.err.decode(errors="replace")[-300:]
 
     def run_author(self, inp: bytes):
         return run(self.author, inp, tl=max(self.tl * 3, 5), ml_mb=self.ml, stack_mb=self.cfg.stack_mb)

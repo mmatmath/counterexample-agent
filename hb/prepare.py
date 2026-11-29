@@ -204,22 +204,25 @@ class Prep:
         return out
 
     # ---------------- validator ----------------
-    def get_validator(self):
+    def get_validator(self, name="validator.py", offset=0):
+        """offset > 0: an independent second validator (other samples of the model), saved under `name`."""
         manual = os.path.join(self.task.dir, "validator.py")
-        if os.path.exists(manual):
+        if offset == 0 and os.path.exists(manual):
             return compile_program(manual, self.build, "validator")
-        cached = os.path.join(self.wdir, "validator.py")
+        cached = os.path.join(self.wdir, name)
         if os.path.exists(cached):
-            return compile_program(cached, self.build, "validator")
+            return compile_program(cached, self.build, name[:-3])
         if not self.llm:
             return None
         samples = self.sample_inputs()
         negatives = negative_probes(samples)
+        if os.environ.get("HB_GUARANTEE_PROBES", "1") != "0":   # measured: 9/18 invalid caught vs 6/18, 1/22 valid lost
+            negatives = negatives + self.guarantee_violations()
         feedback, fallback = "", None
         for attempt in range(3):
             cands = self._sample_code(P.VALIDATOR.format(statement=self.statement, constraints=self.constraints,
                                                          guarantees=statement_guarantees(self.statement),
-                                                         feedback=feedback), n=2, tag="validator", attempt=attempt)
+                                                         feedback=feedback), n=2, tag="validator", attempt=attempt + offset)
             problems, lax = [], []
             for code in cands:
                 p = compile_program(_write_code(os.path.join(self.build, "validator_cand.py"), code), self.build, "validator")
@@ -255,6 +258,30 @@ class Prep:
             self.log.event("prep", task=self.task.id, what="validator", ok=True, lax=True)
             return compile_program(cached, self.build, "validator")
         return None
+
+
+    def guarantee_violations(self):
+        """Small inputs that each violate one guarantee of the statement (written by the model, cached)."""
+        if getattr(self, "_gviol", None) is not None:
+            return self._gviol
+        self._gviol = []
+        g = statement_guarantees(self.statement)
+        if not self.llm or g.startswith("- (none"):
+            return self._gviol
+        try:
+            text = self.llm.chat(self.msgs(P.GUARANTEE_VIOLATIONS.format(statement=self.statement, guarantees=g)),
+                                 temperature=0.3, tag=f"{self.task.id}:gviol")
+        except Exception as e:
+            self.log.event("error", task=self.task.id, where="gviol", err=repr(e))
+            return self._gviol
+        fence = chr(96) * 3
+        for m in re.finditer(r"###\s*violates:\s*(.+?)\n\s*" + fence + r"[a-z]*\n(.*?)" + fence, text, re.S):
+            inp = m.group(2).strip()
+            if inp and len(inp) < 5000:
+                self._gviol.append((f"input that violates the guarantee '{m.group(1).strip()[:150]}'",
+                                    inp.encode() + b"\n"))
+        self.log.event("prep", task=self.task.id, what="guarantee_violations", n=len(self._gviol))
+        return self._gviol
 
     # ---------------- generator ----------------
     def get_generator(self, validator, author, tl):
