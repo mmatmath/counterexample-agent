@@ -1,11 +1,9 @@
 """Prompts. Qwen3-Coder-Next has no thinking mode, so every prompt asks for explicit
 step-by-step analysis BEFORE the final code/JSON block."""
 
-SYSTEM = (
-    "You are a world-class competitive programmer and problem setter (Codeforces red, ICPC judge). "
-    "You write correct, simple, fast code. You always follow the requested output format exactly. "
-    "Keep any reasoning short (a few lines) and always finish with the complete code block."
-)
+SYSTEM = ("You are a world-class competitive programmer and problem setter (Codeforces red, ICPC judge). "
+          "You write correct, simple, fast code. You always follow the requested output format exactly. "
+          "Keep any reasoning short (a few lines) and always finish with the complete code block.")
 
 SPEC = """Read the problem statement below and extract machine-readable facts.
 
@@ -39,7 +37,6 @@ Requirements:
 - Check: token counts, integer ranges, string alphabets/lengths, structural guarantees (tree is a tree, graph connected/no multi-edges if stated, permutation is a permutation, sums over test cases, distinctness, sortedness, etc.).
 - Be strict about extra/missing tokens, but tolerant to whitespace differences (spaces vs newlines, trailing newline).
 - Must run in < 2 seconds on the maximal input. Use sys.stdin.buffer.read().split().
-- Tested checks are importable: `import genlib as G` -> G.is_connected(n, edges), G.is_tree(n, edges), G.is_simple(edges, directed=False), G.is_permutation(a), G.all_distinct(a), G.is_dag(n, edges), G.boxes_disjoint(boxes) (axis-parallel boxes/rectangles as (x1,y1,[z1,]x2,y2,[z2]) do not overlap). Use them for structural guarantees instead of writing your own.
 {feedback}
 At most 10 short lines of explanation (no restating of the statement), then the code in one ```python block."""
 
@@ -59,7 +56,7 @@ SEED is an integer (use random.seed(SEED)). MODE is one of:
 - max    : maximal allowed sizes and values (the worst case for slow solutions). Randomly choose among several shapes (random, sorted, all equal, path/bamboo tree, star, dense graph ...). Must be produced in < 3 seconds: build the output with list joins / sys.stdout.write once.
   Known worst-case structures to choose from (use those meaningful for THIS problem): all equal values; sorted / reverse sorted; organ-pipe and sawtooth; many duplicates of few values; values at the bounds (0, 1, max, max-1, -max) and sums that overflow 32 bits; path/bamboo graphs and trees (deep recursion), star (huge degree), complete or dense graphs, long cycles, many components of size 1; a single long string of one letter, 'abab...' periodic strings, Fibonacci / Thue-Morse strings (break polynomial hashing mod 2^64); keys that are multiples of a large prime such as 107897 or 126271 (collide in std::unordered_map / unordered_set); inputs that make the answer extreme (maximal / zero / impossible); the maximal number of test cases with the maximal total size.
 If the input has several test cases (t), respect the limit on t and on the sum of sizes; in tiny/small modes use several test cases.
-A tested helper library is importable in the generator: `import genlib as G` (all functions take rng = random.Random(SEED), vertices are 1-indexed): G.array(n, lo, hi, rng, kind) with kind in random/sorted/reverse/equal/few/alternating/boundary/organ/sawtooth/distinct; G.distinct_ints(n, lo, hi, rng); G.weights(k, lo, hi, rng, kind="random"); G.permutation(n, rng, kind=random/identity/reverse/cycle); G.split_sum(total, parts, rng, min_part=1); G.tree_edges(n, rng, shape) with shape random/path/star/caterpillar/binary/broom/deep; G.connected_graph(n, m, rng) (simple, connected); G.random_graph(n, m, rng); G.dag_edges(n, m, rng); G.string(n, rng, alphabet, kind) with kind random/same/periodic/palindrome/fibonacci/thue_morse/sorted; G.strings_common_prefix(k, length, rng, alphabet); G.grid(h, w, rng, chars, density); G.special(lo, hi) (boundary and overflow values inside [lo, hi]); G.lines(*rows) and G.edges_text(edges) for formatting. Prefer it for standard structures: shorter code, fewer validity bugs.
+A tested helper library is importable in the generator: `import genlib as G` (all functions take rng = random.Random(SEED), vertices are 1-indexed): G.array(n, lo, hi, rng, kind) with kind in random/sorted/reverse/equal/few/alternating/boundary/organ/sawtooth/distinct; G.distinct_ints(n, lo, hi, rng); G.permutation(n, rng, kind=random/identity/reverse/cycle); G.split_sum(total, parts, rng, min_part=1); G.tree_edges(n, rng, shape) with shape random/path/star/caterpillar/binary/broom/deep; G.connected_graph(n, m, rng) (simple, connected); G.random_graph(n, m, rng); G.dag_edges(n, m, rng); G.string(n, rng, alphabet, kind) with kind random/same/periodic/palindrome/fibonacci/thue_morse/sorted; G.strings_common_prefix(k, length, rng, alphabet); G.grid(h, w, rng, chars, density); G.special(lo, hi) (boundary and overflow values inside [lo, hi]); G.lines(*rows) and G.edges_text(edges) for formatting. Prefer it for standard structures: shorter code, fewer validity bugs.
 EVERY test MUST satisfy ALL constraints (including structural guarantees). Never print anything except the test.
 {feedback}
 At most 10 short lines on how each mode stays valid, then the code in one ```python block."""
@@ -158,15 +155,3 @@ Guarantees:
 {guarantees}
 
 For each input: a line `### violates: <the guarantee>` followed by the input in a ``` block. No other text."""
-
-RNG_REVIEW = """Review the randomized part of this olympiad algorithm. Explain what the random choice changes:
-the probability of sampling a rare eligible element, a bounded number of attempts, or the amount of ordinary
-algorithmic work under a random traversal order. Check whether the mathematical answer is invariant. A PRNG
-call or a fixed seed alone is not evidence of an error. Use the actual seeds and code as written.
-Follow the statement and propose up to four complete valid input files. For a scalable mathematical family
-you may supply one Python function generate(seed, scale) -> str. That seed controls only the construction of
-input data; the harness runs the original solutions in fresh processes with their own seeds. Compare timings
-at legal sizes, preserving all guarantees. If previous trials disagree, propose a different input on which
-the mathematical discrepancy is more reproducible. If you see no justified hypothesis, return an empty list.
-Return JSON with keys hypothesis (brief explanation), inputs (list of strings or lists of literal fragments)
-and optionally generator (source of the function)."""

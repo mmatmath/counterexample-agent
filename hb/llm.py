@@ -1,102 +1,84 @@
-"""OpenAI-compatible chat client with caching, deadlines and rolling input-token quotas."""
+"""Minimal OpenAI-compatible client (stdlib only) with disk cache, retries and a token budget."""
 import hashlib
-import http.client
 import json
 import os
 import random
 import re
-import tempfile
 import threading
 import time
 import urllib.error
 import urllib.request
-from contextlib import contextmanager
-from email.utils import parsedate_to_datetime
-
-from .config import setting
-from .quota import HourlyQuota
-from .role_names import MATH_ROLES
 
 
 class BudgetExceeded(Exception):
     pass
 
-
 def _deadline_left():
-    deadline = setting("HB_DEADLINE")
-    return deadline - time.time() if deadline else None
+    """Seconds left until the run's hard deadline (HB_DEADLINE, epoch seconds), or None if there is none."""
+    d = float(os.environ.get("HB_DEADLINE", 0) or 0)
+    return d - time.time() if d else None
 
 
 def _check_deadline():
     left = _deadline_left()
-    if left is not None and left <= 45:
+    if left is not None and left < 45:
         raise BudgetExceeded("the run's time budget is over (HB_DEADLINE)")
 
 
 def _req_timeout():
-    timeout = setting("HB_LLM_TIMEOUT")
+    t = float(os.environ.get("HB_LLM_TIMEOUT", 300))
     left = _deadline_left()
-    return min(timeout, max(1, left - 30)) if left is not None else timeout
+    return max(10.0, min(t, left - 30)) if left is not None else t
 
 
-def _sleep(seconds):
-    _check_deadline()
-    left = _deadline_left()
-    if left is not None:
-        seconds = min(seconds, max(0.0, left - 45))
-    time.sleep(max(0.0, seconds))
-    _check_deadline()
 
 
-def _retry_after(headers):
-    raw = headers.get("Retry-After") if headers else None
-    if not raw:
-        return None
+def _iter_lines(r, text):
+    """Yield raw SSE lines; `text` is only passed so that callers can inspect partial output on errors."""
+    for raw in r:
+        yield raw
+
+def _read_stream(r):
+    """Server-sent events of an OpenAI-compatible streamed completion -> (text, usage)."""
+    text, usage = [], {}
     try:
-        return max(0, float(raw))
-    except ValueError:
+        lines = list(_iter_lines(r, text))
+    except (OSError, ValueError) as e:
+        got = "".join(text)
+        if re.search(chr(96) * 3 + r"[\w+]*\n.*?" + chr(96) * 3, got, re.S):
+            return got, usage
+        raise ConnectionError(f"stream broken: {e!r}")
+    for raw in lines:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        d = line[5:].strip()
+        if d == "[DONE]":
+            break
         try:
-            return max(0, parsedate_to_datetime(raw).timestamp() - time.time())
-        except (TypeError, ValueError, OverflowError):
-            return None
-
-
-def _read_stream(response):
-    """Read SSE events incrementally so timeouts and usage reflect the stream."""
-    pieces, usage = [], {}
-    try:
-        for raw in response:
-            left = _deadline_left()
-            if left is not None and left < 20:
-                raise BudgetExceeded("the run's time budget is over during a streamed answer")
-            line = raw.decode("utf-8", "replace").strip()
-            if not line.startswith("data:"):
-                continue
-            data = line[5:].strip()
-            if data == "[DONE]":
-                break
-            try:
-                event = json.loads(data)
-            except json.JSONDecodeError:
-                continue
-            if event.get("error"):
-                raise ConnectionError(f"stream error: {str(event['error'])[:200]}")
-            for choice in event.get("choices") or []:
-                content = (choice.get("delta") or {}).get("content")
-                if content:
-                    pieces.append(content)
-            if event.get("usage"):
-                usage = event["usage"]
-    except (OSError, http.client.IncompleteRead) as err:
-        complete = "".join(pieces)
-        if re.search(r"`{3}[\w+]*\n.*?`{3}", complete, re.S):
-            return complete, usage
-        raise ConnectionError(f"stream broken: {err}") from err
-    return "".join(pieces), usage
+            js = json.loads(d)
+        except ValueError:
+            continue
+        if js.get("error"):
+            got = "".join(text)
+            fence = chr(96) * 3
+            if got.count(fence) >= 2 and got.rstrip().endswith(fence) or re.search(fence + r"[\w+]*\n.*?" + fence, got, re.S):
+                return got, usage          # the answer is already complete: keep it
+            raise ConnectionError(f"stream error: {str(js['error'])[:200]}")
+        for ch in js.get("choices") or []:
+            c = (ch.get("delta") or {}).get("content")
+            if c:
+                text.append(c)
+        if js.get("usage"):
+            usage = js["usage"]
+        left = _deadline_left()
+        if left is not None and left < 20:
+            raise BudgetExceeded("the run's time budget is over (during a streamed answer)")
+    return "".join(text), usage
 
 
 class LLM:
-    _no_stream = False
+    _no_stream = False          # set once if the server refuses streaming
 
     def __init__(self, cfg, log=None):
         self.cfg = cfg
@@ -106,60 +88,66 @@ class LLM:
         self.lock = threading.Lock()
         self.tokens_in = 0
         self.tokens_out = 0
-        self.by_key = {}
-        self.recent = []
+        self.by_key = {}   # "<task>-<sol>" (tag prefix) -> tokens, for the per-solution budget
+        self.recent = []   # (time, tokens) of the last hour: sliding-window quota accounting
         self.blocked_until = 0.0
-        self.hourly_limit = setting("HB_HOURLY_TOKENS")
-        self.quota = None
-        if self.hourly_limit < 0:
-            raise ValueError("HB_HOURLY_TOKENS must be nonnegative")
-        if self.hourly_limit:
-            account = hashlib.sha256((cfg.api_base.rstrip("/") + "\0" + cfg.api_key).encode()).hexdigest()
-            path = setting("HB_QUOTA_DB") or os.path.join(cfg.work_dir, "hourly_tokens.sqlite3")
-            self.quota = HourlyQuota(path, account, self.hourly_limit)
-        self.sem = threading.BoundedSemaphore(max(1, cfg.llm_parallel))
-
-    def _save_cache(self, path, entry):
-        # Writers (including other task processes) may finish the same request together.
-        tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.cache_dir, delete=False)
-        try:
-            with tmp:
-                json.dump(entry, tmp, ensure_ascii=False)
-            os.replace(tmp.name, path)
-        finally:
-            if os.path.exists(tmp.name):
-                os.unlink(tmp.name)
+        self.hourly_limit = int(os.environ.get("HB_HOURLY_TOKENS", 0)) or None
+        self.sem = threading.Semaphore(cfg.llm_parallel)
 
     def last_hour(self):
-        if self.quota:
-            return self.quota.used()
         now = time.time()
         with self.lock:
             self.recent = [(t, n) for t, n in self.recent if now - t < 3600]
             return sum(n for _, n in self.recent)
 
     def quota_blocked(self):
-        return time.time() < self.blocked_until or bool(self.quota and self.last_hour() >= self.hourly_limit)
+        """True while the API reported an exhausted quota, or our own sliding-hour count is at the limit."""
+        if time.time() < self.blocked_until:
+            return True
+        return bool(self.hourly_limit and self.last_hour() >= 0.95 * self.hourly_limit)
 
-    def _check_request_budget(self, tag):
-        if self.cfg.token_limit_reached(self.tokens, self.cfg.token_budget):
+    def chat_tools(self, messages, tools, temperature=0.4, max_tokens=3000, tag=""):
+        """One completion with OpenAI function calling. Returns the assistant message dict (content, tool_calls).
+        Raises RuntimeError if the endpoint does not support tools (the caller degrades gracefully)."""
+        if self.tokens >= self.cfg.token_budget:
             raise BudgetExceeded(f"{self.tokens} tokens used")
-        key, _, role = tag.partition(":")
-        if role.split(":", 1)[0] in MATH_ROLES and self.cfg.token_limit_reached(self.used(key), self.cfg.sol_tokens):
-            raise BudgetExceeded(f"{key}: {self.used(key)} tokens used")
-
-    def _account_usage(self, tag, usage):
-        prompt = usage.get("prompt_tokens", 0)
-        completion = usage.get("completion_tokens", 0)
-        key = tag.partition(":")[0]
-        now = time.time()
-        with self.lock:
-            self.tokens_in += prompt
-            self.tokens_out += completion
-            self.by_key[key] = self.by_key.get(key, 0) + prompt + completion
-            if not self.quota:
-                self.recent = [(t, n) for t, n in self.recent if now - t < 3600]
-                self.recent.append((now, prompt))
+        _check_deadline()
+        body = json.dumps({"model": self.cfg.model, "messages": messages, "tools": tools, "temperature": temperature,
+                           "max_tokens": max_tokens}).encode()
+        url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
+        delay = 5.0
+        for attempt in range(8):
+            req = urllib.request.Request(url, data=body, method="POST", headers={
+                "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
+            try:
+                with self.sem:
+                    t0 = time.time()
+                    with urllib.request.urlopen(req, timeout=_req_timeout()) as r:
+                        js = json.loads(r.read())
+                msg = js["choices"][0]["message"]
+                u = js.get("usage") or {}
+                with self.lock:
+                    self.tokens_in += u.get("prompt_tokens", 0)
+                    self.tokens_out += u.get("completion_tokens", 0)
+                    self.recent.append((time.time(), u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)))
+                    k = tag.split(":")[0]
+                    self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+                if self.log:
+                    self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),
+                                   tokens_out=u.get("completion_tokens", 0), seconds=round(time.time() - t0, 1))
+                return msg
+            except urllib.error.HTTPError as e:
+                text = e.read()[:300]
+                if e.code in (400, 404, 422):
+                    raise RuntimeError(f"tools not supported or bad request: {e.code} {text!r}")
+                if e.code in (402, 408, 409, 429, 500, 502, 503, 504):
+                    _check_deadline(); time.sleep(delay + random.random() * 2)
+                    delay = min(delay * 2, 60)
+                    continue
+                raise RuntimeError(f"LLM HTTP {e.code}: {text!r}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                _check_deadline(); time.sleep(delay)
+        raise RuntimeError("LLM unavailable")
 
     def used(self, key):
         return self.by_key.get(key, 0)
@@ -168,142 +156,86 @@ class LLM:
     def tokens(self):
         return self.tokens_in + self.tokens_out
 
-    @contextmanager
-    def _request_slot(self, tag):
-        _check_deadline()
-        left = _deadline_left()
-        if left is None:
-            self.sem.acquire()
-        elif not self.sem.acquire(timeout=max(0, left - 45)):
-            raise BudgetExceeded("run deadline while waiting for an API slot")
-        try:
-            _check_deadline()
-            self._check_request_budget(tag)
-            yield
-        finally:
-            self.sem.release()
-
-    def _reserve(self, estimate, wait_until, tag):
-        if not self.quota:
-            return None
-        if estimate > self.hourly_limit:
-            raise BudgetExceeded(f"{tag}: estimated prompt of {estimate} exceeds hourly input budget {self.hourly_limit}")
-        while True:
-            _check_deadline()
-            reservation, delay = self.quota.reserve(estimate)
-            if reservation is not None:
-                return reservation
-            left = wait_until - time.time()
-            if left <= 0:
-                raise BudgetExceeded(f"{tag}: hourly input-token budget exhausted")
-            _sleep(min(delay, 5, left))
-
-    def _event(self, name, **fields):
-        if self.log:
-            self.log.event(name, **fields)
-
-    def _send(self, request, stream, tools, estimate, quota_until, tag):
-        with self._request_slot(tag):
-            reservation = self._reserve(estimate, quota_until, tag)
-            started = time.monotonic()
-            try:
-                with urllib.request.urlopen(request, timeout=_req_timeout()) as response:
-                    if stream and "event-stream" in (response.headers.get("Content-Type") or ""):
-                        result, usage = _read_stream(response)
-                    else:
-                        packet = json.loads(response.read())
-                        message = packet["choices"][0]["message"]
-                        result = message if tools else message.get("content") or ""
-                        usage = packet.get("usage") or {}
-            except urllib.error.HTTPError:
-                if self.quota:
-                    self.quota.finish(reservation, None)
-                raise
-            # With an ambiguous transport failure the reservation ages out naturally.
-            if not usage or usage.get("prompt_tokens") is None:
-                usage = dict(usage or {}, prompt_tokens=estimate)
-            if usage.get("completion_tokens") is None:
-                output = json.dumps(result, ensure_ascii=False) if tools else result
-                usage["completion_tokens"] = max(0, len(output) // 3)
-            if self.quota:
-                self.quota.finish(reservation, usage["prompt_tokens"])
-            self._account_usage(tag, usage)
-        self._event("llm", tag=tag, tokens_in=usage["prompt_tokens"], tokens_out=usage["completion_tokens"],
-                    seconds=round(time.monotonic() - started, 1))
-        return result, usage
-
-    def _request(self, body, tag, tools=False):
-        url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
-        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"}
-        # Before the provider returns prompt_tokens, reserve an estimate for this request only.
-        prompt = json.dumps([body["messages"], body.get("tools", [])], ensure_ascii=False).encode()
-        estimate = max(1, (len(prompt) + 3) // 4)
-        quota_until = time.time() + setting("HB_QUOTA_WAIT")
-        busy_until = time.time() + 1800
-        failures, delay = 0, 5.0
-        while failures < 8:
-            stream = not tools and setting("HB_STREAM") and not self._no_stream
-            params = dict(body, stream=True, stream_options={"include_usage": True}) if stream else body
-            request = urllib.request.Request(url, data=json.dumps(params).encode(), method="POST", headers=headers)
-            try:
-                return self._send(request, stream, tools, estimate, quota_until, tag)
-            except urllib.error.HTTPError as exc:
-                detail = exc.read(300).decode(errors="replace")
-                retry_after = _retry_after(exc.headers)
-                if stream and exc.code in (400, 415, 422, 501):
-                    self._no_stream = True
-                    self._event("llm_stream_off", code=exc.code, msg=detail[:150])
-                    continue
-                if exc.code == 429 and "concurrency" in detail and time.time() < busy_until:
-                    pause = retry_after if retry_after is not None else 1.5 + random.random() * 3
-                    self._event("llm_concurrency_wait", tag=tag, backoff_seconds=round(pause, 3))
-                    _sleep(pause)
-                    continue
-                if exc.code == 429 and "insufficient_quota" in detail:
-                    left = quota_until - time.time()
-                    if left <= 0:
-                        raise BudgetExceeded(f"{tag}: provider quota wait expired") from exc
-                    pause = retry_after if retry_after is not None else 45 + random.random() * 30
-                    self.blocked_until = time.time() + min(pause, left)
-                    self._event("llm_quota_wait", tag=tag)
-                    _sleep(min(pause, left))
-                    continue
-                if exc.code not in (402, 408, 409, 429, 500, 502, 503, 504):
-                    raise RuntimeError(f"LLM HTTP {exc.code}: {detail}") from exc
-                self._event("llm_retry", tag=tag, code=exc.code, msg=detail[:150])
-                pause = retry_after if retry_after is not None else delay + random.random() * 2
-            except (TimeoutError, urllib.error.URLError, ConnectionError, http.client.IncompleteRead,
-                    json.JSONDecodeError) as exc:
-                self._event("llm_retry", tag=tag, code=type(exc).__name__, msg=str(exc)[:150])
-                pause = delay
-            failures += 1
-            if failures < 8:
-                _sleep(pause)
-                delay = min(delay * 2, 60)
-        raise RuntimeError("LLM: too many retries")
-
-    def chat_tools(self, messages, tools, temperature=0.4, max_tokens=3000, tag=""):
-        body = {"model": self.cfg.model, "messages": messages, "tools": tools, "temperature": temperature,
-                "max_tokens": max_tokens}
-        message, _ = self._request(body, tag, tools=True)
-        return message
-
     def chat(self, messages, temperature=0.7, sample=0, max_tokens=None, tag=""):
-        """One completion. Cached requests consume no quota and sample distinguishes alternatives."""
+        """One completion. `sample` makes otherwise identical requests distinct (and cacheable)."""
+        if self.tokens >= self.cfg.token_budget:
+            raise BudgetExceeded(f"{self.tokens} tokens used")
         body = {"model": self.cfg.model, "messages": messages, "temperature": temperature,
                 "max_tokens": max_tokens or self.cfg.max_tokens}
         key = hashlib.sha1(json.dumps([body, sample], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         path = os.path.join(self.cache_dir, key + ".json")
-        try:
-            with open(path, encoding="utf-8") as cached:
-                return json.load(cached)["text"]
-        except FileNotFoundError:
-            pass
-        except (ValueError, KeyError, TypeError) as err:
-            self._event("llm_cache_invalid", key=key, error=type(err).__name__)
-        result, usage = self._request(body, tag)
-        self._save_cache(path, {"text": result, "usage": usage, "tag": tag})
-        return result
+        if os.path.exists(path):
+            return json.load(open(path))["text"]
+        _check_deadline()
+        url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
+        delay = 5.0
+        failures = 0
+        busy_until = time.time() + 1800   # concurrency-limit waits are cheap: keep trying up to 30 min
+        quota_until = time.time() + float(os.environ.get("HB_QUOTA_WAIT", 3600))
+        quota_logged = False
+        while failures < 8:
+            stream = os.environ.get("HB_STREAM", "1") != "0" and not LLM._no_stream
+            data = json.dumps(dict(body, stream=True, stream_options={"include_usage": True}) if stream else body).encode()
+            req = urllib.request.Request(url, data=data, method="POST", headers={
+                "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
+            try:
+                with self.sem:
+                    t0 = time.time()
+                    with urllib.request.urlopen(req, timeout=_req_timeout()) as r:
+                        if stream and "event-stream" in (r.headers.get("Content-Type") or ""):
+                            text, u = _read_stream(r)
+                        else:
+                            js = json.loads(r.read())
+                            text = js["choices"][0]["message"]["content"] or ""
+                            u = js.get("usage") or {}
+                if not u:   # a stream without usage: estimate it (only budgets depend on it)
+                    u = {"prompt_tokens": len(data) // 4, "completion_tokens": len(text) // 3}
+                with self.lock:
+                    self.tokens_in += u.get("prompt_tokens", 0)
+                    self.tokens_out += u.get("completion_tokens", 0)
+                    self.recent.append((time.time(), u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)))
+                    k = tag.split(":")[0]
+                    self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+                json.dump({"text": text, "usage": u, "tag": tag}, open(path, "w"), ensure_ascii=False)
+                if self.log:
+                    self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),
+                                   tokens_out=u.get("completion_tokens", 0), seconds=round(time.time() - t0, 1))
+                return text
+            except urllib.error.HTTPError as e:
+                msg = e.read()[:300]
+                if stream and e.code in (400, 415, 422, 501):     # streaming not supported: plain requests
+                    LLM._no_stream = True
+                    if self.log:
+                        self.log.event("llm_stream_off", code=e.code, msg=msg.decode(errors="replace")[:150])
+                    continue
+                if e.code == 429 and b"concurrency" in msg and time.time() < busy_until:
+                    # contest API: "too many simultaneous generations" -> just wait for a free slot
+                    _check_deadline(); time.sleep(1.5 + random.random() * 3)
+                    continue
+                if e.code == 429 and b"insufficient_quota" in msg and time.time() < quota_until:
+                    # hourly token window exhausted -> wait for it to slide instead of losing the role
+                    if self.log and not quota_logged:
+                        self.log.say(f"LLM: hourly token quota exhausted, waiting ({tag})")
+                        self.log.event("llm_quota_wait", tag=tag)
+                    quota_logged = True
+                    self.blocked_until = time.time() + 90   # roles do CPU work meanwhile (run.py)
+                    _check_deadline(); time.sleep(min(45 + random.random() * 30, max(1, (_deadline_left() or 1e9) - 45)))
+                    continue
+                if e.code in (402, 408, 409, 429, 500, 502, 503, 504):   # 402: quota reserve / in-flight budget
+                    failures += 1
+                    if self.log:
+                        self.log.event("llm_retry", tag=tag, code=e.code, msg=msg.decode(errors="replace")[:150])
+                    _check_deadline(); time.sleep(delay + random.random() * 2)
+                    delay = min(delay * 2, 60)
+                    continue
+                raise RuntimeError(f"LLM HTTP {e.code}: {msg!r}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError) as e:
+                failures += 1
+                if self.log:
+                    self.log.event("llm_retry", tag=tag, code=type(e).__name__, msg=str(e)[:150])
+                _check_deadline(); time.sleep(delay)
+                delay = min(delay * 2, 60)
+        raise RuntimeError("LLM: too many retries")
 
 
 def extract_code(text, prefer=("python", "py", "cpp", "c++")):

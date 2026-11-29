@@ -2,17 +2,14 @@
 import difflib
 import json
 import os
-import random
 import re
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from . import prompts as P
-from .config import setting
-from .mutate import NUM, raw_vocabulary, mutate_raw
 from .execute import compile_program, run
-from .llm import extract_code, extract_json
+from .llm import BudgetExceeded, extract_code, extract_json
 
 
 class State:
@@ -21,60 +18,16 @@ class State:
     def __init__(self, out_dir):
         self.path = os.path.join(out_dir, "state.json")
         self.lock = threading.Lock()
-        self.data = {"hacks": {}}
-        if os.path.exists(self.path):
-            with open(self.path, encoding="utf-8") as f:
-                self.data = json.load(f)
+        self.data = json.load(open(self.path)) if os.path.exists(self.path) else {"hacks": {}}
 
     def save(self):
         with self.lock:
-            self._save_locked()
-
-    def _save_locked(self):
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.path)
-
-    def store_input(self, slot, key, inp, entry):
-        """Keep the first confirmed result or the best candidate. Publish a complete input before its metadata."""
-        with self.lock:
-            records = self.data.setdefault(slot, {})
-            previous = records.get(key)
-            if previous is not None and (slot == "hacks" or previous["ratio"] >= entry["ratio"]):
-                return False
-            directory = os.path.join(os.path.dirname(self.path), slot)
-            os.makedirs(directory, exist_ok=True)
-            path = os.path.join(directory, key + ".in")
-            tmp = path + ".tmp"
-            with open(tmp, "wb") as f:
-                f.write(inp)
-            # Keep the existing candidate's input available for rollback if publishing state.json fails.
-            old_input = None
-            if previous is not None and os.path.exists(path):
-                with open(path, "rb") as f:
-                    old_input = f.read()
-            os.replace(tmp, path)
-            records[key] = entry
-            try:
-                self._save_locked()
-            except Exception:
-                if previous is None:
-                    del records[key]
-                else:
-                    records[key] = previous
-                if old_input is None:
-                    os.remove(path)
-                else:
-                    with open(tmp, "wb") as f:
-                        f.write(old_input)
-                    os.replace(tmp, path)
-                raise
-            return True
+            tmp = self.path + ".tmp"
+            json.dump(self.data, open(tmp, "w"), ensure_ascii=False, indent=1)
+            os.replace(tmp, self.path)
 
     def hacked(self, key):
-        with self.lock:
-            return key in self.data["hacks"]
+        return key in self.data["hacks"]
 
 
 def code_diff(a_path, b_path, limit=80):
@@ -103,7 +56,8 @@ class Hunter:
         self.cfg, self.llm, self.log, self.task = cfg, llm, log, task
         self.judge, self.gen, self.prep, self.state = judge, gen, prep, state
         self.statement = statement[:30000]
-        os.makedirs(os.path.join(cfg.out_dir, "hacks"), exist_ok=True)
+        self.hack_dir = os.path.join(cfg.out_dir, "hacks")
+        os.makedirs(self.hack_dir, exist_ok=True)
         self.alive = {s for s in judge.wrongs if not state.hacked(f"{task.id}-{s}")}
         self.lock = threading.Lock()
         self.seed_base = cfg.seed * 10 ** 7
@@ -134,9 +88,19 @@ class Hunter:
         ratio = local_time / max(self.judge.tle_limit, 1e-9)
         key = self.key(sol)
         self.add_corpus(inp)
-        entry = {"ratio": round(ratio, 3), "local_time": round(local_time, 3), "threshold": self.judge.tle_limit,
-                 "strategy": strategy, "size": len(inp), "t": time.time()}
-        self.state.store_input(slot, key, inp, entry)
+        with self.lock:
+            # environment-dependent candidates live in their own slot: they must never displace a real
+            # timing candidate (the judge may not have that environment quirk at all)
+            cands = self.state.data.setdefault(slot, {})
+            if key in cands and cands[key]["ratio"] >= ratio:
+                return
+            d = os.path.join(self.cfg.out_dir, slot)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, key + ".in"), "wb") as f:
+                f.write(inp)
+            cands[key] = {"ratio": round(ratio, 3), "local_time": round(local_time, 3), "threshold": self.judge.tle_limit,
+                          "strategy": strategy, "size": len(inp), "t": time.time()}
+        self.state.save()
 
     # ---------------- facts for the model ----------------
     def add_fact(self, sol, text):
@@ -162,16 +126,16 @@ class Hunter:
     def record(self, sol, inp, verdict, strategy, info):
         with self.lock:
             if sol not in self.alive:
-                return False
-            entry = {"verdict": verdict, "strategy": strategy, "info": info, "size": len(inp),
-                     "t": time.time(), "submitted": False}
-            if not self.state.store_input("hacks", self.key(sol), inp, entry):
-                return False
+                return
             self.alive.discard(sol)
         self.add_corpus(inp)
+        path = os.path.join(self.hack_dir, self.key(sol) + ".in")
+        open(path, "wb").write(inp)
+        self.state.data["hacks"][self.key(sol)] = {"verdict": verdict, "strategy": strategy, "info": info,
+                                                   "size": len(inp), "t": time.time(), "submitted": False}
+        self.state.save()
         self.log.event("hack", task=self.task.id, sol=sol, verdict=verdict, strategy=strategy, info=info, size=len(inp))
         self.log.say(f"  [+] {self.key(sol)} {verdict} via {strategy} ({info})")
-        return True
 
     def try_input(self, inp, strategy, sols=None):
         """Check one concrete input against alive solutions. Returns {sol: verdict} of NEW hacks."""
@@ -188,7 +152,8 @@ class Hunter:
             v, _ = self.judge.verdict(s, inp, a)
             if v:
                 cv, info = self.judge.confirm(s, inp)
-                if cv and self.record(s, inp, cv, strategy, info):
+                if cv:
+                    self.record(s, inp, cv, strategy, info)
                     found[s] = cv
         return found
 
@@ -266,10 +231,13 @@ class Hunter:
         valid-but-weird inputs (contradictory data, degenerate values). Here we keep the token LAYOUT of samples /
         small generated tests and re-draw the integers from a small/boundary distribution; the validator decides
         what is allowed. Pure CPU, no LLM."""
-        if self.judge.validator is None and not setting("HB_DEADLINE"):
+        import random as _r
+        import re as _re
+        if self.judge.validator is None and not os.environ.get("HB_DEADLINE"):
             return      # jury mode (deadline set): no validator from the model -> the author is the validity check
+        num = _re.compile(rb"-?\d+")
         if use_corpus is None:
-            use_corpus = setting("HB_CORPUS")   # switch for ablations
+            use_corpus = os.environ.get("HB_CORPUS", "1") != "0"   # switch for ablations
         seeds = [] if corpus_only else list(self.prep.sample_inputs())
         if use_corpus:
             with self.lock:
@@ -279,21 +247,74 @@ class Hunter:
                 g = run(self.gen, b"", tl=10, ml_mb=2048, args=(str(900000 + s + 1000 * self.cfg.seed), ("tiny", "small")[s % 2]))
                 if g.ok and g.out.strip() and len(g.out) < 4000:
                     seeds.append(g.out)
-        seeds = [s for s in seeds if NUM.search(s)]
+        seeds = [s for s in seeds if num.search(s)]
         if not seeds:
             return
-        vocab = raw_vocabulary(seeds, getattr(self, "extra_vocab", ()))
-        rnd = random.Random(1234 + 7919 * self.cfg.seed)
-        lengths = [10, 11, 19, 20, 4301] + sorted(
-            {k + d for k in length_bounds(self.statement) for d in (-1, 0) if 1 < k + d <= 200000}
-        )
+        # value vocabulary: small numbers + every number seen in the seeds (+-1): bounds like n, 10^6 show up there
+        seen = set()
+        for s in seeds:
+            seen.update(int(m.group()) for m in num.finditer(s))
+        special = {2**31 - 1, 2**31, 2**32, 2**53 + 1, 2**63 - 1, 10**9 + 7, 10**18}   # overflow / float precision
+        vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)) | special |
+                       getattr(self, "extra_vocab", set()))
+        rnd = _r.Random(1234 + 7919 * self.cfg.seed)
+        # boundary LENGTHS: 32/64-bit type limits, the CPython 4300-digit int<->str limit, and every length bound
+        # stated in THIS statement ("не более K цифр", "at most K digits") -- nothing task-specific in the code
+        lengths = [10, 11, 19, 20, 4301] + sorted({k + d for k in length_bounds(self.statement) for d in (-1, 0)
+                                                   if 1 < k + d <= 200000})
+
+        def draw(v):
+            x = rnd.random()
+            if x < 0.04:
+                L = rnd.choice(lengths + [2 * len(str(abs(v))) + 1])
+                return int(str(rnd.randint(1, 9)) + "".join(rnd.choice("0123456789") for _ in range(L - 1)))
+            if x < 0.45:
+                return rnd.randint(1, 5)
+            if x < 0.6:
+                return rnd.choice(vocab)
+            if x < 0.75:
+                return v + rnd.choice((-1, 1))
+            if x < 0.85:
+                return rnd.randint(0, max(2, 2 * abs(v)))
+            return v
+
+        def mutate(b):
+            toks = list(num.finditer(b))
+            p = rnd.choice((0.2, 0.5, 1.0))
+            out, last = [], 0
+            changed = False
+            for m in toks:
+                v = int(m.group())
+                nv = draw(v) if rnd.random() < p else v
+                changed |= nv != v
+                out.append(b[last:m.start()] + str(nv).encode())
+                last = m.end()
+            out.append(b[last:])
+            res = b"".join(out)
+            if len(toks) >= 2 and rnd.random() < 0.34:
+                # relations between fields: copy one field's value (or +-1) into another field
+                t2 = list(num.finditer(res))
+                if len(t2) >= 2:
+                    k = rnd.randint(1, 3)
+                    for _ in range(k):
+                        t2 = list(num.finditer(res))
+                        src, dst = rnd.sample(range(len(t2)), 2)
+                        if rnd.random() < 0.5:     # prefer nearby fields (same line / record)
+                            dst = min(len(t2) - 1, max(0, src + rnd.choice((-2, -1, 1, 2))))
+                            if dst == src:
+                                continue
+                        v = int(t2[src].group()) + rnd.choice((0, 0, 0, -1, 1))
+                        m = t2[dst]
+                        res = res[:m.start()] + str(v).encode() + res[m.end():]
+                    changed = changed or res != b
+            return res if changed and res != b else None
 
         deadline = time.time() + seconds
         stats = {"tests": 0, "invalid": 0, "dup": 0}
         seen_inp = set()
 
         def job(_):
-            inp = mutate_raw(rnd.choice(seeds), rnd, vocab, lengths)
+            inp = mutate(rnd.choice(seeds))
             if inp is None or inp in seen_inp:
                 return "dup", None, []
             seen_inp.add(inp)
@@ -307,8 +328,8 @@ class Hunter:
             for s in list(self.alive):
                 if s not in hit_sols and self.judge.strict_env_failure(s, inp):
                     # breaks only in the strict environment -> server-checked candidate (top priority)
-                    # prefer the LONGEST number: the judge's limit is unknown
-                    longest = max(len(m.group()) for m in NUM.finditer(inp))
+                    # prefer the LONGEST number: the judge's limit is unknown (a 4526-digit probe was not enough)
+                    longest = max(len(m.group()) for m in num.finditer(inp))
                     self.offer_candidate(s, inp, self.judge.tle_limit * (1 + longest / 1e5), "env_strict_int_digits",
                                         slot="env_candidates")
             return "ok", inp, hits

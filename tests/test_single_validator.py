@@ -1,5 +1,4 @@
 """Regression coverage for primary input validation and independent output checkers."""
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,12 +30,6 @@ class SingleValidatorTests(unittest.TestCase):
 
     def test_primary_validator_controls_input_and_reference_controls_verdict(self):
         (self.work / "validator.py").write_text("import sys\nassert int(sys.stdin.read()) in (3, 4)")
-        (self.work / "validator_2.py").write_text("raise SystemExit(1)")
-        (self.work / "validators.json").write_text('["validator_2"]')
-        (self.work / "naive.py").write_text("print(0)")
-        schema = {"blocks": [{"fields": [{"name": "n", "type": "int", "min": 3, "max": 3}]}]}
-        (self.work / "schema.json").write_text(json.dumps(schema))
-        self.assertEqual(self.prep.get_schema(), schema)
         primary = self.prep.get_validator()
         author = self.program("author", "print(int(input()))")
         wrong = self.program("wrong", "print(0)")

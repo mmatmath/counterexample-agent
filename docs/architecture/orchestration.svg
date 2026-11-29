@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
   <title id="title">От архива задач до готового ZIP</title>
-  <desc id="desc">Оркестратор читает условия и решения. Для каждой задачи судья сверяет результаты на одном входе. После повторной проверки упаковщик собирает файлы входов в ZIP, а статусы сохраняет в отдельном отчёте.</desc>
+  <desc id="desc">Оркестратор читает условия и решения. Для каждой задачи судья сверяет результаты на одном входе. Упаковщик периодически сохраняет входы в ZIP. Повторную проверку можно отследить по отдельному отчёту.</desc>
   <defs>
     <marker id="green" viewBox="0 0 11 12" refX="10" refY="6" markerWidth="11" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 1 L10 6 L0 11 Z" fill="#096859" />
@@ -66,6 +66,6 @@
     <path d="M1080 315 L1080 365" fill="none" stroke="#9F432B" stroke-width="3" marker-end="url(#rust)" />
     <path d="M1080 471 L1080 515" fill="none" stroke="#9F432B" stroke-width="3" marker-end="url(#rust)" />
     <path d="M55 656 L1225 656" fill="none" stroke="#B9C9BF" stroke-width="1" />
-    <text x="55" y="684.8" fill="#445953" font-size="19" font-weight="400">Ранний ZIP может содержать первичные находки. В отчёте видны результаты перепроверки и кандидаты на TLE.</text>
+    <text x="55" y="684.8" fill="#445953" font-size="19" font-weight="400">В ZIP хранятся входы. Из-за периодической упаковки часть из них проходит перепроверку уже после сборки архива.</text>
   </g>
 </svg>

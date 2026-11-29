@@ -16,7 +16,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from dataclasses import dataclass, field
 
 CODE_EXT = (".cpp", ".cc", ".cxx", ".c", ".py", ".java")
@@ -35,37 +34,12 @@ class Task:
 
 
 def read_text(path):
-    path = os.fspath(path)
     if path.lower().endswith(".pdf"):
         try:
-            result = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, timeout=60)
-        except FileNotFoundError:
-            reason = "pdftotext is missing (install poppler-utils)"
-        except subprocess.TimeoutExpired:
-            reason = "pdftotext timed out after 60 seconds"
-        except OSError as exc:
-            reason = f"cannot run pdftotext: {exc}"
-        else:
-            if result.returncode == 0:
-                text = result.stdout.decode(errors="replace")
-                if text.strip():
-                    return text
-                reason = "pdftotext found no readable text"
-            else:
-                detail = result.stderr.decode(errors="replace").strip()[:300]
-                reason = f"pdftotext exited with status {result.returncode}: {detail}"
-        stem = os.path.splitext(path)[0]
-        for suffix in (".md", ".txt"):
-            alternate = stem + suffix
-            if os.path.isfile(alternate):
-                with open(alternate, encoding="utf-8", errors="replace") as f:
-                    text = f.read()
-                if text.strip():
-                    print(f"Cannot read {path}: {reason}. Using {alternate}", file=sys.stderr)
-                    return text
-        raise ValueError(f"Cannot read statement {path}: {reason}. Supply {stem}.md or {stem}.txt")
-    with open(path, encoding="utf-8", errors="replace") as f:
-        text = f.read()
+            return subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, timeout=60).stdout.decode(errors="replace")
+        except Exception:
+            return ""
+    text = open(path, encoding="utf-8", errors="replace").read()
     if path.lower().endswith((".html", ".htm")):
         text = re.sub(r"<(script|style).*?</\1>", "", text, flags=re.S | re.I)
         text = re.sub(r"<br\s*/?>|</p>|</div>|</li>|</pre>", "\n", text, flags=re.I)

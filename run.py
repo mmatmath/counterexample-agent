@@ -25,16 +25,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if hasattr(sys, "set_int_max_str_digits"):
     sys.set_int_max_str_digits(0)   # the harness itself handles huge numbers (boundary-length fuzzing)
 
-from hb.config import Config, setting
+from hb.config import Config
 from hb.compare import same_answer
 from hb.execute import CompileError, compile_program, run
 from hb.hunt import Hunter, State
-from hb.judge import Judge, output_shapes
+from hb.judge import Judge
 from hb.llm import LLM, BudgetExceeded
 from hb.log import Log
 from hb.prepare import Prep
 from hb.roles import Roles
-from hb.role_names import ALL_ROLES, CPU_ROLES
 from hb.submit import pack, submit
 from hb.tasks import discover, read_text
 
@@ -97,28 +96,41 @@ def server_limits(cfg, task_id):
     if not path or not os.path.exists(path):
         return None
     try:
-        with open(path, encoding="utf-8") as f:
-            records = json.load(f)["problems"]
-        for record in records:
-            if str(record.get("group")) == str(task_id):
-                tl = float(record["time_limit_seconds"])
-                return {
-                    "tl": tl,
-                    "ml": int(record.get("memory_limit_mib", 256)),
-                    "threshold": float(record.get("tl_threshold_seconds") or 2 * tl),
-                    "input_bytes": int(record.get("input_limit_bytes") or 0),
-                }
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        probs = json.load(open(path))["problems"]
+    except Exception:
         return None
+    for p in probs:
+        if str(p.get("group")) == str(task_id):
+            return {"tl": float(p["time_limit_seconds"]), "ml": int(p.get("memory_limit_mib", 256)),
+                    "threshold": float(p.get("tl_threshold_seconds") or 2 * float(p["time_limit_seconds"])),
+                    "input_bytes": int(p.get("input_limit_bytes") or 0)}
     return None
 
 
-def output_shape(data):
-    return [len(line.split()) for line in data.strip().splitlines()]
-
-
-def trust_samples(spec, statement, author, tl, ml, task, log):
-    """Keep extracted examples that can be reconciled with the reference and output contract."""
+def setup_task(cfg, llm, log, task):
+    """Compile everything and prepare validator/generator/checker. Returns (Hunter, Prep) or None."""
+    wdir = os.path.join(cfg.work_dir, f"task_{task.id}")
+    build = os.path.join(wdir, "build")
+    statement = read_text(task.statement) if task.statement else ""
+    try:
+        author = compile_program(task.correct, build, "author")
+    except CompileError as e:
+        log.say(f"task {task.id}: AUTHOR does not compile:\n{e}")
+        return None
+    wrongs = {}
+    for s, p in task.wrong.items():
+        try:
+            wrongs[s] = compile_program(p, build, f"wrong{s}")
+        except CompileError as e:
+            log.say(f"task {task.id}: wrong {s} does not compile: {str(e)[:300]}")
+    prep = Prep(cfg, llm, log, task, statement, wdir)
+    spec = prep.get_spec()
+    tl, ml = float(spec["time_limit_sec"]), int(spec["memory_limit_mb"])
+    # Sample trust. A sample is used (validator self-check, generator seeds, direct hacks) only if it is
+    # consistent with the author. The author crashing on a sample, or disagreeing with ALL samples while the
+    # statement does not allow several answers, means the samples were extracted wrongly (e.g. a multi-test
+    # example split at blank lines without its "t" line): such samples would teach the validator to accept
+    # invalid inputs. Disagreement on SOME samples means several correct answers -> a checker is required.
     samples = [s for s in spec.get("samples") or [] if isinstance(s, dict) and s.get("input")]
     multi_text = bool(MULTI_RE.search(statement))
     good, mismatch, crashed, same_shape = [], [], [], True
@@ -128,7 +140,8 @@ def trust_samples(spec, statement, author, tl, ml, task, log):
             crashed.append(s)
         elif s.get("output") and not same_answer(s["output"].encode(), r.out):
             mismatch.append(s)
-            same_shape &= output_shape(s["output"].encode()) == output_shape(r.out)
+            shape = lambda b: [len(x.split()) for x in b.strip().splitlines()]
+            same_shape &= shape(s["output"].encode()) == shape(r.out)
         else:
             good.append(s)
     if crashed:
@@ -147,15 +160,14 @@ def trust_samples(spec, statement, author, tl, ml, task, log):
     if len(good) + len(mismatch) != len(samples):
         spec["samples"] = good + mismatch
         log.event("samples_dropped", task=task.id, kept=len(good) + len(mismatch), total=len(samples))
-
-
-def detect_multi(spec, statement, author, tl, task, log):
+    prep.spec = spec
     # The LLM often says "multiple answers" for any task with special outputs. Without textual evidence in the
     # statement AND with all samples matching the author exactly, trust exact comparison (no LLM checker).
     if MULTI_RE.search(statement) and not spec.get("multiple_answers"):
         # the LLM said "one answer" but the statement allows several: exact comparison would give FALSE WA
         log.say(f"task {task.id}: statement allows several answers ({MULTI_RE.search(statement).group(0)!r}) -> checker")
         spec["multiple_answers"] = True
+        prep.spec = spec
     elif spec.get("multiple_answers") and not MULTI_RE.search(statement):
         samples_ok = [s for s in spec.get("samples") or [] if isinstance(s, dict) and s.get("output")]
         if samples_ok and all(same_answer(s["output"].encode(),
@@ -163,124 +175,62 @@ def detect_multi(spec, statement, author, tl, task, log):
                               for s in samples_ok):
             log.say(f"task {task.id}: LLM claimed multiple answers, statement does not say so -> exact comparison")
             spec["multiple_answers"] = False
-
-
-def setup_task(cfg, llm, log, task, verify=False):
-    """Prepare the local judge and the search tools for one problem."""
-    wdir = os.path.join(cfg.work_dir, f"task_{task.id}")
-    build = os.path.join(wdir, "build")
-    statement = read_text(task.statement) if task.statement else ""
-    try:
-        author = compile_program(task.correct, build, "author")
-    except CompileError as exc:
-        log.say(f"task {task.id}: reference failed to compile: {exc}")
-        return None
-    wrongs = {}
-    for sol, path in task.wrong.items():
-        try:
-            wrongs[sol] = compile_program(path, build, f"wrong{sol}")
-        except CompileError as exc:
-            log.say(f"task {task.id}: solution {sol} failed to compile: {exc}")
-    prep = Prep(cfg, llm, log, task, statement, wdir)
-    spec = prep.get_spec()
-    tl, ml = float(spec["time_limit_sec"]), int(spec["memory_limit_mb"])
-    trust_samples(spec, statement, author, tl, ml, task, log)
-    detect_multi(spec, statement, author, tl, task, log)
-    prep.spec = spec
-    limits = server_limits(cfg, task.id)
-    if limits:
-        tl, ml = limits["tl"], limits["ml"]
-        log.say(f"task {task.id}: server limits TL={tl}s TLE-threshold={limits['threshold']}s ML={ml}MB")
-
+            prep.spec = spec
+    # Exact limits from the judge (client.py problems) beat anything parsed from the statement.
+    srv = server_limits(cfg, task.id)
+    tle_limit = None
+    if srv:
+        tl, ml, tle_limit = srv["tl"], srv["ml"], srv["threshold"]
+        log.say(f"task {task.id}: server limits TL={tl}s TLE-threshold={tle_limit}s ML={ml}MB")
+    # a failed model call (API down, deadline) must not drop the task: continue with what exists. Without a
+    # validator the author is the only validity check (crash, nondeterminism, answer shape) -- jury mode only.
     validator = gen = checker = None
     try:
-        with prep.overlap_proposals():
-            validator = prep.get_validator()
-            gen = prep.get_generator(validator, author, tl)
-            checker = prep.get_checker(author, gen, tl)
-    except Exception as exc:
-        log.event("error", task=task.id, where="prepare", err=repr(exc))
-        log.say(f"task {task.id}: tool preparation stopped: {exc!r}")
-        if verify or not setting("HB_DEADLINE"):
+        validator = prep.get_validator()
+        gen = prep.get_generator(validator, author, tl)
+        checker = prep.get_checker(author, gen, tl)
+    except Exception as e:
+        log.say(f"task {task.id}: tool preparation stopped ({e!r}); validator={validator is not None} gen={gen is not None}")
+        log.event("error", task=task.id, where="prepare", err=repr(e))
+        if not os.environ.get("HB_DEADLINE"):
             raise
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
-    if limits:
-        judge.tle_limit = limits["threshold"]
-        judge.max_input_bytes = limits["input_bytes"] or judge.max_input_bytes
+    if validator is not None and int(os.environ.get("HB_VALIDATORS", "1")) >= 2:
+        try:   # an independent second validator: inputs must satisfy both (off by default)
+            v2 = prep.get_validator(name="validator_2.py", offset=5)
+            judge.extra_validators = [v2] if v2 is not None else []
+        except Exception as e:
+            log.event("error", task=task.id, where="validator_2", err=repr(e))
+    try:
+        judge.schema = prep.get_schema()
+    except Exception as e:   # optional second validator: never let it break the run
+        log.event("error", task=task.id, where="schema", err=repr(e))
+    try:
+        judge.naive = prep.get_naive(author, tl)
+    except Exception as e:   # a second judge is optional: never let it break the run
+        log.event("error", task=task.id, where="naive", err=repr(e))
+    from hb.judge import output_shapes
     judge.sample_shapes = output_shapes(s["output"] for s in spec.get("samples") or []
                                         if isinstance(s, dict) and s.get("output"))
     eps = statement_eps(statement)
     if eps:
         judge.eps = max(eps, 1e-9)
+        log.say(f"task {task.id}: answer tolerance from the statement: {judge.eps:g}")
     if checker is not None:
         judge.extra_checkers = prep.extra_checkers()
+    if tle_limit:
+        judge.tle_limit = tle_limit
+    if srv and srv.get("input_bytes"):
+        judge.max_input_bytes = srv["input_bytes"]
     if spec.get("multiple_answers") and checker is None:
         judge.wa_trusted = False
-        log.say(f"task {task.id}: multiple answers and no checker; WA comparison disabled")
-    log.event("setup", task=task.id, tl=tl, ml=ml, validator=bool(validator), generator=bool(gen),
-              checker=bool(checker), multiple_answers=bool(spec.get("multiple_answers")),
+        log.say(f"task {task.id}: multiple answers and no checker -> only RE/TLE hacks")
+    log.event("setup", task=task.id, tl=tl, ml=ml, validator=validator is not None, generator=gen is not None,
+              checker=checker is not None, multiple_answers=bool(spec.get("multiple_answers")),
               wrong=sorted(wrongs), samples=len(prep.sample_inputs()))
     log.say(f"task {task.id}: TL={tl}s ML={ml}MB validator={'yes' if validator else 'NO'} "
             f"gen={'yes' if gen else 'NO'} checker={'yes' if checker else '-'}")
     return Hunter(cfg, llm, log, task, judge, gen, prep, State(cfg.out_dir), statement)
-
-
-def run_solution_roles(h, sol, selected, parallel, llm, log):
-    """Dispatch the configured strategies for one still-open solution."""
-    role_set = Roles(h)
-    deadline = setting("HB_DEADLINE")
-    key = h.key(sol)
-
-    def run_role(name):
-        if sol not in h.alive or (deadline and time.time() >= deadline - 60):
-            return
-        if llm and name not in CPU_ROLES and h.cfg.token_limit_reached(llm.used(key), h.cfg.sol_tokens):
-            log.event("sol_budget", task=h.task.id, sol=sol, role=name, used=llm.used(key))
-            return
-        log.say(f"=== {key}: role {name}")
-        start = time.monotonic()
-        try:
-            getattr(role_set, name)(sol)
-        except BudgetExceeded as exc:
-            log.say(f"{key}: budget reached for {name}: {exc}")
-        except Exception as exc:
-            log.event("error", task=h.task.id, sol=sol, where=name, err=repr(exc))
-            log.say(f"{key}: role {name} failed: {exc!r}")
-        log.event("role_done", task=h.task.id, sol=sol, role=name,
-                  seconds=round(time.monotonic() - start, 1), solution_solved=sol not in h.alive)
-
-    for name in selected:
-        if name in CPU_ROLES:
-            run_role(name)
-    model_roles = [name for name in selected if name not in CPU_ROLES]
-    if parallel <= 1 or len(model_roles) <= 1:
-        for name in model_roles:
-            run_role(name)
-    else:
-        with ThreadPoolExecutor(min(parallel, len(model_roles))) as pool:
-            list(pool.map(run_role, model_roles))
-
-
-def run_roles(hunters, cfg, llm, log):
-    selected = [r.strip() for r in cfg.roles.split(",") if r.strip()]
-    unknown = sorted(set(selected) - set(ALL_ROLES))
-    if unknown:
-        raise ValueError(f"unknown roles: {', '.join(unknown)}")
-    if not llm:
-        selected = [name for name in selected if name in CPU_ROLES]
-    jobs = [(h, sol) for h in hunters for sol in sorted(h.alive)]
-    if not jobs or not selected:
-        return
-    concurrency = min(len(jobs), 6)
-    worker_cfg = copy.copy(cfg)
-    worker_cfg.workers = max(2, cfg.workers // concurrency)
-    for h in hunters:
-        h.cfg = worker_cfg
-    parallel = setting("HB_ROLE_PARALLEL", default=8 if setting("HB_DEADLINE") else 1)
-    with ThreadPoolExecutor(concurrency) as pool:
-        futures = [pool.submit(run_solution_roles, h, sol, selected, parallel, llm, log) for h, sol in jobs]
-        for future in futures:
-            future.result()
 
 
 def cmd_hunt(a, cfg, log, do_submit=False):
@@ -309,14 +259,7 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         h.state = state
         hunters.append(h)
         # every cheap strategy is isolated: one crashing strategy must never kill the whole run (final: no restarts)
-        def tiny_enum():
-            if setting("HB_SCHEMA") and h.judge.validator is not None:
-                for data in h.prep.tiny_inputs():
-                    if not h.alive:
-                        break
-                    h.try_input(data, "tiny_enum")
-
-        for name, fn in (("samples", h.samples), ("tiny_enum", tiny_enum),
+        for name, fn in (("samples", lambda: h.samples()),
                          ("stress_small", lambda: h.stress(h.gen, ("tiny", "small", "edge", "tiny", "small"),
                                                           cfg.stress_seconds, "stress_small")),
                          ("raw_fuzz", lambda: cfg.raw_seconds > 0 and h.stress_raw(cfg.raw_seconds)),
@@ -331,7 +274,74 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         log.say(f"task {t.id}: alive after cheap phase: {sorted(h.alive) or 'none'}")
     if do_submit:
         submit(cfg, state, log)
-    run_roles(hunters, cfg, llm, log)
+    # ---- phase 2: roles for whatever survived (CPU-only roles also run without an LLM) ----
+    from hb.roles import CPU_ROLES
+    if llm or any(r.strip() in CPU_ROLES for r in cfg.roles.split(",")):
+        # Solutions are hunted concurrently (the LLM is the bottleneck, not the CPU). CPU workers are split
+        # between concurrent hunts so that wall-clock kills do not produce false TLEs under oversubscription.
+        jobs = [(h, sol) for h in hunters for sol in sorted(h.alive)]
+        # all surviving solutions in parallel (up to 6); the LLM client's semaphore + concurrency-limit waits
+        # throttle the actual API usage, so this only removes idle time (CPU roles run while others wait for the LLM)
+        conc = max(1, min(len(jobs), 6))
+        sub_cfg = copy.copy(cfg)
+        sub_cfg.workers = max(2, cfg.workers // max(conc, 1))
+        for h in hunters:
+            h.cfg = sub_cfg
+
+        roles = [r.strip() for r in cfg.roles.split(",") if r.strip()]
+        if not llm:
+            roles = [r for r in roles if r in CPU_ROLES]
+
+        def one(job):
+            h, sol = job
+            R = Roles(h)
+            for role in roles:
+                if sol not in h.alive:
+                    break
+                _dl = float(os.environ.get("HB_DEADLINE", 0) or 0)
+                if _dl and time.time() > _dl - 60:     # the run's time budget (jury limit) is almost over
+                    log.say(f"{h.key(sol)}: time budget of the run is over, stop roles")
+                    break
+                while llm and role not in CPU_ROLES and llm.quota_blocked() and sol in h.alive:
+                    # model quota exhausted: do not idle, keep stressing this solution with the generator ensemble
+                    log.say(f"{h.key(sol)}: model quota exhausted, CPU stress while waiting")
+                    log.event("quota_cpu", task=h.task.id, sol=sol, role=role)
+                    try:
+                        if h.gen is not None:
+                            h.stress(h.gen, ("tiny", "small", "edge", "max"), 60, "stress_quota_wait", sols=[sol])
+                        else:
+                            time.sleep(60)
+                    except Exception as e:
+                        log.event("error", task=h.task.id, sol=sol, where="quota_cpu", err=repr(e))
+                        time.sleep(30)
+                if sol not in h.alive:
+                    break
+                if llm and role not in CPU_ROLES and llm.used(h.key(sol)) >= cfg.sol_tokens:
+                    log.say(f"{h.key(sol)}: token budget per solution spent ({llm.used(h.key(sol))}), skip {role}")
+                    log.event("sol_budget", task=h.task.id, sol=sol, role=role, used=llm.used(h.key(sol)))
+                    continue
+                log.say(f"=== {h.key(sol)}: role {role}")
+                t0 = time.time()
+                try:
+                    if role == "analyst":
+                        h.llm_hunt(sol)
+                    else:
+                        getattr(R, role)(sol)
+                except BudgetExceeded as e:
+                    log.say(f"token budget exhausted: {e}")
+                    return
+                except Exception as e:
+                    log.say(f"{h.key(sol)}: role {role} failed: {e!r}")
+                    log.event("error", task=h.task.id, sol=sol, where=role, err=repr(e))
+                log.event("role_done", task=h.task.id, sol=sol, role=role, seconds=round(time.time() - t0, 1),
+                          hacked=sol not in h.alive)
+                if sol not in h.alive:
+                    log.say(f"  [+] {h.key(sol)} broken by role {role}")
+
+        with ThreadPoolExecutor(conc) as ex:
+            list(ex.map(one, jobs))
+        if do_submit:
+            submit(cfg, state, log)
     total = sum(len(h.judge.wrongs) for h in hunters)
     log.say(f"done in {time.time() - t_start:.0f}s: {len(state.data['hacks'])} hacks / {total} solutions; "
             f"tokens used: {llm.tokens if llm else 0}")
@@ -421,16 +431,8 @@ def cmd_verify(a, cfg, log):
     for tid, items in sorted(by_task.items(), key=lambda x: int(x[0]) if x[0].isdigit() else x[0]):
         if tid not in tasks:
             continue
-        try:
-            h = setup_task(cfg, None, log, tasks[tid], verify=True)
-            if h is None:
-                raise ValueError("task setup failed")
-        except Exception as e:
-            log.event("error", task=tid, where="verify_setup", err=repr(e))
-            for key, _ in items:
-                res[key] = {"verdict": hacks[key]["verdict"], "rechecks": [], "notes": [str(e)], "stable": False}
-                hacks[key]["verified"] = False
-            bad += len(items)
+        h = setup_task(cfg, None, log, tasks[tid])
+        if h is None:
             continue
         judge = h.judge
         for key, sol in items:
@@ -458,8 +460,7 @@ def cmd_verify(a, cfg, log):
             bad += not stable
             print(f"{key:6s} {want:4s} {'OK ' if stable else 'BAD'} rechecks={got} {' '.join(notes)}")
     state.save()
-    with open(os.path.join(cfg.out_dir, "verify.json"), "w", encoding="utf-8") as f:
-        json.dump(res, f, indent=1)
+    json.dump(res, open(os.path.join(cfg.out_dir, "verify.json"), "w"), indent=1)
     print(f"verified {len(res) - bad}/{len(res)} hacks stable")
 
 
@@ -475,7 +476,7 @@ def main():
     ap.add_argument("--stress-seconds", type=float)
     ap.add_argument("--max-seconds", type=float)
     ap.add_argument("--llm-rounds", type=int)
-    ap.add_argument("--roles", help="comma-separated roles, including math_review (default from HB_ROLES)")
+    ap.add_argument("--roles", help="comma list, in order: tle,probe,lens,diverge,analyst (default from HB_ROLES)")
     ap.add_argument("--token-budget", type=int)
     ap.add_argument("--work-dir")
     ap.add_argument("--out-dir")

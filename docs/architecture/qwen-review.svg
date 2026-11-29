@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
-  <title id="title">Как проверяется трудное решение</title>
-  <desc id="desc">В режиме math_review исследователи Qwen предлагают входы и семейства тестов. Дополнительная роль rng проверяет решения со случайным выбором. Локальный судья подтверждает контрпример. Измерения помогают рецензенту предложить следующий вход.</desc>
+  <title id="title">Как судья проверяет один вход</title>
+  <desc id="desc">Судья получает вход из примера, генератора или предложения Qwen. Агент сохраняет расхождение и позже проверяет его ещё дважды.</desc>
   <defs>
     <marker id="green" viewBox="0 0 11 12" refX="10" refY="6" markerWidth="11" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 1 L10 6 L0 11 Z" fill="#096859" />
@@ -13,26 +13,26 @@
   <g font-family="Arial, Liberation Sans, sans-serif">
     <rect x="0" y="0" width="1280" height="720" fill="#F6F6F0" />
     <rect x="55" y="47" width="60" height="6" fill="#096859" />
-    <text x="55" y="112.3" fill="#152D29" font-size="48" font-weight="700">Как проверяется трудное решение</text>
+    <text x="55" y="112.3" fill="#152D29" font-size="48" font-weight="700">Как судья проверяет один вход</text>
     <text x="57" y="157.9" fill="#445953" font-size="22" font-weight="400">Qwen предлагает входы. Локальный судья запускает программы и подтверждает контрпример.</text>
     <rect x="55" y="210" width="321" height="109" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
     <rect x="55" y="210" width="5" height="109" fill="#096859" />
-    <text x="75" y="243.6" fill="#096859" font-size="24" font-weight="700">math_review · гипотезы</text>
-    <text x="75" y="279.3" fill="#445953" font-size="20" font-weight="400">Агенты предлагают входы</text>
+    <text x="75" y="243.6" fill="#096859" font-size="24" font-weight="700">Примеры</text>
+    <text x="75" y="279.3" fill="#445953" font-size="20" font-weight="400">Входы из условия задачи</text>
     <rect x="55" y="350" width="321" height="111" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
     <rect x="55" y="350" width="5" height="111" fill="#096859" />
-    <text x="75" y="383.6" fill="#096859" font-size="24" font-weight="700">Семейства входов</text>
+    <text x="75" y="383.6" fill="#096859" font-size="24" font-weight="700">Генераторы</text>
     <text x="75" y="419.3" fill="#445953" font-size="20" font-weight="400">Модель пишет генератор</text>
     <text x="75" y="444.3" fill="#445953" font-size="20" font-weight="400">и варьирует его параметры</text>
     <rect x="475" y="275" width="325" height="131" fill="#143E36" />
     <text x="496" y="316.1" fill="#FFFFFF" font-size="28" font-weight="700">Локальный судья</text>
     <text x="496" y="364.3" fill="#CBE5D5" font-size="20" font-weight="400">Запускает эталон и решение</text>
     <text x="496" y="388.3" fill="#CBE5D5" font-size="20" font-weight="400">на одном и том же входе</text>
-    <rect x="55" y="500" width="321" height="109" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="55" y="500" width="321" height="109" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
     <rect x="55" y="500" width="5" height="109" fill="#096859" />
-    <text x="75" y="533.6" fill="#096859" font-size="24" font-weight="700">rng · по выбору</text>
-    <text x="75" y="567.3" fill="#445953" font-size="20" font-weight="400">Один вход, пять запусков</text>
-    <text x="75" y="592.3" fill="#445953" font-size="20" font-weight="400">решения в новых процессах</text>
+    <text x="75" y="533.6" fill="#096859" font-size="24" font-weight="700">Предложения Qwen</text>
+    <text x="75" y="567.3" fill="#445953" font-size="20" font-weight="400">Модель предлагает вход</text>
+    <text x="75" y="592.3" fill="#445953" font-size="20" font-weight="400">для проверки решения</text>
     <path d="M376 555 H445 V389 H475" fill="none" stroke="#096859" stroke-width="3" marker-end="url(#green)" />
     <path d="M376 265 L425 265" fill="none" stroke="#096859" stroke-width="3" />
     <path d="M425 265 L425 317" fill="none" stroke="#096859" stroke-width="3" />
@@ -56,15 +56,15 @@
     <path d="M1077 330 L1077 389" fill="none" stroke="#9F432B" stroke-width="3" marker-end="url(#rust)" />
     <rect x="465" y="486" width="347" height="116" fill="#FFFFFF" stroke="#B9C9BF" stroke-width="1.5" />
     <rect x="465" y="486" width="5" height="116" fill="#096859" />
-    <text x="485" y="519.6" fill="#096859" font-size="24" font-weight="700">Рецензия Qwen</text>
-    <text x="485" y="555.3" fill="#445953" font-size="20" font-weight="400">Получает измерения и гипотезу</text>
-    <text x="485" y="580.3" fill="#445953" font-size="20" font-weight="400">и предлагает новые входы</text>
+    <text x="485" y="519.6" fill="#096859" font-size="24" font-weight="700">Следующий вход</text>
+    <text x="485" y="555.3" fill="#445953" font-size="20" font-weight="400">Агент выбирает новый вход</text>
+    <text x="485" y="580.3" fill="#445953" font-size="20" font-weight="400">и передаёт его судье</text>
     <path d="M565 406 L565 484" fill="none" stroke="#096859" stroke-width="3" marker-end="url(#green)" />
     <text x="579" y="442.6" fill="#445953" font-size="17" font-weight="400">если поиск продолжается</text>
     <path d="M812 545 L860 545" fill="none" stroke="#096859" stroke-width="3" />
     <path d="M860 545 L860 369" fill="none" stroke="#096859" stroke-width="3" />
     <path d="M860 369 L800 369" fill="none" stroke="#096859" stroke-width="3" marker-end="url(#green)" />
     <path d="M55 656 L1225 656" fill="none" stroke="#B9C9BF" stroke-width="1" />
-    <text x="55" y="684.8" fill="#445953" font-size="19" font-weight="400">Если запуски rng дали разные вердикты, результат помечается как нестабильный.</text>
+    <text x="55" y="684.8" fill="#445953" font-size="19" font-weight="400">В отчёте verify.json видно, воспроизвёлся ли исходный вердикт на том же входе.</text>
   </g>
 </svg>
