@@ -193,9 +193,15 @@ def setup_task(cfg, llm, log, task):
         except Exception as e:
             log.event("error", task=task.id, where="validator_2", err=repr(e))
     try:
-        judge.schema = prep.get_schema()
+        judge.schema = prep.get_schema()          # veto layer: only with HB_SCHEMA=1
     except Exception as e:   # optional second validator: never let it break the run
         log.event("error", task=task.id, where="schema", err=repr(e))
+    tiny_schema = None
+    if os.environ.get("HB_TINY", "1") == "1":   # the schema as a SOURCE of tiny inputs (validator still decides)
+        try:
+            tiny_schema = judge.schema or prep.get_schema(force=True)
+        except Exception as e:
+            log.event("error", task=task.id, where="tiny_schema", err=repr(e))
     try:
         judge.naive = prep.get_naive(author, tl)
     except Exception as e:   # a second judge is optional: never let it break the run
@@ -221,7 +227,9 @@ def setup_task(cfg, llm, log, task):
               wrong=sorted(wrongs), samples=len(prep.sample_inputs()))
     log.say(f"task {task.id}: TL={tl}s ML={ml}MB validator={'yes' if validator else 'NO'} "
             f"gen={'yes' if gen else 'NO'} checker={'yes' if checker else '-'}")
-    return Hunter(cfg, llm, log, task, judge, gen, prep, State(cfg.out_dir), statement)
+    h = Hunter(cfg, llm, log, task, judge, gen, prep, State(cfg.out_dir), statement)
+    h.tiny_schema = tiny_schema
+    return h
 
 
 def cmd_hunt(a, cfg, log, do_submit=False):
@@ -251,6 +259,7 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         hunters.append(h)
         # every cheap strategy is isolated: one crashing strategy must never kill the whole run (final: no restarts)
         for name, fn in (("samples", lambda: h.samples()),
+                         ("tiny_enum", lambda: h.tiny_enum(float(os.environ.get("HB_TINY_SECONDS", 30)))),
                          ("stress_small", lambda: h.stress(h.gen, ("tiny", "small", "edge", "tiny", "small"),
                                                           cfg.stress_seconds, "stress_small")),
                          ("raw_fuzz", lambda: cfg.raw_seconds > 0 and h.stress_raw(cfg.raw_seconds)),
