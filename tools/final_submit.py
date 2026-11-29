@@ -42,13 +42,17 @@ for s in srcs:
         if v["strategy"].startswith("env_"):   # environment quirks are not submitted by default
             continue
         f = os.path.join(s, "candidates", k + ".in")
-        if os.path.exists(f) and (k not in cands or v["ratio"] > cands[k]["ratio"]):
+        r = v.get("median_ratio", v["ratio"])   # re-measured median (run.py verify) when available
+        if os.path.exists(f) and (k not in cands or r > cands[k].get("median_ratio", cands[k]["ratio"])):
             cands[k] = dict(v, file=f, src=s)
 for k, c in cands.items():
     if k not in files:
         files[k] = c["file"]
         hacks[k] = {"verdict": "TLE-candidate", "strategy": "candidate_" + c["strategy"],
-                    "info": f"local {c['local_time']}s = {c['ratio']:.0%} of the TLE threshold", "src": c["src"]}
+                    "info": (f"local median {c['median_time']}s = {c['median_ratio']:.0%} of the TLE threshold"
+                             + ("" if c.get("input_dependent") is not False else ", slowness does not depend on the input")
+                             if "median_ratio" in c else f"local {c['local_time']}s = {c['ratio']:.0%} of the TLE threshold"),
+                    "src": c["src"]}
 
 
 def order(k):
