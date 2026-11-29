@@ -62,6 +62,9 @@ if "--tasks" in args:
     i = args.index("--tasks"); tasks_dir = args[i + 1]; del args[i:i + 2]
 dest, srcs = args[0], args[1:]
 os.makedirs(dest, exist_ok=True)
+expected = ([f"{t.id}-{s}" for t in discover(tasks_dir) for s in sorted(t.wrong)]
+            if tasks_dir is not None else None)
+expected_keys = set(expected) if expected is not None else None
 hacks, cands, files = {}, {}, {}
 for s in srcs:
     st = os.path.join(s, "state.json")
@@ -76,6 +79,8 @@ for s in srcs:
         print(f"Skipped unreadable state {st}: {exc}", file=sys.stderr)
         continue
     for k, v in d["hacks"].items():
+        if expected_keys is not None and k not in expected_keys:
+            continue
         f = input_file(s, "hacks", k, v)
         if (not f or not isinstance(v.get("strategy"), str) or not v["strategy"]
                 or not isinstance(v.get("info"), str) or not v["info"]
@@ -89,6 +94,8 @@ for s in srcs:
         hacks[k] = dict(v, src=s, confirmation=confirmation)
         files[k] = f
     for k, v in d.get("candidates", {}).items():
+        if expected_keys is not None and k not in expected_keys:
+            continue
         f = input_file(s, "candidates", k, v)
         if (not f or not isinstance(v.get("strategy"), str) or not v["strategy"]
                 or v["strategy"].startswith("env_") or not finite_nonnegative(v.get("ratio"))
@@ -129,16 +136,17 @@ print(f"{len(keys)} tests ({n_reverified} re-verified + {n_initial} initially co
 for k in keys:
     h = hacks[k]
     print(f"  {k:8s} {h['verdict']:14s} {h['strategy']:24s} {h['confirmation']}")
-if tasks_dir:
-    expected = [f"{t.id}-{s}" for t in discover(tasks_dir) for s in sorted(t.wrong)]
+if expected is not None:
     missing = [k for k in expected if k not in keys]
     print(f"solutions with a test: {len(expected) - len(missing)}/{len(expected)}; no test for: {missing or 'none'}")
-with atomic_output(os.path.join(dest, "hacks.zip"), "w+b") as f:
-    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
-        for k in keys:
-            z.write(files[k], arcname=k + ".in")
-with atomic_output(os.path.join(dest, "final_hacks.json"), "w", encoding="utf-8") as f:
-    json.dump({k: hacks[k] for k in keys}, f, indent=1)
+# Finish serializing the manifest before replacing an existing archive.
+with atomic_output(os.path.join(dest, "final_hacks.json"), "w", encoding="utf-8") as manifest:
+    json.dump({k: hacks[k] for k in keys}, manifest, indent=1)
+    manifest.flush()
+    with atomic_output(os.path.join(dest, "hacks.zip"), "w+b") as f:
+        with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+            for k in keys:
+                z.write(files[k], arcname=k + ".in")
 print("ZIP:", os.path.join(dest, "hacks.zip"))
 if dry:
     sys.exit(0)

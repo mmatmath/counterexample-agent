@@ -1,5 +1,6 @@
 """Exercise the scorecard on a partial run with stale artifacts and duplicate snapshot logs."""
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,26 @@ TOOL = Path(__file__).resolve().parents[1] / "tools" / "run_score.py"
 
 
 class RunScoreTest(unittest.TestCase):
+    def test_corrupt_deflate_member_does_not_hide_local_score(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            task = root / "tasks_input" / "1"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text(json.dumps({"statement": "s", "correct": "c", "wrong": {"1": "w"}}))
+            (root / "final").mkdir()
+            result = root / "final" / "hacks.zip"
+            with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("1-1.in", b"123456" * 30)
+            data = bytearray(result.read_bytes())
+            name_size, extra_size = struct.unpack_from("<HH", data, 26)
+            data[30 + name_size + extra_size] |= 7  # invalid DEFLATE block type
+            result.write_bytes(data)
+            score = subprocess.run([sys.executable, "-B", "-I", str(TOOL), str(root)],
+                                   capture_output=True, check=True, text=True)
+            self.assertIn("TOTAL 1", score.stdout)
+            self.assertIn("Current ZIP: unavailable", score.stdout)
+            self.assertIn("Cannot read", score.stderr)
+
     def test_incomplete_run_and_submission_identity(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

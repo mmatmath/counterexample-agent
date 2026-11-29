@@ -5,6 +5,7 @@ import json
 import re
 import sys
 import zipfile
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -99,7 +100,7 @@ def archive_contents(path):
                         digest.update(block)
                     result[name] = digest.digest()
         return result
-    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, EOFError, RuntimeError, zlib.error, zipfile.BadZipFile) as exc:
         print(f"Cannot read {path}: {exc}", file=sys.stderr)
         return None
 

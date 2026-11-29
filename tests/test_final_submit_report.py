@@ -103,6 +103,10 @@ runpy.run_path(tool, run_name="__main__")
         entry = self.write_input("inputs", "hacks", "1-1", b"123\n")
         self.state("inputs", {"1-1": entry})
         self.pack("inputs")
+        archive = self.dest / "hacks.zip"
+        previous_archive = archive.read_bytes()
+        another = self.write_input("inputs", "hacks", "1-2", b"456\n")
+        self.state("inputs", {"1-1": entry, "1-2": another})
         (self.dest / "final_server_results.json").write_text('{"1-1": "OLD"}')
         old_names = {p.name for p in self.dest.iterdir()}
         driver = """
@@ -132,6 +136,23 @@ runpy.run_path(tool, run_name="__main__")
                 self.assertIn(b"interrupted JSON write", result.stderr)
                 self.assertEqual(path.read_bytes(), previous)
                 self.assertEqual({p.name for p in self.dest.iterdir()}, old_names)
+                if filename == "final_hacks.json":
+                    self.assertEqual(archive.read_bytes(), previous_archive)
+
+    def test_task_list_filters_stale_results_and_candidates_before_limits(self):
+        keep = self.write_input("inputs", "hacks", "1-1", b"123\n")
+        stale = self.write_input("inputs", "hacks", "2-1", b"1\n")
+        candidate = self.write_input("inputs", "candidates", "2-2", b"1\n")
+        self.state("inputs", {"1-1": keep, "2-1": stale}, {"2-2": candidate})
+        tasks = self.root / "tasks"
+        (tasks / "1").mkdir(parents=True)
+        (tasks / "1" / "task.json").write_text(json.dumps({
+            "id": "1", "statement": "s", "correct": "c", "wrong": {"1": "w"}}))
+        manifest, output, _ = self.pack("inputs", tasks=tasks)
+        self.assertEqual(list(manifest), ["1-1"])
+        self.assertIn("solutions with a test: 1/1", output)
+        manifest, _, _ = self.pack("inputs")
+        self.assertEqual(set(manifest), {"1-1", "2-1", "2-2"})
 
     def test_byte_limit_alone(self):
         chunk = b"1" * (10 * 2**20)
