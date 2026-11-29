@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import prompts as P
 from .execute import compile_program, run
+from .compare import same_answer
 from .llm import extract_code, extract_json
 
 MODES = ("tiny", "small", "edge", "max")
@@ -31,12 +32,31 @@ _IN_LABEL = re.compile(r"(ввод|входные|input|stdin)", re.I)
 _OUT_LABEL = re.compile(r"(вывод|выходные|output|stdout|ответ)", re.I)
 
 
+def plain_samples(statement):
+    """Examples written as plain text: 'Input' <block> 'Output' <block> (Codeforces style)."""
+    m = re.search(r"\n\s*(examples?|пример\w*)\s*\n", statement, re.I)
+    if not m:
+        return []
+    tail = statement[m.end():]
+    tail = re.split(r"\n\s*(note|notes|примечани\w*)\s*\n", tail, flags=re.I)[0]
+    parts = re.split(r"\n?\s*(input|output|входные данные|выходные данные|ввод|вывод)\s*\n", "\n" + tail, flags=re.I)
+    samples, cur = [], None
+    for i in range(1, len(parts) - 1, 2):
+        label, body = parts[i].lower(), parts[i + 1].strip("\n")
+        if label in ("input", "входные данные", "ввод"):
+            cur = body
+        elif cur is not None and body.strip():
+            samples.append({"input": cur.strip() + "\n", "output": body.strip() + "\n"})
+            cur = None
+    return [s for s in samples if s["input"].strip()]
+
+
 def regex_samples(statement):
     """Deterministic sample extraction from markdown: ``` blocks labelled Ввод/Вывод (Input/Output).
     Falls back to pairing consecutive code blocks after a 'Пример/Example' heading."""
     blocks = [(m.start(), m.group(1)) for m in re.finditer(r"```[^\n]*\n(.*?)```", statement, flags=re.S)]
     if not blocks:
-        return []
+        return plain_samples(statement)
     labelled, prev_end = [], 0
     for start, body in blocks:
         ctx = statement[max(prev_end, start - 120):start]
@@ -288,6 +308,50 @@ class Prep:
                     continue
                 good += 1
         return good / max(total, 1), problems
+
+    # ---------------- naive solution (independent second judge) ----------------
+    NAIVE = """Write a SIMPLE, OBVIOUSLY CORRECT brute-force solution of this competitive programming problem.
+
+=== STATEMENT ===
+{statement}
+=== END ===
+
+Requirements:
+- Python 3, reads stdin, prints the answer exactly in the required output format.
+- Correctness matters, speed does NOT: use exhaustive search / direct simulation / the most literal reading of the
+  statement. It only has to work on small inputs. Do not copy any clever algorithm.
+- Do not validate the input, assume it is correct.
+{feedback}Give the code in one ```python block."""
+
+    def get_naive(self, author, tl):
+        """Independent brute-force solution written by the model. Used only to VETO suspicious hacks: if it finishes
+        and disagrees with the author, the input probably violates a guarantee the validator missed."""
+        cached = os.path.join(self.wdir, "naive.py")
+        if os.path.exists(cached):
+            return compile_program(cached, self.build, "naive")
+        if not self.llm or os.environ.get("HB_NAIVE", "1") == "0" or self.spec.get("multiple_answers"):
+            return None
+        samples = [s for s in self.spec.get("samples") or [] if isinstance(s, dict) and s.get("input") and s.get("output")]
+        if not samples:
+            return None
+        feedback = ""
+        for attempt in range(2):
+            for code in self._sample_code(self.NAIVE.format(statement=self.statement, feedback=feedback), n=2,
+                                          tag="naive", attempt=attempt):
+                p = compile_program(_write_code(os.path.join(self.build, "naive_cand.py"), code), self.build, "naive")
+                bad = []
+                for s in samples:
+                    r = run(p, s["input"].strip().encode() + b"\n", tl=20, ml_mb=2048)
+                    if not r.ok or not same_answer(s["output"].encode(), r.out):
+                        bad.append(f"on sample {s['input'][:100]!r} expected {s['output'][:60]!r}, got "
+                                   f"{(r.out.decode(errors='replace') if r.ok else r.status)[:60]!r}")
+                if not bad:
+                    _write_code(cached, code)
+                    self.log.event("prep", task=self.task.id, what="naive", attempt=attempt, ok=True)
+                    return compile_program(cached, self.build, "naive")
+                feedback = "\nYour previous solution was wrong:\n" + "\n".join(bad[:4]) + "\n"
+        self.log.event("prep", task=self.task.id, what="naive", ok=False)
+        return None
 
     # ---------------- checker ----------------
     def get_checker(self, author, gen, tl):

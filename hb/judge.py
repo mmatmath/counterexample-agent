@@ -39,6 +39,7 @@ class Judge:
         self.extra_checkers = []      # independent checkers that also passed every probe (consensus)
         self.eps = 1e-6               # float tolerance (statement value if stated)
         self.sample_shapes = set()    # shapes of mixed tokens in the statement's sample outputs
+        self.naive = None             # model-written brute force: vetoes inputs on which it disagrees with the author
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
         self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
@@ -128,6 +129,10 @@ class Judge:
         a2 = self.run_author(inp)
         if not a2.ok or not same_answer(a.out, a2.out, eps=self.eps):
             return None, "author is nondeterministic on this input (guarantee violated?)"
+        if self.naive is not None:
+            n = run(self.naive, inp, tl=10, ml_mb=2048, stack_mb=512)
+            if n.ok and not same_answer(a.out, n.out, eps=self.eps):
+                return None, "independent naive solution disagrees with the author (input violates a guarantee?)"
         v, w = self.verdict(sol, inp, a)
         if v is None:
             return None, "passes"

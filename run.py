@@ -126,17 +126,35 @@ def setup_task(cfg, llm, log, task):
     prep = Prep(cfg, llm, log, task, statement, wdir)
     spec = prep.get_spec()
     tl, ml = float(spec["time_limit_sec"]), int(spec["memory_limit_mb"])
-    # Deterministic multiple-answer detection: if the author's output on a statement sample differs
-    # from the sample output, exact comparison is unsafe -> a checker is required.
-    for s in spec.get("samples") or []:
-        if isinstance(s, dict) and s.get("input") and s.get("output"):
-            r = run(author, s["input"].strip().encode() + b"\n", tl=max(tl * 3, 5), ml_mb=ml)
-            if r.ok and not same_answer(s["output"].encode(), r.out):
-                if not spec.get("multiple_answers"):
-                    log.say(f"task {task.id}: author output differs from sample -> multiple answers")
-                spec["multiple_answers"] = True
-                prep.spec = spec
-                break
+    # Sample trust. A sample is used (validator self-check, generator seeds, direct hacks) only if it is
+    # consistent with the author. The author crashing on a sample, or disagreeing with ALL samples while the
+    # statement does not allow several answers, means the samples were extracted wrongly (e.g. a multi-test
+    # example split at blank lines without its "t" line): such samples would teach the validator to accept
+    # invalid inputs. Disagreement on SOME samples means several correct answers -> a checker is required.
+    samples = [s for s in spec.get("samples") or [] if isinstance(s, dict) and s.get("input")]
+    multi_text = bool(MULTI_RE.search(statement))
+    good, mismatch, crashed = [], [], []
+    for s in samples:
+        r = run(author, s["input"].strip().encode() + b"\n", tl=max(tl * 3, 5), ml_mb=ml)
+        if not r.ok:
+            crashed.append(s)
+        elif s.get("output") and not same_answer(s["output"].encode(), r.out):
+            mismatch.append(s)
+        else:
+            good.append(s)
+    if crashed:
+        log.say(f"task {task.id}: author fails on {len(crashed)} extracted sample(s) -> dropped (bad extraction)")
+    if mismatch and not good and not multi_text:
+        log.say(f"task {task.id}: author disagrees with every sample, statement allows one answer -> samples dropped")
+        mismatch = []
+    elif mismatch:
+        if not spec.get("multiple_answers"):
+            log.say(f"task {task.id}: author output differs from some samples -> multiple answers")
+        spec["multiple_answers"] = True
+    if len(good) + len(mismatch) != len(samples):
+        spec["samples"] = good + mismatch
+        log.event("samples_dropped", task=task.id, kept=len(good) + len(mismatch), total=len(samples))
+    prep.spec = spec
     # The LLM often says "multiple answers" for any task with special outputs. Without textual evidence in the
     # statement AND with all samples matching the author exactly, trust exact comparison (no LLM checker).
     if MULTI_RE.search(statement) and not spec.get("multiple_answers"):
@@ -162,6 +180,10 @@ def setup_task(cfg, llm, log, task):
     gen = prep.get_generator(validator, author, tl)
     checker = prep.get_checker(author, gen, tl)
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
+    try:
+        judge.naive = prep.get_naive(author, tl)
+    except Exception as e:   # a second judge is optional: never let it break the run
+        log.event("error", task=task.id, where="naive", err=repr(e))
     from hb.judge import output_shapes
     judge.sample_shapes = output_shapes(s["output"] for s in spec.get("samples") or []
                                         if isinstance(s, dict) and s.get("output"))
