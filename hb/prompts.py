@@ -38,7 +38,7 @@ Requirements:
 - Be strict about extra/missing tokens, but tolerant to whitespace differences (spaces vs newlines, trailing newline).
 - Must run in < 2 seconds on the maximal input. Use sys.stdin.buffer.read().split().
 {feedback}
-First list every constraint you will check, then give the code in one ```python block."""
+At most 10 short lines of explanation (no restating of the statement), then the code in one ```python block."""
 
 GENERATOR = """Write a random test generator for this competitive programming problem.
 
@@ -59,7 +59,7 @@ If the input has several test cases (t), respect the limit on t and on the sum o
 A tested helper library is importable in the generator: `import genlib as G` (all functions take rng = random.Random(SEED), vertices are 1-indexed): G.array(n, lo, hi, rng, kind) with kind in random/sorted/reverse/equal/few/alternating/boundary/organ/sawtooth/distinct; G.distinct_ints(n, lo, hi, rng); G.permutation(n, rng, kind=random/identity/reverse/cycle); G.split_sum(total, parts, rng, min_part=1); G.tree_edges(n, rng, shape) with shape random/path/star/caterpillar/binary/broom/deep; G.connected_graph(n, m, rng) (simple, connected); G.random_graph(n, m, rng); G.dag_edges(n, m, rng); G.string(n, rng, alphabet, kind) with kind random/same/periodic/palindrome/fibonacci/thue_morse/sorted; G.strings_common_prefix(k, length, rng, alphabet); G.grid(h, w, rng, chars, density); G.special(lo, hi) (boundary and overflow values inside [lo, hi]); G.lines(*rows) and G.edges_text(edges) for formatting. Prefer it for standard structures: shorter code, fewer validity bugs.
 EVERY test MUST satisfy ALL constraints (including structural guarantees). Never print anything except the test.
 {feedback}
-First briefly explain how you guarantee validity in each mode, then give the code in one ```python block."""
+At most 10 short lines on how each mode stays valid, then the code in one ```python block."""
 
 CHECKER = """This problem accepts multiple correct outputs. Write a checker.
 
@@ -75,7 +75,7 @@ If the problem asks for an OPTIMAL answer (minimum / maximum / smallest number o
 contestant's answer from the construction itself (count, sum, length ...) and REJECT it if it is worse than the jury's
 value: a correct-looking but non-optimal answer is WRONG.
 {feedback}
-First explain what you check, then the code in one ```python block."""
+At most 10 short lines on what you check, then the code in one ```python block."""
 
 ANALYST = """You are hacking a WRONG solution of a competitive programming problem, like in the Codeforces hacking phase.
 A correct (author) solution is given for reference. The wrong solution fails on some valid input:
