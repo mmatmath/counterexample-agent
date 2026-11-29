@@ -94,4 +94,11 @@ def discover(root):
             t = _discover_one(d)
             if t.correct or t.wrong:
                 tasks.append(t)
+    if not tasks:
+        t = _discover_one(root)                    # the folder itself is one task
+        if t.correct and t.wrong:
+            return [t]
+        subs = [os.path.join(root, n) for n in os.listdir(root) if os.path.isdir(os.path.join(root, n))]
+        if len(subs) == 1:                         # an archive with one top-level folder
+            return discover(subs[0])
     return tasks

@@ -289,6 +289,10 @@ def cmd_hunt(a, cfg, log, do_submit=False):
             for role in roles:
                 if sol not in h.alive:
                     break
+                _dl = float(os.environ.get("HB_DEADLINE", 0) or 0)
+                if _dl and time.time() > _dl - 60:     # the run's time budget (jury limit) is almost over
+                    log.say(f"{h.key(sol)}: time budget of the run is over, stop roles")
+                    break
                 while llm and role not in CPU_ROLES and llm.quota_blocked() and sol in h.alive:
                     # model quota exhausted: do not idle, keep stressing this solution with the generator ensemble
                     log.say(f"{h.key(sol)}: model quota exhausted, CPU stress while waiting")

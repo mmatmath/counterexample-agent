@@ -13,8 +13,56 @@ import urllib.request
 class BudgetExceeded(Exception):
     pass
 
+def _deadline_left():
+    """Seconds left until the run's hard deadline (HB_DEADLINE, epoch seconds), or None if there is none."""
+    d = float(os.environ.get("HB_DEADLINE", 0) or 0)
+    return d - time.time() if d else None
+
+
+def _check_deadline():
+    left = _deadline_left()
+    if left is not None and left < 45:
+        raise BudgetExceeded("the run's time budget is over (HB_DEADLINE)")
+
+
+def _req_timeout():
+    t = float(os.environ.get("HB_LLM_TIMEOUT", 300))
+    left = _deadline_left()
+    return max(10.0, min(t, left - 30)) if left is not None else t
+
+
+
+def _read_stream(r):
+    """Server-sent events of an OpenAI-compatible streamed completion -> (text, usage)."""
+    text, usage = [], {}
+    for raw in r:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        d = line[5:].strip()
+        if d == "[DONE]":
+            break
+        try:
+            js = json.loads(d)
+        except ValueError:
+            continue
+        if js.get("error"):
+            raise ConnectionError(f"stream error: {str(js['error'])[:200]}")
+        for ch in js.get("choices") or []:
+            c = (ch.get("delta") or {}).get("content")
+            if c:
+                text.append(c)
+        if js.get("usage"):
+            usage = js["usage"]
+        left = _deadline_left()
+        if left is not None and left < 20:
+            raise BudgetExceeded("the run's time budget is over (during a streamed answer)")
+    return "".join(text), usage
+
 
 class LLM:
+    _no_stream = False          # set once if the server refuses streaming
+
     def __init__(self, cfg, log=None):
         self.cfg = cfg
         self.log = log
@@ -46,6 +94,7 @@ class LLM:
         Raises RuntimeError if the endpoint does not support tools (the caller degrades gracefully)."""
         if self.tokens >= self.cfg.token_budget:
             raise BudgetExceeded(f"{self.tokens} tokens used")
+        _check_deadline()
         body = json.dumps({"model": self.cfg.model, "messages": messages, "tools": tools, "temperature": temperature,
                            "max_tokens": max_tokens}).encode()
         url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
@@ -56,7 +105,7 @@ class LLM:
             try:
                 with self.sem:
                     t0 = time.time()
-                    with urllib.request.urlopen(req, timeout=float(os.environ.get("HB_LLM_TIMEOUT", 600))) as r:
+                    with urllib.request.urlopen(req, timeout=_req_timeout()) as r:
                         js = json.loads(r.read())
                 msg = js["choices"][0]["message"]
                 u = js.get("usage") or {}
@@ -75,12 +124,12 @@ class LLM:
                 if e.code in (400, 404, 422):
                     raise RuntimeError(f"tools not supported or bad request: {e.code} {text!r}")
                 if e.code in (402, 408, 409, 429, 500, 502, 503, 504):
-                    time.sleep(delay + random.random() * 2)
+                    _check_deadline(); time.sleep(delay + random.random() * 2)
                     delay = min(delay * 2, 60)
                     continue
                 raise RuntimeError(f"LLM HTTP {e.code}: {text!r}")
             except (urllib.error.URLError, TimeoutError, ConnectionError):
-                time.sleep(delay)
+                _check_deadline(); time.sleep(delay)
         raise RuntimeError("LLM unavailable")
 
     def used(self, key):
@@ -100,23 +149,30 @@ class LLM:
         path = os.path.join(self.cache_dir, key + ".json")
         if os.path.exists(path):
             return json.load(open(path))["text"]
+        _check_deadline()
         url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
-        data = json.dumps(body).encode()
         delay = 5.0
         failures = 0
         busy_until = time.time() + 1800   # concurrency-limit waits are cheap: keep trying up to 30 min
         quota_until = time.time() + float(os.environ.get("HB_QUOTA_WAIT", 3600))
         quota_logged = False
         while failures < 8:
+            stream = os.environ.get("HB_STREAM", "1") != "0" and not LLM._no_stream
+            data = json.dumps(dict(body, stream=True, stream_options={"include_usage": True}) if stream else body).encode()
             req = urllib.request.Request(url, data=data, method="POST", headers={
                 "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
             try:
                 with self.sem:
                     t0 = time.time()
-                    with urllib.request.urlopen(req, timeout=float(os.environ.get("HB_LLM_TIMEOUT", 600))) as r:
-                        js = json.loads(r.read())
-                text = js["choices"][0]["message"]["content"] or ""
-                u = js.get("usage") or {}
+                    with urllib.request.urlopen(req, timeout=_req_timeout()) as r:
+                        if stream and "event-stream" in (r.headers.get("Content-Type") or ""):
+                            text, u = _read_stream(r)
+                        else:
+                            js = json.loads(r.read())
+                            text = js["choices"][0]["message"]["content"] or ""
+                            u = js.get("usage") or {}
+                if not u:   # a stream without usage: estimate it (only budgets depend on it)
+                    u = {"prompt_tokens": len(data) // 4, "completion_tokens": len(text) // 3}
                 with self.lock:
                     self.tokens_in += u.get("prompt_tokens", 0)
                     self.tokens_out += u.get("completion_tokens", 0)
@@ -130,9 +186,14 @@ class LLM:
                 return text
             except urllib.error.HTTPError as e:
                 msg = e.read()[:300]
+                if stream and e.code in (400, 415, 422, 501):     # streaming not supported: plain requests
+                    LLM._no_stream = True
+                    if self.log:
+                        self.log.event("llm_stream_off", code=e.code, msg=msg.decode(errors="replace")[:150])
+                    continue
                 if e.code == 429 and b"concurrency" in msg and time.time() < busy_until:
                     # contest API: "too many simultaneous generations" -> just wait for a free slot
-                    time.sleep(1.5 + random.random() * 3)
+                    _check_deadline(); time.sleep(1.5 + random.random() * 3)
                     continue
                 if e.code == 429 and b"insufficient_quota" in msg and time.time() < quota_until:
                     # hourly token window exhausted -> wait for it to slide instead of losing the role
@@ -141,19 +202,21 @@ class LLM:
                         self.log.event("llm_quota_wait", tag=tag)
                     quota_logged = True
                     self.blocked_until = time.time() + 90   # roles do CPU work meanwhile (run.py)
-                    time.sleep(45 + random.random() * 30)
+                    _check_deadline(); time.sleep(min(45 + random.random() * 30, max(1, (_deadline_left() or 1e9) - 45)))
                     continue
                 if e.code in (402, 408, 409, 429, 500, 502, 503, 504):   # 402: quota reserve / in-flight budget
                     failures += 1
                     if self.log:
                         self.log.event("llm_retry", tag=tag, code=e.code, msg=msg.decode(errors="replace")[:150])
-                    time.sleep(delay + random.random() * 2)
+                    _check_deadline(); time.sleep(delay + random.random() * 2)
                     delay = min(delay * 2, 60)
                     continue
                 raise RuntimeError(f"LLM HTTP {e.code}: {msg!r}")
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError) as e:
                 failures += 1
-                time.sleep(delay)
+                if self.log:
+                    self.log.event("llm_retry", tag=tag, code=type(e).__name__, msg=str(e)[:150])
+                _check_deadline(); time.sleep(delay)
                 delay = min(delay * 2, 60)
         raise RuntimeError("LLM: too many retries")
 

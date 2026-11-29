@@ -26,7 +26,7 @@ def submit_files(paths, out_dir, log, label="sub"):
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
         for pid, f in sorted(paths.items()):
             zf.write(f, arcname=f"{pid}.in")
-    for attempt in range(10):
+    for attempt in range(int(os.environ.get("HB_SUBMIT_RETRIES", 10))):
         r = _client("submit", z)
         if "submission_id" in r:
             break
@@ -36,9 +36,9 @@ def submit_files(paths, out_dir, log, label="sub"):
         return {}
     sid = r["submission_id"]
     log.event("server_submit", zip=z, keys=sorted(paths), submission_id=sid)
-    for _ in range(120):
+    for _ in range(max(1, int(float(os.environ.get("HB_SUBMIT_WAIT", 360)) // 3))):
         time.sleep(3)
-        s = _client("status", sid)
+        s = _client("status", sid, timeout=30)
         if s.get("state") == "DONE":
             res = {k: (v if isinstance(v, str) else (v[0] if v else "UNKNOWN")) for k, v in s.get("results", {}).items()}
             log.event("server_result", submission_id=sid, results=res)

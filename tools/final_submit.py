@@ -26,7 +26,12 @@ for s in srcs:
     st = os.path.join(s, "state.json")
     if not os.path.exists(st):
         continue
-    d = json.load(open(st))
+    try:
+        d = json.load(open(st))
+    except Exception:      # killed mid-write: fall back to the saved test files
+        import glob
+        d = {"hacks": {os.path.basename(f)[:-3]: {"verdict": "?", "strategy": "recovered"}
+                       for f in glob.glob(os.path.join(s, "hacks", "*.in"))}, "candidates": {}}
     for k, v in d["hacks"].items():
         f = os.path.join(s, "hacks", k + ".in")
         if k in hacks or v.get("verified") is False or not os.path.exists(f):
