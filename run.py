@@ -182,9 +182,18 @@ def setup_task(cfg, llm, log, task):
     if srv:
         tl, ml, tle_limit = srv["tl"], srv["ml"], srv["threshold"]
         log.say(f"task {task.id}: server limits TL={tl}s TLE-threshold={tle_limit}s ML={ml}MB")
-    validator = prep.get_validator()
-    gen = prep.get_generator(validator, author, tl)
-    checker = prep.get_checker(author, gen, tl)
+    # a failed model call (API down, deadline) must not drop the task: continue with what exists. Without a
+    # validator the author is the only validity check (crash, nondeterminism, answer shape) -- jury mode only.
+    validator = gen = checker = None
+    try:
+        validator = prep.get_validator()
+        gen = prep.get_generator(validator, author, tl)
+        checker = prep.get_checker(author, gen, tl)
+    except Exception as e:
+        log.say(f"task {task.id}: tool preparation stopped ({e!r}); validator={validator is not None} gen={gen is not None}")
+        log.event("error", task=task.id, where="prepare", err=repr(e))
+        if not os.environ.get("HB_DEADLINE"):
+            raise
     judge = Judge(cfg, task.id, author, wrongs, tl, ml, validator, checker)
     if validator is not None and int(os.environ.get("HB_VALIDATORS", "1")) >= 2:
         try:   # an independent second validator: inputs must satisfy both (off by default)

@@ -577,6 +577,8 @@ Requirements:
 
     # ---------------- helpers ----------------
     def _sample_code(self, prompt, n, tag, attempt):
+        if os.environ.get("HB_DEADLINE") and tag != "gen":
+            n = 1      # jury run under a time limit: one sample per round, the next round only if it fails
         def one(i):
             text = self.llm.chat(self.msgs(prompt), temperature=0.4 + 0.3 * i, sample=attempt * 10 + i,
                                  tag=f"{self.task.id}:{tag}")

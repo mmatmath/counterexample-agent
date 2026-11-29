@@ -233,8 +233,8 @@ class Hunter:
         what is allowed. Pure CPU, no LLM."""
         import random as _r
         import re as _re
-        if self.judge.validator is None:
-            return
+        if self.judge.validator is None and not os.environ.get("HB_DEADLINE"):
+            return      # jury mode (deadline set): no validator from the model -> the author is the validity check
         num = _re.compile(rb"-?\d+")
         if use_corpus is None:
             use_corpus = os.environ.get("HB_CORPUS", "1") != "0"   # switch for ablations
