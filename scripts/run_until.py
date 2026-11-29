@@ -31,7 +31,11 @@ def reap_descendants():
 
 
 def main():
-    deadline = float(sys.argv[1])
+    args = sys.argv[1:]
+    outer = args[0] == "--total"
+    if outer:
+        args = args[1:]
+    deadline, command = float(args[0]), args[1:]
     left = deadline - time.time()
     if left <= 0:
         print("Deadline already reached.", file=sys.stderr)
@@ -46,12 +50,12 @@ def main():
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, interrupt)
     try:
-        child = subprocess.Popen(sys.argv[2:])
-        grace = min(0.12, left * 0.02)
+        child = subprocess.Popen(command)
+        grace = min(0.02 if outer else 0.3, left * 0.1)
         try:
             return child.wait(timeout=max(0, deadline - time.time() - grace))
         except subprocess.TimeoutExpired:
-            print(f"Stopped {Path(sys.argv[2]).name} at its deadline.", file=sys.stderr, flush=True)
+            print(f"Stopped {Path(command[0]).name} at its deadline.", file=sys.stderr, flush=True)
             return 124
     except Interrupted as exc:
         return 128 + exc.args[0]

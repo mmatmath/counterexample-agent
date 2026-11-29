@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
@@ -105,3 +104,4 @@ class LauncherDeadlineTests(unittest.TestCase):
         self.assertLess(time.time() - start, 4.35)
         self.assertEqual(report.read_bytes(), original)
         self.assertNotIn("== packed (final)", p.stdout)
+        self.assertIn("final snapshot incomplete", p.stderr)

@@ -29,7 +29,7 @@ else
   if [[ -n "${HB_DEADLINE:-}" ]]; then
     DEADLINE=$(python3 -c 'import math, sys; deadline=float(sys.argv[2]); print(min(int(sys.argv[1]),math.floor(deadline)) if deadline > 0 else int(sys.argv[1]))' "$DEADLINE" "$HB_DEADLINE") || die "invalid HB_DEADLINE"
   fi
-  exec python3 "$HERE/scripts/run_until.py" "$DEADLINE" bash "$HERE/start.sh" --_supervised "$T_START" "$DEADLINE" "$@"
+  exec python3 "$HERE/scripts/run_until.py" --total "$DEADLINE" bash "$HERE/start.sh" --_supervised "$T_START" "$DEADLINE" "$@"
 fi
 export HB_DEADLINE=$DEADLINE
 until_time() { local cutoff="$1"; shift; python3 "$HERE/scripts/run_until.py" "$cutoff" "$@"; }
@@ -272,6 +272,7 @@ PASSES="${HB_PASSES:-3}"
 BASE_SEED="${HB_SEED:-0}"
 BASE_SOL="${HB_SOL_TOKENS:-80000}"
 CORES=$(nproc)
+started_pass=0
 for PASS in $(seq 1 "$PASSES"); do
   if [ "$PASS" -gt 1 ]; then
     [ "$(left)" -gt $(( MARGIN + 240 )) ] || { echo "== no time for pass $PASS"; break; }
@@ -293,16 +294,19 @@ for PASS in $(seq 1 "$PASSES"); do
   HUNT_LIMIT=$(( HUNT_END - $(date +%s) ))
   (( HUNT_LIMIT > 0 )) || { echo "== search deadline reached before pass $PASS"; break; }
   echo "== pass $PASS: $NP tasks, $W CPU workers each, at most ${HUNT_LIMIT}s; logs: $RUN/log_<task>.txt"
-  T0=$(date +%s); PIDS=()
+  T0=$(date +%s); PIDS=(); started_pass=1
   for id in $IDS_PASS; do
     ( echo "===== pass $PASS =====" >> "$RUN/log_$id.txt"
       until_time "$HUNT_END" python3 -I "$HERE/run.py" hunt --tasks "$TASKS" --only "$id" --work-dir "$RUN/work" \
           --out-dir "$RUN/out_$id" --workers "$W" >> "$RUN/log_$id.txt" 2>&1
+      hunt_status=$?
+      verify_status=skipped
       if (( $(date +%s) < VERIFY_END )); then
         until_time "$VERIFY_END" python3 -I "$HERE/run.py" verify --tasks "$TASKS" --only "$id" \
           --work-dir "$RUN/work" --out-dir "$RUN/out_$id" >> "$RUN/log_$id.txt" 2>&1
+        verify_status=$?
       fi
-      echo "== task $id pass $PASS finished; see out_$id/state.json for unique results" ) &
+      echo "== task $id pass $PASS finished (hunt=$hunt_status, verify=$verify_status); see out_$id/state.json for unique results" ) &
     PIDS+=($!)
   done
   wait "${PIDS[@]}"
@@ -321,6 +325,7 @@ submit_snapshot "final" "$W_FINAL" "$HARD" wait
 final_status=$?
 if (( final_status == 3 )); then
   echo "== final snapshot: no inputs to pack"
+  (( started_pass )) || exit 124
   echo "== total $(( $(date +%s) - T_START ))s (budget ${BUDGET}s)"
   exit 0
 elif (( final_status != 0 )); then
@@ -330,4 +335,5 @@ else
 fi
 echo "== total $(( $(date +%s) - T_START ))s (budget ${BUDGET}s)"
 if (( final_status == 0 )) && [ -f "$RUN/final/hacks.zip" ]; then echo "== ZIP: $RUN/final/hacks.zip"; fi
+(( started_pass )) || exit 124
 exit "$final_status"
