@@ -41,6 +41,48 @@ class LLM:
             return True
         return bool(self.hourly_limit and self.last_hour() >= 0.95 * self.hourly_limit)
 
+    def chat_tools(self, messages, tools, temperature=0.4, max_tokens=3000, tag=""):
+        """One completion with OpenAI function calling. Returns the assistant message dict (content, tool_calls).
+        Raises RuntimeError if the endpoint does not support tools (the caller degrades gracefully)."""
+        if self.tokens >= self.cfg.token_budget:
+            raise BudgetExceeded(f"{self.tokens} tokens used")
+        body = json.dumps({"model": self.cfg.model, "messages": messages, "tools": tools, "temperature": temperature,
+                           "max_tokens": max_tokens}).encode()
+        url = self.cfg.api_base.rstrip("/") + "/v1/chat/completions"
+        delay = 5.0
+        for attempt in range(8):
+            req = urllib.request.Request(url, data=body, method="POST", headers={
+                "Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"})
+            try:
+                with self.sem:
+                    t0 = time.time()
+                    with urllib.request.urlopen(req, timeout=float(os.environ.get("HB_LLM_TIMEOUT", 600))) as r:
+                        js = json.loads(r.read())
+                msg = js["choices"][0]["message"]
+                u = js.get("usage") or {}
+                with self.lock:
+                    self.tokens_in += u.get("prompt_tokens", 0)
+                    self.tokens_out += u.get("completion_tokens", 0)
+                    self.recent.append((time.time(), u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)))
+                    k = tag.split(":")[0]
+                    self.by_key[k] = self.by_key.get(k, 0) + u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+                if self.log:
+                    self.log.event("llm", tag=tag, tokens_in=u.get("prompt_tokens", 0),
+                                   tokens_out=u.get("completion_tokens", 0), seconds=round(time.time() - t0, 1))
+                return msg
+            except urllib.error.HTTPError as e:
+                text = e.read()[:300]
+                if e.code in (400, 404, 422):
+                    raise RuntimeError(f"tools not supported or bad request: {e.code} {text!r}")
+                if e.code in (402, 408, 409, 429, 500, 502, 503, 504):
+                    time.sleep(delay + random.random() * 2)
+                    delay = min(delay * 2, 60)
+                    continue
+                raise RuntimeError(f"LLM HTTP {e.code}: {text!r}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                time.sleep(delay)
+        raise RuntimeError("LLM unavailable")
+
     def used(self, key):
         return self.by_key.get(key, 0)
 

@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .execute import compile_program, run
 from .llm import extract_code, extract_json
 
-ALL_ROLES = ("corpus", "cov", "smut", "tle", "worst", "probe", "lens", "diverge")
+ALL_ROLES = ("corpus", "cov", "smut", "agent", "z3", "static", "tle", "worst", "probe", "lens", "diverge")
 CPU_ROLES = ("corpus", "cov", "tle")   # need no LLM: also run in --no-llm mode
 
 LENSES = {
@@ -114,6 +114,11 @@ def trace_values(src, line, names, inp, timeout=10):
     finally:
         os.unlink(f.name)
 
+
+HARNESS_GEN = """import sys, random
+{code}
+sys.stdout.write(str(gen(int(sys.argv[1]))).strip() + "\\n")
+"""
 
 _INPUT_RE = re.compile(r"```(?:input|text|txt|plaintext|in)?[ \t]*\n(.*?)```", re.S)
 
@@ -745,7 +750,8 @@ sys.stdout.write("\\n=====MUT=====\\n".join(out))
         from . import coverage as C
         if self.judge.validator is None or self.llm is None:
             return False
-        cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        # HB_SMUT_COV=0: structural mutations WITHOUT coverage selection (ablation H1a)
+        cp = None if os.environ.get("HB_SMUT_COV") == "0" else C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
         seeds = list(self.prep.sample_inputs()) + [c for c in self.h.corpus if len(c) < 20000]
         if self.h.gen is not None:
             for s in range(12):
@@ -808,6 +814,244 @@ sys.stdout.write("\\n=====MUT=====\\n".join(out))
         self.log.event("role", task=self.h.task.id, sol=sol, role="smut", valid_rate=round(rate, 2), queue=len(queue),
                        hacked=sol not in self.h.alive, **stats)
         return sol not in self.h.alive
+
+    # ------------------------------------------------------------------ agent (H3: function calling)
+    AGENT_TOOLS = [
+        {"type": "function", "function": {"name": "run_input", "description":
+            "Run ONE complete test input: validator verdict, author answer, wrong answer, first differing token, times. "
+            "If the input breaks the wrong solution, the hunt ends.",
+            "parameters": {"type": "object", "properties": {"input": {"type": "string"}}, "required": ["input"]}}},
+        {"type": "function", "function": {"name": "run_generator", "description":
+            "Python code defining gen(seed: int) -> str (one complete VALID input; use random.Random(seed)). "
+            "It is run for `count` seeds, every input is validated and checked against both solutions.",
+            "parameters": {"type": "object", "properties": {"code": {"type": "string"},
+                                                            "count": {"type": "integer"}}, "required": ["code"]}}},
+        {"type": "function", "function": {"name": "trace", "description":
+            "Values of variables each time a line of the WRONG solution is reached (before it executes), on an input. "
+            "Python solutions only.",
+            "parameters": {"type": "object", "properties": {"line": {"type": "integer"},
+                                                            "variables": {"type": "array", "items": {"type": "string"}},
+                                                            "input": {"type": "string"}},
+                           "required": ["line", "variables", "input"]}}},
+        {"type": "function", "function": {"name": "coverage", "description":
+            "How many coverage features (edges x hit-count) of the WRONG solution an input reaches, and how many of "
+            "them no previous input in this session reached. Use it to see whether an input explores new code.",
+            "parameters": {"type": "object", "properties": {"input": {"type": "string"}}, "required": ["input"]}}},
+        {"type": "function", "function": {"name": "fuzz", "description":
+            "Blind token-level mutation fuzzing starting from an input, for up to 60 seconds; reports how many valid "
+            "mutants were tried and whether one broke the wrong solution.",
+            "parameters": {"type": "object", "properties": {"input": {"type": "string"},
+                                                            "seconds": {"type": "integer"}}, "required": ["input"]}}},
+        {"type": "function", "function": {"name": "smart_fuzz", "description":
+            "Coverage-guided fuzzing with a structure-preserving mutator written for this problem (expensive, ~2-4 "
+            "minutes). Use when the bug needs a rare structure you cannot construct by hand.",
+            "parameters": {"type": "object", "properties": {}}}},
+    ]
+    AGENT_PROMPT = """{ctx}
+You are investigating why this wrong solution fails, with tools. Plan: read the wrong code and the correct one,
+form a hypothesis about the bug and the input property that triggers it, then TEST it with the tools (run_input for
+hand-made inputs, run_generator for families of inputs, trace/coverage to see what the code actually does).
+Revise the hypothesis from the facts. Never guess outputs by hand: the tools run both programs. Keep inputs valid."""
+
+    def agent(self, sol, steps=None):
+        """H3: the model chooses tools itself; ends when the solution is broken, the step limit or the token budget."""
+        if self.llm is None or not hasattr(self.llm, "chat_tools"):
+            return False
+        from . import coverage as C
+        steps = steps or int(os.environ.get("HB_AGENT_STEPS", 14))
+        key = self.h.key(sol)
+        cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        seen = set()
+        msgs = [{"role": "system", "content": SYS},
+                {"role": "user", "content": self.AGENT_PROMPT.format(ctx=self._ctx(sol, with_author=True))}]
+        used_tools = []
+
+        def tool(name, args):
+            if name == "run_input":
+                inp = str(args.get("input", "")).strip().encode() + b"\n"
+                if self.h.try_input(inp, "agent", [sol]):
+                    return "BROKEN: this input breaks the wrong solution."
+                return self.describe_run(sol, inp)[0]
+            if name == "run_generator":
+                code, count = str(args.get("code", "")), max(1, min(int(args.get("count", 30) or 30), 200))
+                if "def gen" not in code:
+                    return "error: the code must define gen(seed: int) -> str"
+                prog = compile_program(self._write(f"agent_gen_{sol}.py", HARNESS_GEN.format(code=code)),
+                                       os.path.join(self.prep.build, "agent"), f"agentgen{sol}")
+                valid = invalid = errors = 0
+                why = ""
+                for s in range(count):
+                    g = run(prog, b"", tl=10, ml_mb=2048, args=(str(s),))
+                    if not g.ok or not g.out.strip():
+                        errors += 1; why = why or _short(g.err, 200); continue
+                    ok, w = self.judge.validate(g.out)
+                    if not ok:
+                        invalid += 1; why = why or "invalid: " + _short(w, 200); continue
+                    valid += 1
+                    if self.h.try_input(g.out, "agent_gen", [sol]):
+                        return f"BROKEN on seed {s}."
+                return (f"{count} seeds: {valid} valid inputs tried, none broke it; {invalid} invalid, {errors} "
+                        f"generator errors. {why}")
+            if name == "trace":
+                if self.judge.wrongs[sol].lang != "py":
+                    return "trace is available for Python solutions only"
+                inp = str(args.get("input", "")).strip().encode() + b"\n"
+                return trace_values(self.judge.wrongs[sol].src, int(args.get("line", 1)),
+                                    [str(v) for v in args.get("variables", [])][:4], inp)[:1500]
+            if name == "coverage":
+                if cp is None:
+                    return "coverage unavailable"
+                inp = str(args.get("input", "")).strip().encode() + b"\n"
+                f, _ = C.features(cp, inp, max(self.judge.tl * 5, 5), self.judge.ml)
+                new = len(f - seen)
+                seen.update(f)
+                return f"{len(f)} features, {new} new compared to previous inputs of this session"
+            if name == "fuzz":
+                inp = str(args.get("input", "")).strip().encode() + b"\n"
+                secs = max(5, min(int(args.get("seconds", 30) or 30), 60))
+                rnd = random.Random(len(used_tools))
+                vocab = sorted({int(m.group()) + d for m in C._NUM.finditer(inp) for d in (-1, 0, 1)} | set(range(7)))
+                end, tried = time.time() + secs, 0
+                while time.time() < end and sol in self.h.alive:
+                    m = C.mutate(inp, rnd, vocab)
+                    if m and self.judge.validate(m)[0]:
+                        tried += 1
+                        if self.h.try_input(m if m.endswith(b"\n") else m + b"\n", "agent_fuzz", [sol]):
+                            return f"BROKEN after {tried} valid mutants."
+                return f"{tried} valid mutants in {secs}s, none broke it"
+            if name == "smart_fuzz":
+                return "BROKEN" if self.smut(sol) else "smart fuzzing did not break it"
+            return f"unknown tool {name}"
+
+        for step in range(steps):
+            if sol not in self.h.alive:
+                break
+            if self.llm.used(key) >= self.cfg.sol_tokens:
+                break
+            try:
+                msg = self.llm.chat_tools(msgs, self.AGENT_TOOLS, tag=f"{key}:agent")
+            except RuntimeError as e:
+                self.log.event("role", task=self.h.task.id, sol=sol, role="agent", error=str(e)[:200])
+                return False
+            calls = msg.get("tool_calls") or []
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", **({"tool_calls": calls} if calls else {})})
+            if not calls:
+                for raw in _INPUT_RE.findall(msg.get("content") or "")[:3]:
+                    if raw.strip() and self.h.try_input(raw.strip().encode() + b"\n", "agent", [sol]):
+                        break
+                msgs.append({"role": "user", "content": "Use the tools to test your hypothesis (run_input / run_generator)."})
+                continue
+            for c in calls[:3]:
+                fn = c.get("function", {})
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except Exception:
+                    args = {}
+                try:
+                    out = tool(fn.get("name", ""), args if isinstance(args, dict) else {})
+                except Exception as e:
+                    out = f"tool error: {e!r}"[:300]
+                used_tools.append(fn.get("name", ""))
+                msgs.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": str(out)[:2000]})
+        self.log.event("role", task=self.h.task.id, sol=sol, role="agent", steps=step + 1, tools=used_tools,
+                       hacked=sol not in self.h.alive)
+        return sol not in self.h.alive
+
+    # ------------------------------------------------------------------ z3 (H2: local constraints)
+    Z3_PROMPT = """{ctx}
+Find the LOCAL CONDITION under which this wrong solution goes wrong: a branch it takes differently from the correct
+solution, a boundary (< vs <=, off-by-one), an overflow, a special case. Then write a Python script that uses the
+z3 solver to construct inputs satisfying that condition:
+- declare the input variables (small sizes are fine) with the bounds from the statement,
+- add the trigger condition as constraints (and every guarantee of the statement),
+- solve, print one complete input, add a blocking clause, repeat; up to 5 DIFFERENT inputs,
+- separate inputs by a line containing only =====; print nothing else.
+Use `from z3 import *`. {feedback}Give the script in one ```python block."""
+
+    def z3(self, sol, attempts=2):
+        """H2: the model states the bug trigger as constraints, z3 builds inputs that satisfy it."""
+        import subprocess as sp
+        py = os.environ.get("HB_Z3_PYTHON", "python3")
+        try:
+            if sp.run([py, "-c", "import z3"], capture_output=True, timeout=30).returncode != 0:
+                self.log.event("role", task=self.h.task.id, sol=sol, role="z3", error="z3 not installed")
+                return False
+        except Exception:
+            return False
+        feedback = ""
+        for attempt in range(attempts):
+            if sol not in self.h.alive:
+                break
+            text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": self.Z3_PROMPT.format(
+                ctx=self._ctx(sol, with_author=True), feedback=feedback)}], temperature=0.4 + 0.3 * attempt,
+                sample=attempt, max_tokens=5000, tag=f"{self.h.key(sol)}:z3")
+            lang, code = extract_code(text, prefer=("python", "py"))
+            if not code:
+                feedback = "\nYour previous answer had no python block.\n"
+                continue
+            path = self._write(f"z3_{sol}_{attempt}.py", code)
+            try:
+                r = sp.run([py, path], capture_output=True, timeout=90)
+                out, err = r.stdout.decode(errors="replace"), r.stderr.decode(errors="replace")
+            except sp.TimeoutExpired:
+                out, err = "", "timeout"
+            inputs = [x.strip() for x in out.split("=====") if x.strip()][:5]
+            facts = []
+            for inp in inputs:
+                b = inp.encode() + b"\n"
+                if self.h.try_input(b, "z3", [sol]):
+                    self.log.event("role", task=self.h.task.id, sol=sol, role="z3", attempt=attempt, hacked=True)
+                    return True
+                facts.append("- " + _short(b, 120) + " -> " + self.describe_run(sol, b)[0].replace("\n", "; ")[:220])
+            feedback = ("\nYour previous script " + (f"failed: {_short(err, 300)}" if not inputs else
+                        "produced inputs that did NOT break the solution:\n" + "\n".join(facts[:4])) +
+                        "\nRethink the trigger condition.\n")
+        self.log.event("role", task=self.h.task.id, sol=sol, role="z3", hacked=False)
+        return False
+
+    # ------------------------------------------------------------------ static (H4: static analysis)
+    def static_findings(self, sol):
+        """Deterministic static comparison of the wrong solution with the author's (no model)."""
+        import difflib
+        wsrc = open(self.judge.wrongs[sol].src, encoding="utf-8", errors="replace").read()
+        asrc = open(self.h.task.correct, encoding="utf-8", errors="replace").read()
+        lits = lambda s: set(re.findall(r"(?<![\w.])\d+(?:e\d+)?(?![\w.])", s))
+        nums = lambda s: {int(float(x)) for x in lits(s) if len(x) < 19}
+        f = []
+        extra = sorted(nums(wsrc) - nums(asrc), key=lambda x: -abs(x))[:8]
+        if extra:
+            f.append("constants used only by the wrong solution (array sizes, thresholds, moduli): " + ", ".join(map(str, extra)))
+        if self.judge.wrongs[sol].lang == "cpp":
+            ll_w, ll_a = len(re.findall(r"long\s+long|int64_t|__int128", wsrc)), len(re.findall(r"long\s+long|int64_t|__int128", asrc))
+            if ll_a and not ll_w:
+                f.append("the author uses 64-bit integers, the wrong solution uses none: look for int overflow")
+            if re.search(r"\b(float|double)\b", wsrc) and not re.search(r"\b(float|double)\b", asrc):
+                f.append("the wrong solution uses floating point where the author does not: precision errors")
+        if re.search(r"\brecursion|def \w+\(.*\):[\s\S]*\breturn \w+\(", wsrc) and self.judge.wrongs[sol].lang == "py":
+            f.append("recursive Python: deep recursion may crash (RecursionError / stack)")
+        sm = difflib.SequenceMatcher(None, [l.strip() for l in asrc.splitlines() if l.strip()],
+                                     [l.strip() for l in wsrc.splitlines() if l.strip()])
+        if sm.ratio() > 0.5:   # similar code: report the differing lines (operators, +-1, bounds)
+            al = [l.strip() for l in asrc.splitlines() if l.strip()]
+            wl = [l.strip() for l in wsrc.splitlines() if l.strip()]
+            for tag, i1, i2, j1, j2 in sm.get_opcodes():
+                if tag != "equal" and len(f) < 14:
+                    f.append(f"author `{' | '.join(al[i1:i2])[:120]}` vs wrong `{' | '.join(wl[j1:j2])[:120]}`")
+        return f, extra
+
+    def static(self, sol):
+        """H4: static findings -> (1) code constants +-1 into a format-level fuzzer (CPU), (2) a probe that sees them."""
+        findings, extra = self.static_findings(sol)
+        self.log.event("static", task=self.h.task.id, sol=sol, findings=findings[:10])
+        if extra:
+            seeds_vocab = {v + d for v in extra for d in (-1, 0, 1)}
+            self.h.extra_vocab = getattr(self.h, "extra_vocab", set()) | seeds_vocab
+            self.h.stress_raw(self.cfg.raw_seconds or 40, strategy="static_fuzz")
+            if sol not in self.h.alive:
+                return True
+        if findings:
+            self.h.add_fact(sol, "Static analysis of the wrong solution vs the author's:\n  " + "\n  ".join(findings))
+        return self.probe(sol, steps=3, tag_round=7) if self.llm else False
 
     def tle(self, sol, seconds=None):
         """Maximise wrong CPU time: start from the slowest generator tests, then mutate tokens."""

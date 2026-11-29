@@ -320,7 +320,7 @@ class Prep:
                 return json.load(open(cached))
             except Exception:
                 return None
-        if not self.llm or os.environ.get("HB_SCHEMA", "1") == "0":
+        if not self.llm or os.environ.get("HB_SCHEMA", "0") != "1":
             return None
         samples = self.sample_inputs()
         if not samples:
@@ -365,7 +365,7 @@ Requirements:
         cached = os.path.join(self.wdir, "naive.py")
         if os.path.exists(cached):
             return compile_program(cached, self.build, "naive")
-        if not self.llm or os.environ.get("HB_NAIVE", "1") == "0" or self.spec.get("multiple_answers"):
+        if not self.llm or os.environ.get("HB_NAIVE", "0") != "1" or self.spec.get("multiple_answers"):
             return None
         samples = [s for s in self.spec.get("samples") or [] if isinstance(s, dict) and s.get("input") and s.get("output")]
         if not samples:
