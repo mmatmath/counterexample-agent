@@ -64,6 +64,9 @@ Interface: `python3 checker.py INPUT_FILE CONTESTANT_OUTPUT_FILE JURY_OUTPUT_FIL
 Exit 0 if the contestant output is a correct answer for the input, exit 1 otherwise (print reason to stderr).
 Use the jury output only as the reference for the optimal value (if the problem is an optimisation), never require identical output.
 Validate the contestant output fully: format, ranges, that the construction really satisfies the statement, and its value vs the jury value.
+If the problem asks for an OPTIMAL answer (minimum / maximum / smallest number of ...), you MUST compute the value of the
+contestant's answer from the construction itself (count, sum, length ...) and REJECT it if it is worse than the jury's
+value: a correct-looking but non-optimal answer is WRONG.
 {feedback}
 First explain what you check, then the code in one ```python block."""
 

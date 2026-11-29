@@ -107,6 +107,14 @@ def perturbed_outputs(out: bytes):
         cut = out.rstrip()
         res.append(("its last token removed", cut[:cut.rfind(toks[-1])].rstrip() + b"\n"))
     res.append(("an extra line appended", out.rstrip() + b"\n1\n"))
+    # a WORD in the middle replaced by another word of the same answer (e.g. a key 'down' -> 'up'): checkers that only
+    # compare counts / the first number and never verify the construction itself accept this (seen on task 3)
+    words = [m for m in re.finditer(rb"[A-Za-z]+", out)]
+    kinds = sorted({m.group() for m in words})
+    if len(words) >= 3 and len(kinds) >= 2:
+        m = words[len(words) // 2]
+        other = next(k for k in kinds if k != m.group())
+        res.append(("a middle word replaced by another word", out[:m.start()] + other + out[m.end():]))
     return res
 
 

@@ -4,6 +4,7 @@
 #   export HB_KEY=<team key>                       # key of the contest model API
 #   ./start.sh TASKS_DIR --client /path/to/client.py           # find counter-tests and submit them
 #   ./start.sh TASKS_DIR --no-submit                           # only find, verify and pack the ZIP
+#   ./start.sh TASKS_DIR --client client.py --rehunt 3-2,7-5   # server said INVALID_TEST: search these again
 #
 # TASKS_DIR: one folder per task with statement.md (or .pdf), N-correct.<ext>, N-1.<ext> ... N-5.<ext>
 # (other layouts: put task.json into the task folder, see README). Requires Linux or WSL, python3 >= 3.10, g++.
@@ -12,11 +13,12 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-TASKS=""; CLIENT="${HB_CLIENT:-}"; SUBMIT=1
+TASKS=""; CLIENT="${HB_CLIENT:-}"; SUBMIT=1; REHUNT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --client) CLIENT="$2"; shift 2 ;;
     --no-submit) SUBMIT=0; shift ;;
+    --rehunt) REHUNT="$2"; shift 2 ;;   # e.g. 3-2,7-5: drop these hacks (server said INVALID_TEST) and search again
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) [ -z "$TASKS" ] && TASKS="$1" || die "unexpected argument $1"; shift ;;
   esac
@@ -55,6 +57,27 @@ if [ -n "$CLIENT" ] && [ -f "$CLIENT" ]; then
   else
     echo "== judge limits unavailable, limits are parsed from the statements"
   fi
+fi
+
+# ---- 3b. --rehunt: forget the given hacks so that those solutions are searched again (cached tools are reused) ----
+if [ -n "$REHUNT" ]; then
+  python3 - "$RUN" "$REHUNT" <<'PYEOF'
+import json, os, sys
+run, keys = sys.argv[1], [k.strip() for k in sys.argv[2].split(",") if k.strip()]
+for k in keys:
+    t = k.rsplit("-", 1)[0]
+    st = os.path.join(run, f"out_{t}", "state.json")
+    if os.path.exists(st):
+        d = json.load(open(st))
+        d["hacks"].pop(k, None)
+        d.get("candidates", {}).pop(k, None)
+        json.dump(d, open(st, "w"), indent=1)
+    for sub in ("hacks", "candidates"):
+        f = os.path.join(run, f"out_{t}", sub, k + ".in")
+        if os.path.exists(f):
+            os.replace(f, f + ".rejected")
+    print("== rehunt", k)
+PYEOF
 fi
 
 # ---- 4. hunt: one process per task, CPU split between them ----
