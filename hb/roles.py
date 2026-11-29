@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .config import setting
 from .execute import compile_program, run
 from .llm import extract_code
+from . import code_signals
 from .mutate import NUM, mutate
 from .role_names import ALL_ROLES, CPU_ROLES
 
@@ -676,6 +677,167 @@ if __name__ == "__main__":
                         )
                     cands.append(clamp(q))
         return max(best_t, 0.0)
+
+    # ------------------------------------------------------------------ randomized
+    RANDOMIZED_PROMPT = """{ctx}
+The WRONG solution uses randomness: {signal}.
+A randomized solution counts as broken only if it fails on EVERY run (the judge runs it once, our checker runs it
+again). So look for inputs on which the random part fails with probability close to 1, e.g.: the answer is a single
+rare candidate among very many (random sampling / a fixed number of random tries misses it); adversarial orders for a
+random pivot or a random-restart heuristic; many equal keys or collisions for random hashing; the maximal input size
+so that a fixed iteration budget is too small. With a FIXED seed the run is deterministic: then think which inputs
+make that particular pseudo-random sequence fail (the seed and the generator are in the code).
+{facts}
+1. In at most 8 lines: which random decision can go wrong and what input structure makes it fail almost always.
+2. Write ONE ```python block defining:
+
+PARAMS = {{"name": [low, high], ...}}   # 1-4 INTEGER knobs of the structure (sizes, counts, how rare the answer is)
+def gen(seed: int, **p) -> str:
+    # build a VALID input of that structure, return the whole input as one string (it must run in < 3 s)
+"""
+
+    def randomized(self, sol, seconds=None, runs=5):
+        """Inputs on which a randomized wrong solution fails in ALL `runs` runs. CPU first (generator and corpus
+        inputs ranked by failure rate), then knob search over model-written generators of rare-answer structures."""
+        w = self.judge.wrongs[sol]
+        sig = code_signals.randomness(open(w.src, encoding="utf-8", errors="replace").read(), w.lang)
+        if not sig.found:
+            return False
+        seconds = seconds or self.cfg.targeted_seconds * 2
+        self.log.event("role", task=self.h.task.id, sol=sol, role="randomized", signal=sig.describe())
+        best = self._failure_rate_search(sol, self._randomized_seeds(), seconds / 2, runs)
+        if sol in self.h.alive and self.llm:
+            facts = (f"The most fragile input found so far fails in {best[0]}/{runs} runs." if best[0] else
+                     "No generator or corpus input made it fail even once.")
+            prompt = self.RANDOMIZED_PROMPT.format(ctx=self._ctx(sol), signal=sig.describe(), facts=facts)
+            for prog, params in self._shape_programs(sol, prompt, "randomized"):
+                if sol not in self.h.alive:
+                    break
+                found = self._failure_rate_search(sol, self._knob_inputs(prog, params), seconds / 2, runs)
+                best = max(best, found, key=lambda r: r[0])
+        if sol in self.h.alive and best[0]:
+            self.h.add_fact(sol, f"randomness: the most fragile valid input fails in {best[0]}/{runs} runs "
+                                 f"(a hack needs {runs}/{runs})")
+        return sol not in self.h.alive
+
+    def _randomized_seeds(self):
+        """Candidate inputs for the failure-rate search: the shared corpus, then generator tests of every mode."""
+        yield from list(self.h.corpus)[:40]
+        if self.h.gen is None:
+            return
+        for s in range(3 * 10**6, 3 * 10**6 + 200):
+            g = run(self.h.gen, b"", tl=10, ml_mb=2048, args=(str(s), ("small", "edge", "max")[s % 3]))
+            if g.ok and g.out.strip():
+                yield g.out
+
+    def _failure_rate(self, sol, inp, runs):
+        """How many of `runs` runs of the wrong solution fail on a valid input (None if the input is not valid)."""
+        if not inp.strip() or not self.judge.validate(inp)[0]:
+            return None
+        a, _ = self.judge.author_ok(inp)
+        if a is None:
+            return None
+        fails = 0
+        for k in range(runs):
+            if self.judge.verdict(sol, inp, a)[0]:
+                fails += 1
+            elif fails == 0 and k >= 1:   # passed twice in a row from the start: not fragile, save the runs
+                return 0
+        return fails
+
+    def _failure_rate_search(self, sol, inputs, seconds, runs):
+        """Rank inputs by failure rate; an input that fails in every run goes to the normal confirmation."""
+        deadline = time.time() + seconds
+        width = max(2, min(8, self.cfg.workers))
+        best = (0, None)
+
+        def check(batch, ex):
+            nonlocal best
+            for inp, rate in zip(batch, ex.map(lambda x: self._failure_rate(sol, x, runs), batch)):
+                if rate is None:
+                    continue
+                if rate == runs:
+                    self.h.try_input(inp, "randomized", [sol])
+                if rate > best[0]:
+                    best = (rate, inp)
+
+        with ThreadPoolExecutor(width) as ex:
+            batch = []
+            for inp in inputs:
+                if time.time() > deadline or sol not in self.h.alive:
+                    break
+                batch.append(inp)
+                if len(batch) == width:
+                    check(batch, ex)
+                    batch = []
+            if batch and sol in self.h.alive:
+                check(batch, ex)
+        return best
+
+    def _knob_inputs(self, prog, params, count=60):
+        """Inputs of a knob generator: the upper corner first, then random knob values."""
+        rnd = random.Random(17)
+        for i in range(count):
+            p = {k: (v[1] if i == 0 else rnd.randint(*v)) for k, v in params.items()}
+            g = run(prog, b"", tl=15, ml_mb=4096, args=(str(i + 1), json.dumps(p)))
+            if g.ok and g.out.strip():
+                yield g.out
+
+    # ------------------------------------------------------------------ recursion
+    RECURSION_PROMPT = """{ctx}
+The WRONG solution is recursive: {signal}.
+Find a VALID input that makes this recursion as expensive as possible:
+- deep: the recursion depth follows the input (a long chain / path / sorted order / nested structure). A depth of
+  10^5..10^6 overflows the stack in C++ or exceeds Python's recursion limit (default 1000) -> runtime error;
+- branching without memoization: if the recursive calls overlap (the same subproblem is solved again and again),
+  the number of calls grows exponentially -> time limit. Divide and conquer on DISJOINT halves does not blow up.
+{facts}
+1. In at most 8 lines: which recursive function, how its depth and its number of calls depend on the input, and
+   the shape that maximises them (give the formula).
+2. Write ONE ```python block defining:
+
+PARAMS = {{"name": [low, high], ...}}   # 1-4 INTEGER knobs of the shape (chain length, branching, sizes)
+def gen(seed: int, **p) -> str:
+    # build a VALID input of that shape, return the whole input as one string (it must run in < 3 s)
+"""
+
+    def recursion(self, sol, seconds=None):
+        """Recursion-specific worst case: the model writes knob generators of deep / overlapping recursion shapes,
+        the knobs are searched for the slowest run; a crash (stack overflow, RecursionError) is tried as a hack."""
+        w = self.judge.wrongs[sol]
+        sig = code_signals.recursion(open(w.src, encoding="utf-8", errors="replace").read(), w.lang)
+        if not sig.found or not self.llm:
+            return False
+        seconds = seconds or self.cfg.targeted_seconds * 3
+        self.log.event("role", task=self.h.task.id, sol=sol, role="recursion", signal=sig.describe())
+        facts = self.h.facts(sol)
+        prompt = self.RECURSION_PROMPT.format(ctx=self._ctx(sol), signal=sig.describe(),
+                                              facts=f"Facts so far:\n{facts}\n" if facts else "")
+        progs = self._shape_programs(sol, prompt, "recursion")
+        best = 0.0
+        for prog, params in progs:
+            if sol not in self.h.alive:
+                break
+            best = max(best, self._param_search(sol, prog, params, seconds / max(1, len(progs))))
+        if sol in self.h.alive and progs:
+            self.h.add_fact(sol, f"recursion-shaped inputs ({len(progs)} shapes) reached {best:.2f}s, "
+                                 f"threshold {self.judge.tle_limit:.2f}s")
+        return sol not in self.h.alive
+
+    def _shape_programs(self, sol, prompt, tag, shapes=2):
+        """Ask for knob generators (the WORST interface: PARAMS + gen) and keep the ones that pass the self-check."""
+        prompt += (f"\nGive {shapes} DIFFERENT shapes, each as its own complete ```python block. "
+                   f"Knob ranges must be real ranges (low < high).")
+        msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": prompt}]
+        text = self.llm.chat(msgs, temperature=0.6, sample=0, max_tokens=12000, tag=f"{self.h.key(sol)}:{tag}")
+        codes = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
+        progs = []
+        for i, code in enumerate(codes[:shapes]):
+            if "PARAMS" in code and "def gen" in code:
+                got = self._worst_program(sol, f"{tag}{i}", code, msgs)
+                if got:
+                    progs.append(got)
+        return progs
 
     # ------------------------------------------------------------------ tle
     def corpus(self, sol, seconds=None):
