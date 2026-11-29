@@ -190,7 +190,7 @@ submit_snapshot() {   # $1 label, $2 seconds to wait for verdicts, $3 hard limit
     if [ "${4:-}" = wait ]; then flock -w "$3" 9 || exit 0; else flock -n 9 || exit 0; fi
     S="$RUN/snap"; rm -rf "$S"; mkdir -p "$S"
     for d in "$RUN"/out_*; do [ -d "$d" ] && [ "$(basename "$d")" != out_inspect ] && cp -r "$d" "$S/" 2>/dev/null; done
-    ls "$S"/out_*/hacks/*.in "$S"/out_*/candidates/*.in >/dev/null 2>&1 || exit 0
+    [ -n "$(find "$S" \( -path "*/hacks/*.in" -o -path "*/candidates/*.in" \) -print -quit)" ] || exit 0
     HB_SUBMIT_WAIT="$2" HB_SUBMIT_RETRIES=2 timeout "$3" \
       python3 -I "$HERE/tools/final_submit.py" "$RUN/final" "$S"/out_* --tasks "$TASKS" $DRY > "$RUN/submit_$1.txt" 2>&1
     cp "$RUN/submit_$1.txt" "$RUN/final_report.txt"
