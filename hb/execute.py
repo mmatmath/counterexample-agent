@@ -73,16 +73,19 @@ def compile_program(src_path, build_dir, name=None, sanitize=False):
             with open(tmp_src, "w") as f:
                 f.write(text)
             if lang == "cpp":
-                cmd = ["g++", "-O2", "-std=gnu++20", "-pipe", "-o", exe, tmp_src]
+                cmd = ["g++", "-std=c++17", "-O2", "-pipe", "-o", exe, tmp_src]   # the judge's flags
             else:
                 cmd = ["gcc", "-O2", "-std=gnu11", "-pipe", "-o", exe, tmp_src, "-lm"]
             if sanitize:
                 cmd[1:1] = ["-g", "-fsanitize=address,undefined", "-D_GLIBCXX_DEBUG"]
             p = subprocess.run(cmd, capture_output=True, timeout=120)
             if p.returncode != 0:
-                # retry with an older standard: some olympiad code breaks on C++20
+                # fallback: GNU dialect (model-written helpers sometimes rely on extensions)
                 cmd = [c if not c.startswith("-std=") else ("-std=gnu++17" if lang == "cpp" else c) for c in cmd]
                 p = subprocess.run(cmd, capture_output=True, timeout=120)
+                if p.returncode != 0 and lang == "cpp":   # last resort: C++20 (e.g. aggregate init with parentheses)
+                    cmd = [c if not c.startswith("-std=") else "-std=gnu++20" for c in cmd]
+                    p = subprocess.run(cmd, capture_output=True, timeout=120)
                 if p.returncode != 0:
                     raise CompileError(p.stderr.decode(errors="replace")[:3000])
         return Program(name, lang, [exe], src_path)
@@ -108,7 +111,7 @@ def compile_program(src_path, build_dir, name=None, sanitize=False):
         with open(py, "w") as f:
             f.write(text)
     interp = shutil.which("pypy3") if os.environ.get("HB_USE_PYPY") else None
-    return Program(name, "py", [interp or "python3", py], src_path)
+    return Program(name, "py", [interp or "python3", "-B", py], src_path)
 
 
 def _limits(ml_mb, stack_mb, lang):
@@ -130,7 +133,7 @@ def _limits(ml_mb, stack_mb, lang):
 
 # Server-like environment. Python >= 3.11 limits int<->str conversion to 4300 digits; the judge does not
 # (hack 9-3 was RE locally on a 4526-digit number but NOT_HACKED on the server), so disable the limit.
-_RUN_ENV = dict(os.environ, PYTHONINTMAXSTRDIGITS="0")
+_RUN_ENV = dict(os.environ, PYTHONINTMAXSTRDIGITS="0", LANG="C.UTF-8")   # as published by the organisers
 # "Strict" alternative environment: CPython defaults (4300-digit int<->str limit). The judge's exact setup is
 # unknown, so inputs that break a solution only here become server-checked CANDIDATES, not hacks.
 STRICT_ENV = {k: v for k, v in os.environ.items() if k != "PYTHONINTMAXSTRDIGITS"}
