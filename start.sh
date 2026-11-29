@@ -67,7 +67,8 @@ if [ -n "$CLIENT" ] && [ -z "${HACK_TOKEN:-}" ] && [ ! -f "$(dirname "$CLIENT")/
 fi
 export HB_API_BASE="${HB_API_BASE:-https://hack-contest.hse-hack-club.ru}"
 export HB_MODEL="${HB_MODEL:-Qwen/Qwen3-Coder-Next}"
-export HB_LLM_PARALLEL="${HB_LLM_PARALLEL:-6}"   # the organisers raised the parallel-request limit
+export HB_LLM_PARALLEL="${HB_LLM_PARALLEL:-12}"
+export HB_GEN_ENSEMBLE="${HB_GEN_ENSEMBLE:-3}"   # the organisers raised the parallel-request limit
 export HB_LLM_TIMEOUT="${HB_LLM_TIMEOUT:-300}"
 echo "== model: $HB_MODEL at $HB_API_BASE"
 echo "== run dir: $RUN; time budget ${BUDGET}s (until $(date -d @$DEADLINE +%T))"

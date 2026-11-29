@@ -292,16 +292,19 @@ def cmd_hunt(a, cfg, log, do_submit=False):
         if not llm:
             roles = [r for r in roles if r in CPU_ROLES]
 
+        role_par = int(os.environ.get("HB_ROLE_PARALLEL", 8 if os.environ.get("HB_DEADLINE") else 1))  # swarm
+
         def one(job):
             h, sol = job
             R = Roles(h)
-            for role in roles:
+
+            def run_role(role):
                 if sol not in h.alive:
-                    break
+                    return "stop"
                 _dl = float(os.environ.get("HB_DEADLINE", 0) or 0)
                 if _dl and time.time() > _dl - 60:     # the run's time budget (jury limit) is almost over
                     log.say(f"{h.key(sol)}: time budget of the run is over, stop roles")
-                    break
+                    return "stop"
                 while llm and role not in CPU_ROLES and llm.quota_blocked() and sol in h.alive:
                     # model quota exhausted: do not idle, keep stressing this solution with the generator ensemble
                     log.say(f"{h.key(sol)}: model quota exhausted, CPU stress while waiting")
@@ -315,11 +318,11 @@ def cmd_hunt(a, cfg, log, do_submit=False):
                         log.event("error", task=h.task.id, sol=sol, where="quota_cpu", err=repr(e))
                         time.sleep(30)
                 if sol not in h.alive:
-                    break
+                    return "stop"
                 if llm and role not in CPU_ROLES and llm.used(h.key(sol)) >= cfg.sol_tokens:
                     log.say(f"{h.key(sol)}: token budget per solution spent ({llm.used(h.key(sol))}), skip {role}")
                     log.event("sol_budget", task=h.task.id, sol=sol, role=role, used=llm.used(h.key(sol)))
-                    continue
+                    return None
                 log.say(f"=== {h.key(sol)}: role {role}")
                 t0 = time.time()
                 try:
@@ -329,7 +332,7 @@ def cmd_hunt(a, cfg, log, do_submit=False):
                         getattr(R, role)(sol)
                 except BudgetExceeded as e:
                     log.say(f"token budget exhausted: {e}")
-                    return
+                    return "stop"
                 except Exception as e:
                     log.say(f"{h.key(sol)}: role {role} failed: {e!r}")
                     log.event("error", task=h.task.id, sol=sol, where=role, err=repr(e))
@@ -337,6 +340,20 @@ def cmd_hunt(a, cfg, log, do_submit=False):
                           hacked=sol not in h.alive)
                 if sol not in h.alive:
                     log.say(f"  [+] {h.key(sol)} broken by role {role}")
+
+
+            cpu = [r for r in roles if r in CPU_ROLES]
+            rest = [r for r in roles if r not in CPU_ROLES]
+            for role in cpu:                       # cheap CPU roles first, in order
+                if run_role(role) == "stop":
+                    return
+            if role_par <= 1:
+                for role in rest:
+                    if run_role(role) == "stop":
+                        return
+            else:                                  # LLM roles in parallel (jury time limit)
+                with ThreadPoolExecutor(role_par) as ex2:
+                    list(ex2.map(run_role, rest))
 
         with ThreadPoolExecutor(conc) as ex:
             list(ex.map(one, jobs))
