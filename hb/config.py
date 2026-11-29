@@ -14,7 +14,7 @@ class Config:
     api_base: str = _env("HB_API_BASE", "https://hack-contest.hse-hack-club.ru")
     api_key: str = _env("HB_KEY", "")
     model: str = _env("HB_MODEL", "Qwen/Qwen3-Coder-Next")
-    max_tokens: int = _env("HB_MAX_TOKENS", 6000, int)
+    max_tokens: int = _env("HB_MAX_TOKENS", 16000, int)   # the contest model reasons at length before the code
     llm_parallel: int = _env("HB_LLM_PARALLEL", 4, int)     # simultaneous requests
     token_budget: int = _env("HB_TOKEN_BUDGET", 3_000_000, int)  # hard stop for the whole run
 

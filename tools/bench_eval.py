@@ -23,8 +23,11 @@ def cmd_of(path):
         c = ["python3", path]
     else:
         exe = os.path.join(tmp, str(len(_cache)))
-        r = subprocess.run(["g++", "-O2", "-std=gnu++17", "-o", exe, path], capture_output=True)
-        c = [exe] if r.returncode == 0 else None
+        c = None
+        for std in ("-std=gnu++20", "-std=gnu++17"):     # same as the agent (hb/execute.py)
+            if subprocess.run(["g++", "-O2", std, "-o", exe, path], capture_output=True).returncode == 0:
+                c = [exe]
+                break
     _cache[path] = c
     return c
 
@@ -89,8 +92,8 @@ clean = [(k, v) for k, v in by.items() if not k.startswith("multi")]
 if clean:
     cc, ct = sum(v[0] for _, v in clean), sum(v[1] for _, v in clean)
     print(f"MAIN (exact-answer tasks only): {cc}/{ct} ({cc / max(ct, 1):.1%})")
-for d in ("easy", "medium", "hard", "multi-answer statement (exact check unsafe)"):
+for d in ("easy", "medium", "hard", "hacked-passes-tests", "multi-answer statement (exact check unsafe)"):
     if d in by:
-        print(f"  {d:6s}: {by[d][0]}/{by[d][1]} ({by[d][0] / max(by[d][1], 1):.1%})")
+        print(f"  {d:19s}: {by[d][0]}/{by[d][1]} ({by[d][0] / max(by[d][1], 1):.1%})")
 json.dump({"targets": tot, "confirmed": conf, "tle": tle, "bad": bad, "per_target": res},
           open(os.path.join(outs[0], "bench_eval.json"), "w"), indent=1)

@@ -134,6 +134,22 @@ def _write_code(path, code):
     return path
 
 
+_GUARANTEE = re.compile(r"гарантир|guarantee|различн|distinct|не пересека|do not (?:intersect|overlap)|не совпада|"
+                        r"попарно|pairwise|связн|connected|\btree\b|дерев|перестановк|permutation|"
+                        r"сумма[^.]{0,60}не превыша|sum of[^.]{0,60}(?:does not|doesn't) exceed|существует|exists", re.I)
+
+
+def statement_guarantees(statement, cap=14):
+    """Sentences of the statement that state a guarantee / structural condition: a checklist for the validator."""
+    text = re.sub(r"\$+", "", statement)
+    out = []
+    for sent in re.split(r"(?<=[.!?])\s+|\n+", text):
+        sent = sent.strip(" *-#")
+        if 12 < len(sent) < 400 and _GUARANTEE.search(sent) and sent not in out:
+            out.append(sent)
+    return "\n".join(f"- {x}" for x in out[:cap]) or "- (none found automatically: read the statement)"
+
+
 class Prep:
     def __init__(self, cfg, llm, log, task, statement, wdir):
         self.cfg, self.llm, self.log, self.task = cfg, llm, log, task
@@ -202,6 +218,7 @@ class Prep:
         feedback, fallback = "", None
         for attempt in range(3):
             cands = self._sample_code(P.VALIDATOR.format(statement=self.statement, constraints=self.constraints,
+                                                         guarantees=statement_guarantees(self.statement),
                                                          feedback=feedback), n=2, tag="validator", attempt=attempt)
             problems, lax = [], []
             for code in cands:
@@ -449,6 +466,8 @@ Requirements:
                             else:
                                 rejected += 1
                 if bad:
+                    self.log.event("prep", task=self.task.id, what="checker_refused", attempt=attempt,
+                                   reasons=[b[:200] for b in bad[:3]], code_lines=code.count("\n") + 1)
                     feedback = "\nYour previous checker was wrong:\n" + "\n".join(bad[:5]) + "\n"
                     continue
                 score = rejected / probes if probes else 1.0
@@ -457,6 +476,8 @@ Requirements:
                     self.log.event("prep", task=self.task.id, what="checker", attempt=attempt, ok=True,
                                    probes=probes, rejected=rejected, n=len(accepted))
                     continue
+                self.log.event("prep", task=self.task.id, what="checker_lax", attempt=attempt,
+                               score=round(score, 2), accepted=[x[:160] for x in lax[:2]])
                 if score > best_score:
                     best, best_score = code, score
                 feedback = ("\nYour previous checker is too LENIENT: it accepted corrupted answers. Check the value of "
@@ -471,7 +492,49 @@ Requirements:
             _write_code(cached, best)
             self.log.event("prep", task=self.task.id, what="checker", ok=True, lax=True, score=round(best_score, 2))
             return compile_program(cached, self.build, "checker")
+        vc = self._value_checker(author, tests, tl)
+        if vc is not None:
+            return vc
         self.log.event("prep", task=self.task.id, what="checker", ok=False)
+        return None
+
+    def _value_checker(self, author, tests, tl):
+        """No full checker passed: compare only the uniquely determined part of the answer (YES/NO, optimum)."""
+        import tempfile
+        feedback = ""
+        for attempt in range(2):
+            for code in self._sample_code(P.CHECKER_VALUE.format(statement=self.statement, feedback=feedback), n=2,
+                                          tag="checker_value", attempt=attempt):
+                p = compile_program(_write_code(os.path.join(self.build, "checker_cand.py"), code), self.build, "checker")
+                bad, wrong_value, probes = [], 0, 0
+                for t in tests:
+                    a = run(author, t, tl=max(tl * 3, 5), ml_mb=2048)
+                    if not a.ok or not a.out.strip():
+                        continue
+                    with tempfile.TemporaryDirectory() as d:
+                        fi, fo, fe, fp = (os.path.join(d, x) for x in ("in", "ans", "empty", "pert"))
+                        open(fi, "wb").write(t); open(fo, "wb").write(a.out); open(fe, "wb").write(b"")
+                        r = run(p, b"", tl=10, ml_mb=2048, args=(fi, fo, fo))
+                        if not r.ok:
+                            bad.append(f"author output REJECTED on input {t[:150]!r}: {r.err.decode(errors='replace')[-200:]}")
+                        if run(p, b"", tl=10, ml_mb=2048, args=(fi, fe, fo)).ok:
+                            bad.append(f"EMPTY contestant output was ACCEPTED on input {t[:150]!r}")
+                        # the first number of the answer changed: a value checker must notice it
+                        for why, out in perturbed_outputs(a.out)[:1]:
+                            open(fp, "wb").write(out)
+                            probes += 1
+                            wrong_value += not run(p, b"", tl=10, ml_mb=2048, args=(fi, fp, fo)).ok
+                if bad:
+                    self.log.event("prep", task=self.task.id, what="checker_value_refused", attempt=attempt,
+                                   reasons=[b[:200] for b in bad[:3]])
+                    feedback = "\nYour previous checker was wrong:\n" + "\n".join(bad[:5]) + "\n"
+                    continue
+                cached = os.path.join(self.wdir, "checker.py")
+                _write_code(cached, code)
+                self.log.event("prep", task=self.task.id, what="checker", ok=True, value_only=True,
+                               probes=probes, rejected=wrong_value)
+                self.log.say(f"task {self.task.id}: no full checker passed -> VALUE checker (unique parts of the answer)")
+                return compile_program(cached, self.build, "checker")
         return None
 
     def extra_checkers(self):

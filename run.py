@@ -133,18 +133,24 @@ def setup_task(cfg, llm, log, task):
     # invalid inputs. Disagreement on SOME samples means several correct answers -> a checker is required.
     samples = [s for s in spec.get("samples") or [] if isinstance(s, dict) and s.get("input")]
     multi_text = bool(MULTI_RE.search(statement))
-    good, mismatch, crashed = [], [], []
+    good, mismatch, crashed, same_shape = [], [], [], True
     for s in samples:
         r = run(author, s["input"].strip().encode() + b"\n", tl=max(tl * 3, 5), ml_mb=ml)
         if not r.ok:
             crashed.append(s)
         elif s.get("output") and not same_answer(s["output"].encode(), r.out):
             mismatch.append(s)
+            shape = lambda b: [len(x.split()) for x in b.strip().splitlines()]
+            same_shape &= shape(s["output"].encode()) == shape(r.out)
         else:
             good.append(s)
     if crashed:
         log.say(f"task {task.id}: author fails on {len(crashed)} extracted sample(s) -> dropped (bad extraction)")
-    if mismatch and not good and not multi_text:
+    if mismatch and not good and not multi_text and same_shape and spec.get("multiple_answers"):
+        # same answer SHAPE as every sample (e.g. another valid colouring): several correct answers, the samples
+        # are fine -> keep them and use a checker
+        log.say(f"task {task.id}: author differs from every sample with the same answer shape -> multiple answers")
+    elif mismatch and not good and not multi_text:
         log.say(f"task {task.id}: author disagrees with every sample, statement allows one answer -> samples dropped")
         mismatch = []
     elif mismatch:

@@ -2,7 +2,8 @@
 step-by-step analysis BEFORE the final code/JSON block."""
 
 SYSTEM = ("You are a world-class competitive programmer and problem setter (Codeforces red, ICPC judge). "
-          "You write correct, simple, fast code. You always follow the requested output format exactly.")
+          "You write correct, simple, fast code. You always follow the requested output format exactly. "
+          "Keep any reasoning short (a few lines) and always finish with the complete code block.")
 
 SPEC = """Read the problem statement below and extract machine-readable facts.
 
@@ -25,6 +26,10 @@ VALIDATOR = """Write a STRICT input validator for this competitive programming p
 === END ===
 Extracted constraints (may be incomplete, the statement is the source of truth):
 {constraints}
+Guarantees and structural conditions found in the statement. EVERY one of them must be checked: an input that
+violates any of them is INVALID even if its format is right (use an efficient check, e.g. sorting or a sweep,
+if a naive one would be too slow):
+{guarantees}
 
 Requirements:
 - Python 3, reads the whole input from stdin.
@@ -49,6 +54,7 @@ SEED is an integer (use random.seed(SEED)). MODE is one of:
 - small  : n up to 8-10, values up to ~10 (or the full range with probability 1/4)
 - edge   : pick randomly among special structures: minimum n, all equal, sorted, reverse sorted, alternating, max values, min values, negative extremes, chain/path, star, complete graph, single character strings, palindromes ... (whatever is meaningful for THIS problem)
 - max    : maximal allowed sizes and values (the worst case for slow solutions). Randomly choose among several shapes (random, sorted, all equal, path/bamboo tree, star, dense graph ...). Must be produced in < 3 seconds: build the output with list joins / sys.stdout.write once.
+  Known worst-case structures to choose from (use those meaningful for THIS problem): all equal values; sorted / reverse sorted; organ-pipe and sawtooth; many duplicates of few values; values at the bounds (0, 1, max, max-1, -max) and sums that overflow 32 bits; path/bamboo graphs and trees (deep recursion), star (huge degree), complete or dense graphs, long cycles, many components of size 1; a single long string of one letter, 'abab...' periodic strings, Fibonacci / Thue-Morse strings (break polynomial hashing mod 2^64); keys that are multiples of a large prime such as 107897 or 126271 (collide in std::unordered_map / unordered_set); inputs that make the answer extreme (maximal / zero / impossible); the maximal number of test cases with the maximal total size.
 If the input has several test cases (t), respect the limit on t and on the sum of sizes; in tiny/small modes use several test cases.
 EVERY test MUST satisfy ALL constraints (including structural guarantees). Never print anything except the test.
 {feedback}
@@ -118,3 +124,19 @@ Previous attempt did NOT break the wrong solution. Facts from actually running t
 {facts}
 Reconsider: the bug may be elsewhere, or the trigger needs a different structure.
 """
+
+
+CHECKER_VALUE = """This problem accepts multiple correct outputs, and a full checker of the construction could not be written.
+Write a VALUE checker: it compares ONLY the parts of the answer that are uniquely determined by the input (for example
+YES/NO / possible-impossible, the optimal value, the minimum or maximum count) and IGNORES the parts where several
+answers are allowed (which elements, their order, the construction itself).
+
+=== STATEMENT ===
+{statement}
+=== END ===
+
+Interface: `python3 checker.py INPUT_FILE CONTESTANT_OUTPUT_FILE JURY_OUTPUT_FILE`
+Exit 0 if the uniquely determined parts of the contestant output equal the jury output, exit 1 otherwise (reason to
+stderr). Reject an empty or malformed contestant output. Read both outputs token by token.
+{feedback}
+Keep the explanation short, then the code in one ```python block."""

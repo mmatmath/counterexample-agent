@@ -455,7 +455,9 @@ def gen(seed: int, **p) -> str:
     # build a VALID input of that shape from the knob values (respect ALL constraints, incl. totals),
     # return the whole input as one string (use lists + join, it must run in < 3 s)
 
-Several knob combinations will be searched automatically, so expose the trade-offs as knobs instead of fixing them."""
+Several knob combinations will be searched automatically, so expose the trade-offs as knobs instead of fixing them.
+Known worst-case structures to choose from (use those meaningful for THIS problem): all equal values; sorted / reverse sorted; organ-pipe and sawtooth; many duplicates of few values; values at the bounds (0, 1, max, max-1, -max) and sums that overflow 32 bits; path/bamboo graphs and trees (deep recursion), star (huge degree), complete or dense graphs, long cycles, many components of size 1; a single long string of one letter, 'abab...' periodic strings, Fibonacci / Thue-Morse strings (break polynomial hashing mod 2^64); keys that are multiples of a large prime such as 107897 or 126271 (collide in std::unordered_map / unordered_set); inputs that make the answer extreme (maximal / zero / impossible); the maximal number of test cases with the maximal total size.
+"""
 
     WORST_HARNESS = """import sys, json, random
 sys.setrecursionlimit(100000)
