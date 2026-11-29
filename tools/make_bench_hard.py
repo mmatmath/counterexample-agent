@@ -14,23 +14,26 @@ usage: python make_bench.py OUT_DIR JUDGE_DIR MAX_TASKS parquet...
 """
 import concurrent.futures as cf
 import json, os, random, re, shutil, subprocess, sys, tempfile
-import pyarrow.parquet as pq
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from hb.compare import same_answer
 
-OUT, JUD, MAXT = sys.argv[1], sys.argv[2], int(sys.argv[3])
-FILES = sys.argv[4:]
+from tools.bench_inputs import benchmark_inputs
+
+args = benchmark_inputs(include_manifest=True)
+OUT, JUD, MAXT, FILES = args.out_dir, args.judge_dir, args.max_tasks, args.files
+
+import pyarrow.parquet as pq
 EXT = {2: "cpp", 3: "py"}
-HOLD = os.path.expanduser("~/hack/holdout")
+HOLD = args.holdout.expanduser()
 held = set()
 for d in os.listdir(HOLD):
     m = re.search(r"^# (.+)$", open(f"{HOLD}/{d}/statement.md").read(), re.M)
     if m:
         held.add(m.group(1).strip())
-for mf in (os.path.expanduser("~/hack/bench_judges/manifest.json"),):   # keep the sets disjoint
-    if os.path.exists(mf):
-        held |= {m["name"].strip() for m in json.load(open(mf))}
+if args.exclude_manifest.is_file():
+    with args.exclude_manifest.open(encoding="utf-8") as manifest:
+        held |= {m["name"].strip() for m in json.load(manifest)}
 TMP = tempfile.mkdtemp(prefix="bench_build_")
 
 

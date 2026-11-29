@@ -1,54 +1,136 @@
-"""All knobs in one place. Every value can be overridden by an env var or a CLI flag."""
+"""Typed runtime environment settings for the contest harness."""
 import os
 from dataclasses import dataclass, field
+from functools import partial
+from typing import NamedTuple
+
+from .role_names import DEFAULT_ROLES
 
 
-def _env(name, default, cast=str):
-    v = os.environ.get(name)
-    return cast(v) if v not in (None, "") else default
+def _flag(value):
+    values = {"1": True, "true": True, "yes": True, "on": True,
+              "0": False, "false": False, "no": False, "off": False}
+    try:
+        return values[value.strip().lower()]
+    except KeyError as exc:
+        raise ValueError(f"expected a boolean flag, got {value!r}") from exc
+
+
+class Setting(NamedTuple):
+    default: object
+    parse: object
+    description: str
+
+
+SETTINGS = {
+    "HB_API_BASE": Setting("https://hack-contest.hse-hack-club.ru", str, "Model API base URL."),
+    "HB_KEY": Setting("", str, "Team API credential."),
+    "HB_MODEL": Setting("Qwen/Qwen3-Coder-Next", str, "Model identifier."),
+    "HB_MAX_TOKENS": Setting(16000, int, "Maximum completion length for a single chat request."),
+    "HB_LLM_PARALLEL": Setting(4, int, "Concurrent requests per model client."),
+    "HB_TOKEN_BUDGET": Setting(3_000_000, int, "Total input and output tokens per process."),
+    "HB_SOL_TOKENS": Setting(80000, int, "Total input and output tokens per solution per process."),
+    "HB_HOURLY_TOKENS": Setting(95000, int, "Rolling input-token limit across clients sharing a quota database. Zero disables it."),
+    "HB_QUOTA_DB": Setting("", str, "Path to the shared hourly quota database. Defaults to WORK/hourly_tokens.sqlite3."),
+    "HB_QUOTA_WAIT": Setting(3600.0, float, "Maximum waiting time in seconds for quota on one API call."),
+    "HB_LLM_TIMEOUT": Setting(300.0, float, "Maximum seconds for one model HTTP request."),
+    "HB_STREAM": Setting(True, _flag, "Read text completions as server-sent events."),
+    "HB_DEADLINE": Setting(0.0, float, "Hard run deadline as Unix time. Zero disables it."),
+    "HB_WORKERS": Setting(max(1, os.cpu_count() or 2), int, "Local workers per task process."),
+    "HB_DEFAULT_TL": Setting(2.0, float, "Default time limit in seconds."),
+    "HB_DEFAULT_ML": Setting(256, int, "Default memory limit in MiB."),
+    "HB_TLE_FACTOR": Setting(2.0, float, "Local timing multiplier when no judge threshold is available."),
+    "HB_AUTHOR_SLACK": Setting(0.8, float, "Maximum fraction of the time limit allowed for the oracle."),
+    "HB_STACK_MB": Setting(256, int, "Child process stack limit in MiB."),
+    "HB_PROBLEMS_JSON": Setting("", str, "Judge metadata file containing exact task limits."),
+    "HB_RAW_SECONDS": Setting(60.0, float, "Time for raw test generation."),
+    "HB_STRESS_SECONDS": Setting(90.0, float, "Time for short generated tests."),
+    "HB_MAX_SECONDS": Setting(60.0, float, "Time for large generated tests."),
+    "HB_TARGETED_SECONDS": Setting(20.0, float, "Time per proposed generator."),
+    "HB_SEED": Setting(0, int, "Run's random seed offset."),
+    "HB_LLM_ROUNDS": Setting(3, int, "Maximum analysis rounds per solution."),
+    "HB_LLM_HYPS": Setting(3, int, "Samples per analysis round."),
+    "HB_ROLES": Setting(",".join(DEFAULT_ROLES), str, "Comma-separated list of roles."),
+    "HB_ROLE_PARALLEL": Setting(lambda: 8 if setting("HB_DEADLINE") else 1, int, "Concurrent roles per solution."),
+    "HB_CORPUS": Setting(True, _flag, "Enable test corpus reuse."),
+    "HB_USE_PYPY": Setting(False, _flag, "Use pypy3 for Python submissions when available."),
+    "HB_COV_OUT": Setting("", str, "Coverage output used by instrumentation subprocesses."),
+    "HB_SMUT_COV": Setting(True, _flag, "Enable coverage selection for structural mutations."),
+    "HB_SMUT_SECONDS": Setting(lambda: 2 * setting("HB_RAW_SECONDS"), float, "Time for structural mutations."),
+    "HB_AGENT_STEPS": Setting(14, int, "Maximum tool-calling steps for a solution."),
+    "HB_SCHEMA": Setting(False, _flag, "Enable tiny schema enumeration for input generation."),
+    "HB_GUARANTEE_PROBES": Setting(True, _flag, "Check generated validators against constraints."),
+    "HB_GEN_ENSEMBLE": Setting(2, int, "Number of generated test generators."),
+    "HB_SAMPLES": Setting(3, int, "Sample count for generated tools under a deadline."),
+    "HB_WORK": Setting("work", str, "Working and cache directory."),
+    "HB_OUT": Setting("out", str, "Result directory."),
+    "HB_BENCH_HOLDOUT": Setting("", str, "Held-out tasks excluded from benchmark construction."),
+    "HB_BENCH_MANIFEST": Setting("", str, "Optional earlier benchmark manifest excluded from the hard benchmark."),
+    "HB_HOLDOUT_PARQUET": Setting("data/cc_test.parquet", str, "CodeContests test parquet for building a held-out set."),
+    # Launcher-only options are also listed here for config discovery.
+    "HB_TIME_BUDGET": Setting(1620, int, "Overall time available to start.sh, in seconds."),
+    "HB_FINAL_MARGIN": Setting(150, int, "Seconds reserved for final verification and submission."),
+    "HB_FIRST_SUBMIT": Setting(300, int, "Seconds before the first intermediate submission."),
+    "HB_SUBMIT_EVERY": Setting(240, int, "Delay between intermediate submissions, in seconds."),
+    "HB_PASSES": Setting(3, int, "Maximum number of launcher passes."),
+    "HB_RUN_DIR": Setting("hackbot_run", str, "Run output directory, relative to the launch directory."),
+    "HB_CLIENT": Setting("", str, "Path to the official contest client."),
+    "HB_SUBMIT_CMD": Setting("python client.py submit {zip}", str, "Archive submission command."),
+    "HB_SUBMIT_RETRIES": Setting(10, int, "Maximum submission attempts."),
+    "HB_SUBMIT_WAIT": Setting(360.0, float, "Seconds to wait for submission status."),
+}
+
+_UNSET = object()
+
+
+def setting(name, default=_UNSET):
+    """Resolve a setting from the current environment, optionally overriding its fallback."""
+    entry = SETTINGS[name]
+    value = os.environ.get(name)
+    if value not in (None, ""):
+        try:
+            return entry.parse(value)
+        except ValueError as exc:
+            raise ValueError(f"Invalid value for {name}: {exc}") from exc
+    if default is _UNSET:
+        default = entry.default
+    return default() if callable(default) else default
+
+
+def _field(name):
+    return field(default_factory=partial(setting, name))
 
 
 @dataclass
 class Config:
-    # --- model API (OpenAI-compatible, see /help on the contest site) ---
-    api_base: str = _env("HB_API_BASE", "https://hack-contest.hse-hack-club.ru")
-    api_key: str = _env("HB_KEY", "")
-    model: str = _env("HB_MODEL", "Qwen/Qwen3-Coder-Next")
-    max_tokens: int = _env("HB_MAX_TOKENS", 16000, int)   # the contest model reasons at length before the code
-    llm_parallel: int = _env("HB_LLM_PARALLEL", 4, int)     # simultaneous requests
-    token_budget: int = _env("HB_TOKEN_BUDGET", 3_000_000, int)  # total tokens per model client
-
-    # --- local execution ---
-    workers: int = _env("HB_WORKERS", max(1, (os.cpu_count() or 2)), int)
-    default_tl: float = _env("HB_DEFAULT_TL", 2.0, float)   # used if the statement has no TL
-    default_ml: int = _env("HB_DEFAULT_ML", 256, int)       # MB
-    tle_factor: float = _env("HB_TLE_FACTOR", 2.0, float)   # wrong sol must run > TL*factor to count as TLE locally
-    author_slack: float = _env("HB_AUTHOR_SLACK", 0.8, float)  # author must fit in TL*slack, else test is "too heavy"
-    stack_mb: int = _env("HB_STACK_MB", 256, int)           # stack limit for solutions (judge value unknown!)
-    problems_json: str = _env("HB_PROBLEMS_JSON", "")       # output of `client.py problems` (exact TL / TLE threshold)
-    raw_seconds: float = _env("HB_RAW_SECONDS", 60, float)  # per task: format-level fuzzing (anti-generator-bias)
-    seed: int = _env("HB_SEED", 0, int)                     # RNG offset for repeated experiments; 0 = default
-
-    # --- search budgets ---
-    stress_seconds: float = _env("HB_STRESS_SECONDS", 90, float)   # per task, cheap random stress
-    max_seconds: float = _env("HB_MAX_SECONDS", 60, float)         # per task, big tests (TLE/RE)
-    llm_rounds: int = _env("HB_LLM_ROUNDS", 3, int)                # analyst->generator->feedback rounds per solution
-    llm_hypotheses: int = _env("HB_LLM_HYPS", 3, int)              # analyst samples per round
-    targeted_seconds: float = _env("HB_TARGETED_SECONDS", 20, float)  # stress time per targeted generator
-    # LLM roles for solutions that survive the cheap phase, in this order (see hb/roles.py); "analyst" = baseline
-    roles: str = _env("HB_ROLES", "tle,corpus,static,cov,smut,agent,worst,probe,lens,diverge,analyst")
-    sol_tokens: int = _env("HB_SOL_TOKENS", 80000, int)   # LLM tokens (in+out) per surviving solution, all roles
-
-    # --- paths ---
-    work_dir: str = _env("HB_WORK", "work")
-    out_dir: str = _env("HB_OUT", "out")
-
-    # --- submission ---
-    submit_cmd: str = _env("HB_SUBMIT_CMD", "python client.py submit {zip}")
+    api_base: str = _field("HB_API_BASE")
+    api_key: str = _field("HB_KEY")
+    model: str = _field("HB_MODEL")
+    max_tokens: int = _field("HB_MAX_TOKENS")
+    llm_parallel: int = _field("HB_LLM_PARALLEL")
+    token_budget: int = _field("HB_TOKEN_BUDGET")
+    workers: int = _field("HB_WORKERS")
+    default_tl: float = _field("HB_DEFAULT_TL")
+    default_ml: int = _field("HB_DEFAULT_ML")
+    tle_factor: float = _field("HB_TLE_FACTOR")
+    author_slack: float = _field("HB_AUTHOR_SLACK")
+    stack_mb: int = _field("HB_STACK_MB")
+    problems_json: str = _field("HB_PROBLEMS_JSON")
+    raw_seconds: float = _field("HB_RAW_SECONDS")
+    seed: int = _field("HB_SEED")
+    stress_seconds: float = _field("HB_STRESS_SECONDS")
+    max_seconds: float = _field("HB_MAX_SECONDS")
+    llm_rounds: int = _field("HB_LLM_ROUNDS")
+    llm_hypotheses: int = _field("HB_LLM_HYPS")
+    targeted_seconds: float = _field("HB_TARGETED_SECONDS")
+    roles: str = _field("HB_ROLES")
+    sol_tokens: int = _field("HB_SOL_TOKENS")
+    work_dir: str = _field("HB_WORK")
+    out_dir: str = _field("HB_OUT")
+    submit_cmd: str = _field("HB_SUBMIT_CMD")
     submit_pause: float = 31.0
-
     use_llm: bool = True
-    only: list = field(default_factory=list)  # task ids to process
+    only: list = field(default_factory=list)
 
     def token_limit_reached(self, used, limit):
         """In mathematical review, zero disables this local token ceiling."""

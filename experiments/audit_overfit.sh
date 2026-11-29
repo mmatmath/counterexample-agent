@@ -1,6 +1,8 @@
 #!/bin/bash
 # Overfitting audit: does the agent code contain anything specific to the 10 online tasks?
-cd ~/hack/hackbot
+set -eu
+cd "$(dirname "$0")/.."
+TASKS=${1:-}
 # agent code only: experiment scripts in scripts/ and tools/ name tasks on purpose (they are measurements)
 FILES=$(git ls-files 'hb/*.py' run.py)
 echo "### 1. references to concrete task ids like '9-3', 'task 7', 'задача 2'"
@@ -14,6 +16,12 @@ grep -nE "problems/|~/hack/problems|holdout/|runs/" hb/*.py run.py || echo "  no
 echo "### 5. tracked example task (organisers' example, not one of the 10):"
 git ls-files examples | head
 echo "### compare example statement with online task statements"
-for d in ~/hack/problems/*/; do cmp -s examples/tasks/1/statement.md "$d/statement.md" && echo "  SAME AS $d"; done; echo "  (no output above = differs from all)"
+if [ -n "$TASKS" ]; then
+  for d in "$TASKS"/*/; do
+    if cmp -s examples/tasks/1/statement.md "$d/statement.md"; then echo "  SAME AS $d"; fi
+  done
+else
+  echo "  pass an absolute tasks directory to compare statements"
+fi
 echo "### 6. what the LLM sees: prompts mention only generic bug classes"
 grep -n "LENSES = " -A3 hb/roles.py | head -5

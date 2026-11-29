@@ -11,6 +11,7 @@ proposes inputs, and only execution decides. Every role is switchable (--roles) 
             into crash search; diverging inputs are then checked / mutated.
   tle     : hill-climbing over generator seeds and token mutations maximising wrong-solution CPU time.
 """
+
 import json
 import os
 import random
@@ -19,32 +20,34 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from .config import setting
 from .execute import compile_program, run
-from .llm import extract_code, extract_json
-
-ALL_ROLES = ("math_review", "corpus", "cov", "smut", "agent", "z3", "static", "tle", "worst", "probe", "lens", "diverge")
-CPU_ROLES = ("corpus", "cov", "tle")   # need no LLM: also run in --no-llm mode
+from .llm import extract_code
+from .mutate import NUM, mutate
+from .role_names import ALL_ROLES, CPU_ROLES
 
 LENSES = {
     "bounds": "off-by-one errors, wrong loop bounds, wrong array sizes / indices, inclusive vs exclusive ranges, "
-              "array sizes or constants in the code smaller than the constraints allow",
+    "array sizes or constants in the code smaller than the constraints allow",
     "overflow": "integer overflow (int vs 64-bit, products, sums over all elements, intermediate values at the "
-                "maximum constraints), precision loss with floating point, wrong rounding / integer division of "
-                "negative numbers",
+    "maximum constraints), precision loss with floating point, wrong rounding / integer division of "
+    "negative numbers",
     "special": "special and degenerate cases: minimum sizes (n=1, n=2), zero, equal values, all elements equal, "
-               "empty answer / impossible case, answer at the very first or last position, duplicates, ties",
+    "empty answer / impossible case, answer at the very first or last position, duplicates, ties",
     "logic": "a wrong idea of the algorithm itself: an incorrect greedy, a missing case in case analysis, wrong "
-             "formula, wrong condition (< vs <=, and vs or), wrong order of operations, handling only a subset "
-             "of configurations",
+    "formula, wrong condition (< vs <=, and vs or), wrong order of operations, handling only a subset "
+    "of configurations",
     "state": "state that is not reset or initialised correctly, variables reused between iterations or test cases, "
-             "early break/return that skips needed work, reading input incompletely",
+    "early break/return that skips needed work, reading input incompletely",
     "complexity": "time complexity worse than allowed or deep recursion: find the input SHAPE that maximises the "
-                  "number of operations of THIS code (nested loops, repeated scans, recursion depth, slow I/O in "
-                  "Python, quadratic string building)",
+    "number of operations of THIS code (nested loops, repeated scans, recursion depth, slow I/O in "
+    "Python, quadratic string building)",
 }
 
-SYS = ("You are a world-class competitive programmer who hacks wrong solutions (Codeforces red). You are concise. "
-       "You never guess outputs: you propose inputs and code, and real execution decides.")
+SYS = (
+    "You are a world-class competitive programmer who hacks wrong solutions (Codeforces red). You are concise. "
+    "You never guess outputs: you propose inputs and code, and real execution decides."
+)
 
 
 def numbered(code):
@@ -97,11 +100,16 @@ finally:
 def trace_values(src, line, names, inp, timeout=10):
     """Values of `names` each time line `line` of a PYTHON solution executes on `inp` (first 12 hits)."""
     import subprocess, sys as _sys, tempfile
+
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
         f.write(TRACER)
     try:
-        r = subprocess.run([_sys.executable, f.name, os.path.abspath(src), str(line), ",".join(names)], input=inp,
-                           capture_output=True, timeout=timeout)
+        r = subprocess.run(
+            [_sys.executable, f.name, os.path.abspath(src), str(line), ",".join(names)],
+            input=inp,
+            capture_output=True,
+            timeout=timeout,
+        )
         err = r.stderr.decode(errors="replace")
         if "@@TRACE@@" not in err:
             return "trace failed: " + err[-200:]
@@ -134,9 +142,11 @@ class Roles:
     # ------------------------------------------------------------------ helpers
     def _ctx(self, sol, with_author=False):
         wrong = open(self.judge.wrongs[sol].src, encoding="utf-8", errors="replace").read()[:15000]
-        s = (f"=== STATEMENT ===\n{self.h.statement}\n=== END ===\n"
-             f"Time limit: {self.judge.tl} s. Constraints summary:\n{self.prep.constraints}\n\n"
-             f"=== WRONG SOLUTION ({self.judge.wrongs[sol].lang}, line-numbered) ===\n{numbered(wrong)}\n=== END ===\n")
+        s = (
+            f"=== STATEMENT ===\n{self.h.statement}\n=== END ===\n"
+            f"Time limit: {self.judge.tl} s. Constraints summary:\n{self.prep.constraints}\n\n"
+            f"=== WRONG SOLUTION ({self.judge.wrongs[sol].lang}, line-numbered) ===\n{numbered(wrong)}\n=== END ===\n"
+        )
         if with_author:
             author = open(self.h.task.correct, encoding="utf-8", errors="replace").read()[:12000]
             s += f"\n=== CORRECT (AUTHOR) SOLUTION, for reference ===\n{author}\n=== END ===\n"
@@ -160,17 +170,24 @@ class Roles:
         if not a.ok:
             return f"validator: OK, but the AUTHOR solution failed ({a.status}) — the input is probably invalid.", None
         w = self.judge.run_wrong(sol, inp)
-        lines = [f"validator: OK", f"author: {_short(a.out)}   ({a.time:.2f}s)",
-                 f"wrong:  {_short(w.out) if w.ok else w.status + ' ' + _short(w.err, 200)}   ({w.time:.2f}s)"]
+        lines = [
+            f"validator: OK",
+            f"author: {_short(a.out)}   ({a.time:.2f}s)",
+            f"wrong:  {_short(w.out) if w.ok else w.status + ' ' + _short(w.err, 200)}   ({w.time:.2f}s)",
+        ]
         if w.ok:
             d = first_diff(a.out, w.out)
             if d:
                 lines.append(d)
         return "\n".join(lines), a
 
+    def analyst(self, sol):
+        return self.h.llm_hunt(sol)
+
     def math_review(self, sol):
         from .math_families import family_search
         from .math_review import math_review
+
         with ThreadPoolExecutor(2) as pool:
             families = pool.submit(family_search, self, sol)
             math_review(self, sol)
@@ -204,20 +221,33 @@ the code, instead of guessing.
             if sol not in self.h.alive:
                 return True
             log = ("\nExperiments so far (none was a counterexample):\n" + "\n".join(exp_log[-16:])) if exp_log else ""
-            text = self.llm.chat([{"role": "system", "content": SYS},
-                                  {"role": "user", "content": self.PROBE_PROMPT.format(
-                                      ctx=ctx, log=log,
-                                      tools=self.TRACE_HELP if self.judge.wrongs[sol].lang == "py" else "")}],
-                                 temperature=0.7, sample=tag_round * 100 + step, max_tokens=2500,
-                                 tag=f"{self.h.key(sol)}:probe")
+            text = self.llm.chat(
+                [
+                    {"role": "system", "content": SYS},
+                    {
+                        "role": "user",
+                        "content": self.PROBE_PROMPT.format(
+                            ctx=ctx, log=log, tools=self.TRACE_HELP if self.judge.wrongs[sol].lang == "py" else ""
+                        ),
+                    },
+                ],
+                temperature=0.7,
+                sample=tag_round * 100 + step,
+                max_tokens=2500,
+                tag=f"{self.h.key(sol)}:probe",
+            )
             if self.judge.wrongs[sol].lang == "py":
                 for line, names, raw in _TRACE_RE.findall(text)[:2]:
                     inp = raw.strip().encode() + b"\n"
-                    vals = trace_values(self.judge.wrongs[sol].src, int(line),
-                                        [n.strip() for n in names.split(",") if n.strip()][:4], inp)
+                    vals = trace_values(
+                        self.judge.wrongs[sol].src,
+                        int(line),
+                        [n.strip() for n in names.split(",") if n.strip()][:4],
+                        inp,
+                    )
                     exp_log.append(f"- trace line {line} [{names.strip()}] on {_short(inp, 80)!r}: {vals[:400]}")
             n_traces = len(_TRACE_RE.findall(text))
-            for raw in _INPUT_RE.findall(_TRACE_RE.sub("", text))[:4]:   # trace blocks are not candidate inputs
+            for raw in _INPUT_RE.findall(_TRACE_RE.sub("", text))[:4]:  # trace blocks are not candidate inputs
                 if not raw.strip():
                     continue
                 inp = raw.strip().encode() + b"\n"
@@ -228,28 +258,19 @@ the code, instead of guessing.
                 exp_log.append(f"- input {_short(inp, 120)!r} -> " + desc.replace("\n", "; ")[:260])
         if exp_log:
             self.h.add_fact(sol, f"{len(exp_log)} hand-made probe inputs did not break it, e.g. " + exp_log[-1][2:200])
-        self.log.event("role", task=self.h.task.id, sol=sol, role="probe", steps=steps, experiments=len(exp_log),
-                       traces=sum(e.startswith("- trace") for e in exp_log), hacked=False)
-        self.last_probe_log = exp_log
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="probe",
+            steps=steps,
+            experiments=len(exp_log),
+            traces=sum(e.startswith("- trace") for e in exp_log),
+            hacked=False,
+        )
         return False
 
     # ------------------------------------------------------------------ lens
-    LENS_PROMPT = """{ctx}
-Focus ONLY on this class of bugs: {lens_desc}.
-
-1. Point to the exact lines of the WRONG solution that may be buggy for this class, and state the precise
-   condition on the input under which they misbehave (a predicate on the input, e.g. "two equal maximal elements
-   at positions 1 and n", "sum of a_i exceeds 2^31-1", "n == 1").
-2. Then write ONE ```python block that defines exactly two functions (no top-level code that reads stdin):
-
-def trigger(inp: str) -> bool:
-    # parse the input text and return True iff the input satisfies your bug condition
-def gen(seed: int) -> str:
-    # return a complete VALID input (all constraints hold!) that satisfies trigger(); use random.Random(seed)
-    # and randomise everything irrelevant to the bug; for TLE/overflow use maximal sizes, build with join
-
-If you are sure this class cannot occur in this code, still return your best guess."""
-
     LENS_MULTI_PROMPT = """{ctx}
 Go through these bug classes ONE BY ONE:
 {classes}
@@ -306,8 +327,13 @@ if __name__ == "__main__":
         # ONE request for all bug classes: input tokens are the scarce resource (hourly quota), output is cheap.
         classes = "\n".join(f"  [{l}] {LENSES[l]}" for l in lenses)
         p = self.LENS_MULTI_PROMPT.format(ctx=ctx, classes=classes)
-        text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": p}],
-                             temperature=0.6, sample=0, max_tokens=9000, tag=f"{self.h.key(sol)}:lens")
+        text = self.llm.chat(
+            [{"role": "system", "content": SYS}, {"role": "user", "content": p}],
+            temperature=0.6,
+            sample=0,
+            max_tokens=9000,
+            tag=f"{self.h.key(sol)}:lens",
+        )
         blocks = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
         answers = []
         for i, code in enumerate(blocks):
@@ -328,13 +354,16 @@ if __name__ == "__main__":
         for hit, l, prog, q in scored:
             if sol not in self.h.alive:
                 return True
-            if q["valid"] > 0 and hit > 0:   # the model's own generator works -> stress it
+            if q["valid"] > 0 and hit > 0:  # the model's own generator works -> stress it
                 self.h.stress(prog, ("gen",), seconds, f"lens_{l}", [sol], gen_args=lambda s: (str(s), "gen"))
-            if sol in self.h.alive and os.path.exists(base_gen):   # rejection sampling with the base generator
+            if sol in self.h.alive and os.path.exists(base_gen):  # rejection sampling with the base generator
                 self.h.stress(prog, ("rej",), seconds / 2, f"lens_rej_{l}", [sol], gen_args=lambda s: (str(s), "rej"))
             if sol in self.h.alive:
-                self.h.add_fact(sol, f"bug class '{l}': condition from the model was tested on generated inputs "
-                                     f"(valid {q['valid']}/{q['n']}, condition hit {q['hit']}/{q['n']}) — no failure")
+                self.h.add_fact(
+                    sol,
+                    f"bug class '{l}': condition from the model was tested on generated inputs "
+                    f"(valid {q['valid']}/{q['n']}, condition hit {q['hit']}/{q['n']}) — no failure",
+                )
         return sol not in self.h.alive
 
     def _compile_harness(self, name, code, base_gen):
@@ -354,7 +383,7 @@ if __name__ == "__main__":
             if self.judge.validate(g.out)[0]:
                 valid += 1
                 if run(prog, g.out, tl=10, ml_mb=2048, args=(str(s), "trig")).ok:
-                    hit += 1   # the model's generator really produces inputs satisfying its own condition
+                    hit += 1  # the model's generator really produces inputs satisfying its own condition
         return {"n": n, "valid": valid, "hit": hit}
 
     # ------------------------------------------------------------------ diverge
@@ -379,8 +408,12 @@ Task: produce an INSTRUMENTED copy of the WRONG solution, in the same language (
         p = self.DIVERGE_PROMPT.format(ctx=self._ctx(sol, with_author=True), lang=lang, fence=fence)
         prefer = ("cpp", "c++") if lang in ("cpp", "c") else ("python", "py")
         for attempt in range(2):
-            text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": p}],
-                                 temperature=0.4 + 0.2 * attempt, sample=attempt, tag=f"{self.h.key(sol)}:diverge")
+            text = self.llm.chat(
+                [{"role": "system", "content": SYS}, {"role": "user", "content": p}],
+                temperature=0.4 + 0.2 * attempt,
+                sample=attempt,
+                tag=f"{self.h.key(sol)}:diverge",
+            )
             _, code = extract_code(text, prefer=prefer)
             if not code:
                 continue
@@ -403,7 +436,7 @@ Task: produce an INSTRUMENTED copy of the WRONG solution, in the same language (
         deadline = time.time() + seconds
         seeds, n, faithful_bad, div = [], 0, 0, 0
         rnd = random.Random(7)
-        seed = 10 ** 6
+        seed = 10**6
 
         def job(s):
             mode = ("tiny", "small", "edge", "max")[s % 4]
@@ -440,12 +473,26 @@ Task: produce an INSTRUMENTED copy of the WRONG solution, in the same language (
                             wv = self.judge.run_wrong(sol, inp)
                             if wv.ok and wv.out.split() != r.out.split():
                                 faithful_bad += 1
-        self.log.event("role", task=self.h.task.id, sol=sol, role="diverge", tests=n, diverged=div,
-                       unfaithful=faithful_bad, hacked=sol not in self.h.alive)
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="diverge",
+            tests=n,
+            diverged=div,
+            unfaithful=faithful_bad,
+            hacked=sol not in self.h.alive,
+        )
         if sol in self.h.alive:
-            self.h.add_fact(sol, f"instrumented copy (shadow checks) diverged on {div}/{n} fuzzed inputs, "
-                                 f"but the final answers stayed equal" if div else
-                                 f"instrumented copy (shadow checks) never diverged on {n} fuzzed inputs")
+            self.h.add_fact(
+                sol,
+                (
+                    f"instrumented copy (shadow checks) diverged on {div}/{n} fuzzed inputs, "
+                    f"but the final answers stayed equal"
+                    if div
+                    else f"instrumented copy (shadow checks) never diverged on {n} fuzzed inputs"
+                ),
+            )
         return sol not in self.h.alive
 
     # ------------------------------------------------------------------ worst (structural TLE/MLE/RE search)
@@ -484,17 +531,20 @@ if __name__ == "__main__":
         prompt = self.WORST_PROMPT.format(ctx=ctx) + (
             f"\n\nGive {shapes} DIFFERENT candidate shapes (different hypotheses about the slow path), each as its own "
             f"complete ```python block with its own PARAMS and gen. Keep the analysis SHORT (at most 15 lines in "
-            f"total) — the code blocks are what matters. Knob ranges must be real ranges (low < high), not pinned.")
+            f"total) — the code blocks are what matters. Knob ranges must be real ranges (low < high), not pinned."
+        )
         msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": prompt}]
         text = self.llm.chat(msgs, temperature=0.6, sample=0, max_tokens=12000, tag=f"{self.h.key(sol)}:worst")
         codes = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
-        if not codes:   # the model reasoned until the length limit -> ask for the code only (cheap: output tokens)
-            msgs += [{"role": "assistant", "content": text[-6000:]},
-                     {"role": "user", "content": "Now output ONLY the code blocks (PARAMS + gen) for your best shapes."}]
+        if not codes:  # the model reasoned until the length limit -> ask for the code only (cheap: output tokens)
+            msgs += [
+                {"role": "assistant", "content": text[-6000:]},
+                {"role": "user", "content": "Now output ONLY the code blocks (PARAMS + gen) for your best shapes."},
+            ]
             text = self.llm.chat(msgs, temperature=0.3, sample=1, max_tokens=6000, tag=f"{self.h.key(sol)}:worst_code")
             codes = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
         progs = []
-        for i, code in enumerate(codes[:shapes + 1]):
+        for i, code in enumerate(codes[: shapes + 1]):
             if not code or "PARAMS" not in code or "def gen" not in code:
                 continue
             got = self._worst_program(sol, i, code, msgs)
@@ -506,11 +556,22 @@ if __name__ == "__main__":
             if sol not in self.h.alive:
                 break
             best_overall = max(best_overall, self._param_search(sol, prog, params, per))
-        self.log.event("role", task=self.h.task.id, sol=sol, role="worst", shapes=len(progs),
-                       best_time=round(best_overall, 3), threshold=self.judge.tle_limit, hacked=sol not in self.h.alive)
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="worst",
+            shapes=len(progs),
+            best_time=round(best_overall, 3),
+            threshold=self.judge.tle_limit,
+            hacked=sol not in self.h.alive,
+        )
         if sol in self.h.alive and progs:
-            self.h.add_fact(sol, f"structured worst-case search ({len(progs)} shapes proposed by the model) reached "
-                                 f"{best_overall:.2f}s, threshold {self.judge.tle_limit:.2f}s")
+            self.h.add_fact(
+                sol,
+                f"structured worst-case search ({len(progs)} shapes proposed by the model) reached "
+                f"{best_overall:.2f}s, threshold {self.judge.tle_limit:.2f}s",
+            )
         return sol not in self.h.alive
 
     def _worst_program(self, sol, i, code, msgs, repairs=2):
@@ -543,11 +604,17 @@ if __name__ == "__main__":
                 err = f"harness error: {e!r}"
             if attempt == repairs:
                 break
-            fix = msgs + [{"role": "assistant", "content": f"```python\n{code}\n```"},
-                          {"role": "user", "content": f"Running it failed: {err}\nFix it (keep the same shape idea). "
-                                                      f"Output only the corrected ```python block."}]
-            text = self.llm.chat(fix, temperature=0.3, sample=attempt, max_tokens=5000,
-                                 tag=f"{self.h.key(sol)}:worst_fix")
+            fix = msgs + [
+                {"role": "assistant", "content": f"```python\n{code}\n```"},
+                {
+                    "role": "user",
+                    "content": f"Running it failed: {err}\nFix it (keep the same shape idea). "
+                    f"Output only the corrected ```python block.",
+                },
+            ]
+            text = self.llm.chat(
+                fix, temperature=0.3, sample=attempt, max_tokens=5000, tag=f"{self.h.key(sol)}:worst_fix"
+            )
             blocks = re.findall(r"```(?:python|py)\s*\n(.*?)```", text, flags=re.S)
             if not blocks:
                 break
@@ -594,12 +661,19 @@ if __name__ == "__main__":
                     cands = [clamp({k: rnd.randint(*params[k]) for k in names}) for _ in range(6)]
                     continue
                 cands = []
-                for _ in range(6):   # neighbours of the best: scale one or two knobs
+                for _ in range(6):  # neighbours of the best: scale one or two knobs
                     q = dict(best_p)
                     for k in rnd.sample(names, min(len(names), rnd.randint(1, 2))):
                         lo, hi = params[k]
-                        q[k] = rnd.choice([q[k] * rnd.choice([0.5, 0.8, 1.25, 2]), rnd.randint(lo, hi), hi, lo,
-                                           q[k] + rnd.randint(-3, 3)])
+                        q[k] = rnd.choice(
+                            [
+                                q[k] * rnd.choice([0.5, 0.8, 1.25, 2]),
+                                rnd.randint(lo, hi),
+                                hi,
+                                lo,
+                                q[k] + rnd.randint(-3, 3),
+                            ]
+                        )
                     cands.append(clamp(q))
         return max(best_t, 0.0)
 
@@ -612,28 +686,39 @@ if __name__ == "__main__":
         self.h.stress_raw(seconds or self.cfg.raw_seconds, strategy="corpus", corpus_only=True)
         return sol not in self.h.alive
 
+    def _coverage_seeds(self):
+        seeds = list(self.prep.sample_inputs()) + list(self.h.corpus)
+        if self.h.gen is not None:
+            for s in range(16):
+                g = run(
+                    self.h.gen,
+                    b"",
+                    tl=10,
+                    ml_mb=2048,
+                    args=(str(700000 + s + 1000 * self.cfg.seed), ("tiny", "small", "edge")[s % 3]),
+                )
+                if g.ok and g.out.strip():
+                    seeds.append(g.out)
+        return [s for s in seeds if s.strip() and len(s) < 20000]
+
     def cov(self, sol, seconds=None):
         """CPU only, AFL-style: mutate inputs, keep those that reach NEW coverage features (edge x hit-count bucket)
         of THIS wrong solution, check every valid mutant as a hack. Compensates generators that never produce
         the structure that drives the code into its buggy branch."""
         from . import coverage as C
+
         if self.judge.validator is None:
             return False
         cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
         if cp is None:
             return False
         seconds = seconds or self.cfg.raw_seconds
-        seeds = list(self.prep.sample_inputs()) + list(self.h.corpus)
-        if self.h.gen is not None:
-            for s in range(16):
-                g = run(self.h.gen, b"", tl=10, ml_mb=2048, args=(str(700000 + s + 1000 * self.cfg.seed), ("tiny", "small", "edge")[s % 3]))
-                if g.ok and g.out.strip():
-                    seeds.append(g.out)
-        seeds = [s for s in seeds if s.strip() and len(s) < 20000]
+        seeds = self._coverage_seeds()
         if not seeds:
             return False
-        vocab = sorted({int(m.group()) + d for s in seeds for m in C._NUM.finditer(s) for d in (-1, 0, 1)}
-                       | set(range(0, 7)))[:3000]
+        vocab = sorted(
+            {int(m.group()) + d for s in seeds for m in NUM.finditer(s) for d in (-1, 0, 1)} | set(range(0, 7))
+        )[:3000]
         tl_cov, ml = max(self.judge.tl * 5, 5), self.judge.ml
         seen, queue, lock = set(), [], threading.Lock()
         for s in seeds:
@@ -648,8 +733,9 @@ if __name__ == "__main__":
         def job(_):
             with lock:
                 counter[0] += 1
-                rnd = random.Random((counter[0] * 7919 + int(sol) if str(sol).isdigit() else counter[0])
-                                    + 10 ** 9 * self.cfg.seed)
+                rnd = random.Random(
+                    (counter[0] * 7919 + int(sol) if str(sol).isdigit() else counter[0]) + 10**9 * self.cfg.seed
+                )
                 base = rnd.choice(queue[-30:]) if rnd.random() < 0.7 else rnd.choice(queue)
             inp = C.mutate(base, rnd, vocab)
             if not inp or not inp.strip():
@@ -683,11 +769,22 @@ if __name__ == "__main__":
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             while time.time() < deadline and sol in self.h.alive:
                 list(ex.map(job, range(self.cfg.workers * 2)))
-        self.log.event("role", task=self.h.task.id, sol=sol, role="cov", features=len(seen), queue=len(queue),
-                       hacked=sol not in self.h.alive, **stats)
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="cov",
+            features=len(seen),
+            queue=len(queue),
+            hacked=sol not in self.h.alive,
+            **stats,
+        )
         if sol in self.h.alive:
-            self.h.add_fact(sol, f"coverage-guided fuzzing: {stats['execs']} mutants reaching {len(seen)} coverage "
-                                 f"features of the wrong solution did not break it")
+            self.h.add_fact(
+                sol,
+                f"coverage-guided fuzzing: {stats['execs']} mutants reaching {len(seen)} coverage "
+                f"features of the wrong solution did not break it",
+            )
         return sol not in self.h.alive
 
     SMUT_PROMPT = """{ctx}
@@ -726,15 +823,28 @@ sys.stdout.write("\\n=====MUT=====\\n".join(out))
         ex = "\n".join(f"```\n{_short(s, 1500)}\n```" for s in seeds[:3])
         feedback = ""
         for attempt in range(attempts):
-            text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": self.SMUT_PROMPT.format(
-                ctx=self._ctx(sol), examples=ex, feedback=feedback)}], temperature=0.4 + 0.2 * attempt,
-                sample=attempt, max_tokens=4000, tag=f"{self.h.key(sol)}:smut")
+            text = self.llm.chat(
+                [
+                    {"role": "system", "content": SYS},
+                    {
+                        "role": "user",
+                        "content": self.SMUT_PROMPT.format(ctx=self._ctx(sol), examples=ex, feedback=feedback),
+                    },
+                ],
+                temperature=0.4 + 0.2 * attempt,
+                sample=attempt,
+                max_tokens=4000,
+                tag=f"{self.h.key(sol)}:smut",
+            )
             lang, code = extract_code(text, prefer=("python", "py"))
             if not code or "def mutate" not in code:
                 feedback = "\nYour answer had no `def mutate(inp, rnd)` in a python block.\n"
                 continue
-            prog = compile_program(self._write(f"smut_{sol}_{attempt}.py", self.SMUT_HARNESS.format(code=code)),
-                                   os.path.join(self.prep.build, "smut"), f"smut{sol}")
+            prog = compile_program(
+                self._write(f"smut_{sol}_{attempt}.py", self.SMUT_HARNESS.format(code=code)),
+                os.path.join(self.prep.build, "smut"),
+                f"smut{sol}",
+            )
             ok = tot = 0
             bad = []
             for i, s in enumerate(seeds[:4]):
@@ -753,17 +863,25 @@ sys.stdout.write("\\n=====MUT=====\\n".join(out))
             self.log.event("smut_prep", task=self.h.task.id, sol=sol, attempt=attempt, valid_rate=round(rate, 2), n=tot)
             if rate >= 0.5:
                 return prog, rate
-            feedback = (f"\nYour previous mutator produced only {ok}/{tot} valid inputs:\n" + "\n".join(bad) +
-                        "\nFix it: every mutant must satisfy ALL constraints.\n")
+            feedback = (
+                f"\nYour previous mutator produced only {ok}/{tot} valid inputs:\n"
+                + "\n".join(bad)
+                + "\nFix it: every mutant must satisfy ALL constraints.\n"
+            )
         return None, 0.0
 
     def smut(self, sol, seconds=None):
         """H1: coverage-guided fuzzing with a Qwen-written structure-preserving mutator."""
         from . import coverage as C
+
         if self.judge.validator is None or self.llm is None:
             return False
         # HB_SMUT_COV=0: structural mutations WITHOUT coverage selection (ablation H1a)
-        cp = None if os.environ.get("HB_SMUT_COV") == "0" else C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        cp = (
+            None
+            if not setting("HB_SMUT_COV")
+            else C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        )
         seeds = list(self.prep.sample_inputs()) + [c for c in self.h.corpus if len(c) < 20000]
         if self.h.gen is not None:
             for s in range(12):
@@ -776,7 +894,7 @@ sys.stdout.write("\\n=====MUT=====\\n".join(out))
         prog, rate = self._smut_program(sol, seeds)
         if prog is None:
             return False
-        seconds = seconds or float(os.environ.get("HB_SMUT_SECONDS", self.cfg.raw_seconds * 2))
+        seconds = seconds or setting("HB_SMUT_SECONDS", default=self.cfg.raw_seconds * 2)
         tl_cov, ml = max(self.judge.tl * 5, 5), self.judge.ml
         seen, queue, lock = set(), [], threading.Lock()
         for s in seeds:
@@ -823,41 +941,90 @@ sys.stdout.write("\\n=====MUT=====\\n".join(out))
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             while time.time() < deadline and sol in self.h.alive:
                 list(ex.map(job, range(self.cfg.workers * 2)))
-        self.log.event("role", task=self.h.task.id, sol=sol, role="smut", valid_rate=round(rate, 2), queue=len(queue),
-                       hacked=sol not in self.h.alive, **stats)
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="smut",
+            valid_rate=round(rate, 2),
+            queue=len(queue),
+            hacked=sol not in self.h.alive,
+            **stats,
+        )
         return sol not in self.h.alive
 
     # ------------------------------------------------------------------ agent (H3: function calling)
     AGENT_TOOLS = [
-        {"type": "function", "function": {"name": "run_input", "description":
-            "Run ONE complete test input: validator verdict, author answer, wrong answer, first differing token, times. "
-            "If the input breaks the wrong solution, the hunt ends.",
-            "parameters": {"type": "object", "properties": {"input": {"type": "string"}}, "required": ["input"]}}},
-        {"type": "function", "function": {"name": "run_generator", "description":
-            "Python code defining gen(seed: int) -> str (one complete VALID input; use random.Random(seed)). "
-            "It is run for `count` seeds, every input is validated and checked against both solutions.",
-            "parameters": {"type": "object", "properties": {"code": {"type": "string"},
-                                                            "count": {"type": "integer"}}, "required": ["code"]}}},
-        {"type": "function", "function": {"name": "trace", "description":
-            "Values of variables each time a line of the WRONG solution is reached (before it executes), on an input. "
-            "Python solutions only.",
-            "parameters": {"type": "object", "properties": {"line": {"type": "integer"},
-                                                            "variables": {"type": "array", "items": {"type": "string"}},
-                                                            "input": {"type": "string"}},
-                           "required": ["line", "variables", "input"]}}},
-        {"type": "function", "function": {"name": "coverage", "description":
-            "How many coverage features (edges x hit-count) of the WRONG solution an input reaches, and how many of "
-            "them no previous input in this session reached. Use it to see whether an input explores new code.",
-            "parameters": {"type": "object", "properties": {"input": {"type": "string"}}, "required": ["input"]}}},
-        {"type": "function", "function": {"name": "fuzz", "description":
-            "Blind token-level mutation fuzzing starting from an input, for up to 60 seconds; reports how many valid "
-            "mutants were tried and whether one broke the wrong solution.",
-            "parameters": {"type": "object", "properties": {"input": {"type": "string"},
-                                                            "seconds": {"type": "integer"}}, "required": ["input"]}}},
-        {"type": "function", "function": {"name": "smart_fuzz", "description":
-            "Coverage-guided fuzzing with a structure-preserving mutator written for this problem (expensive, ~2-4 "
-            "minutes). Use when the bug needs a rare structure you cannot construct by hand.",
-            "parameters": {"type": "object", "properties": {}}}},
+        {
+            "type": "function",
+            "function": {
+                "name": "run_input",
+                "description": "Run ONE complete test input: validator verdict, author answer, wrong answer, first differing token, times. "
+                "If the input breaks the wrong solution, the hunt ends.",
+                "parameters": {"type": "object", "properties": {"input": {"type": "string"}}, "required": ["input"]},
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "run_generator",
+                "description": "Python code defining gen(seed: int) -> str (one complete VALID input; use random.Random(seed)). "
+                "It is run for `count` seeds, every input is validated and checked against both solutions.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"code": {"type": "string"}, "count": {"type": "integer"}},
+                    "required": ["code"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "trace",
+                "description": "Values of variables each time a line of the WRONG solution is reached (before it executes), on an input. "
+                "Python solutions only.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "line": {"type": "integer"},
+                        "variables": {"type": "array", "items": {"type": "string"}},
+                        "input": {"type": "string"},
+                    },
+                    "required": ["line", "variables", "input"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "coverage",
+                "description": "How many coverage features (edges x hit-count) of the WRONG solution an input reaches, and how many of "
+                "them no previous input in this session reached. Use it to see whether an input explores new code.",
+                "parameters": {"type": "object", "properties": {"input": {"type": "string"}}, "required": ["input"]},
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "fuzz",
+                "description": "Blind token-level mutation fuzzing starting from an input, for up to 60 seconds; reports how many valid "
+                "mutants were tried and whether one broke the wrong solution.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"input": {"type": "string"}, "seconds": {"type": "integer"}},
+                    "required": ["input"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "smart_fuzz",
+                "description": "Coverage-guided fuzzing with a structure-preserving mutator written for this problem (expensive, ~2-4 "
+                "minutes). Use when the bug needs a rare structure you cannot construct by hand.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        },
     ]
     AGENT_PROMPT = """{ctx}
 You are investigating why this wrong solution fails, with tools. Plan: read the wrong code and the correct one,
@@ -865,18 +1032,10 @@ form a hypothesis about the bug and the input property that triggers it, then TE
 hand-made inputs, run_generator for families of inputs, trace/coverage to see what the code actually does).
 Revise the hypothesis from the facts. Never guess outputs by hand: the tools run both programs. Keep inputs valid."""
 
-    def agent(self, sol, steps=None):
-        """H3: the model chooses tools itself; ends when the solution is broken, the step limit or the token budget."""
-        if self.llm is None or not hasattr(self.llm, "chat_tools"):
-            return False
+    def _agent_tools(self, sol, cp, used_tools):
         from . import coverage as C
-        steps = steps or int(os.environ.get("HB_AGENT_STEPS", 14))
-        key = self.h.key(sol)
-        cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+
         seen = set()
-        msgs = [{"role": "system", "content": SYS},
-                {"role": "user", "content": self.AGENT_PROMPT.format(ctx=self._ctx(sol, with_author=True))}]
-        used_tools = []
 
         def tool(name, args):
             if name == "run_input":
@@ -888,28 +1047,41 @@ Revise the hypothesis from the facts. Never guess outputs by hand: the tools run
                 code, count = str(args.get("code", "")), max(1, min(int(args.get("count", 30) or 30), 200))
                 if "def gen" not in code:
                     return "error: the code must define gen(seed: int) -> str"
-                prog = compile_program(self._write(f"agent_gen_{sol}.py", HARNESS_GEN.format(code=code)),
-                                       os.path.join(self.prep.build, "agent"), f"agentgen{sol}")
+                prog = compile_program(
+                    self._write(f"agent_gen_{sol}.py", HARNESS_GEN.format(code=code)),
+                    os.path.join(self.prep.build, "agent"),
+                    f"agentgen{sol}",
+                )
                 valid = invalid = errors = 0
                 why = ""
                 for s in range(count):
                     g = run(prog, b"", tl=10, ml_mb=2048, args=(str(s),))
                     if not g.ok or not g.out.strip():
-                        errors += 1; why = why or _short(g.err, 200); continue
+                        errors += 1
+                        why = why or _short(g.err, 200)
+                        continue
                     ok, w = self.judge.validate(g.out)
                     if not ok:
-                        invalid += 1; why = why or "invalid: " + _short(w, 200); continue
+                        invalid += 1
+                        why = why or "invalid: " + _short(w, 200)
+                        continue
                     valid += 1
                     if self.h.try_input(g.out, "agent_gen", [sol]):
                         return f"BROKEN on seed {s}."
-                return (f"{count} seeds: {valid} valid inputs tried, none broke it; {invalid} invalid, {errors} "
-                        f"generator errors. {why}")
+                return (
+                    f"{count} seeds: {valid} valid inputs tried, none broke it; {invalid} invalid, {errors} "
+                    f"generator errors. {why}"
+                )
             if name == "trace":
                 if self.judge.wrongs[sol].lang != "py":
                     return "trace is available for Python solutions only"
                 inp = str(args.get("input", "")).strip().encode() + b"\n"
-                return trace_values(self.judge.wrongs[sol].src, int(args.get("line", 1)),
-                                    [str(v) for v in args.get("variables", [])][:4], inp)[:1500]
+                return trace_values(
+                    self.judge.wrongs[sol].src,
+                    int(args.get("line", 1)),
+                    [str(v) for v in args.get("variables", [])][:4],
+                    inp,
+                )[:1500]
             if name == "coverage":
                 if cp is None:
                     return "coverage unavailable"
@@ -922,7 +1094,7 @@ Revise the hypothesis from the facts. Never guess outputs by hand: the tools run
                 inp = str(args.get("input", "")).strip().encode() + b"\n"
                 secs = max(5, min(int(args.get("seconds", 30) or 30), 60))
                 rnd = random.Random(len(used_tools))
-                vocab = sorted({int(m.group()) + d for m in C._NUM.finditer(inp) for d in (-1, 0, 1)} | set(range(7)))
+                vocab = sorted({int(m.group()) + d for m in NUM.finditer(inp) for d in (-1, 0, 1)} | set(range(7)))
                 end, tried = time.time() + secs, 0
                 while time.time() < end and sol in self.h.alive:
                     m = C.mutate(inp, rnd, vocab)
@@ -935,6 +1107,24 @@ Revise the hypothesis from the facts. Never guess outputs by hand: the tools run
                 return "BROKEN" if self.smut(sol) else "smart fuzzing did not break it"
             return f"unknown tool {name}"
 
+        return tool
+
+    def agent(self, sol, steps=None):
+        """H3: the model chooses tools itself; ends when the solution is broken, the step limit or the token budget."""
+        if self.llm is None or not hasattr(self.llm, "chat_tools"):
+            return False
+        from . import coverage as C
+
+        steps = steps or setting("HB_AGENT_STEPS")
+        key = self.h.key(sol)
+        cp = C.instrument(self.judge.wrongs[sol], os.path.join(self.prep.build, "cov"))
+        msgs = [
+            {"role": "system", "content": SYS},
+            {"role": "user", "content": self.AGENT_PROMPT.format(ctx=self._ctx(sol, with_author=True))},
+        ]
+        used_tools = []
+
+        tool = self._agent_tools(sol, cp, used_tools)
         for step in range(steps):
             if sol not in self.h.alive:
                 break
@@ -949,15 +1139,21 @@ Revise the hypothesis from the facts. Never guess outputs by hand: the tools run
             if not calls and step <= 1 and not any(m.get("tool_calls") for m in msgs if m.get("role") == "assistant"):
                 silent = getattr(self, "_agent_silent", 0) + 1
                 self._agent_silent = silent
-                if silent >= 2:   # endpoint ignores `tools`: do not burn the budget
-                    self.log.event("role", task=self.h.task.id, sol=sol, role="agent", error="no tool calls: tools unsupported?")
+                if silent >= 2:  # endpoint ignores `tools`: do not burn the budget
+                    self.log.event(
+                        "role", task=self.h.task.id, sol=sol, role="agent", error="no tool calls: tools unsupported?"
+                    )
                     return False
-            msgs.append({"role": "assistant", "content": msg.get("content") or "", **({"tool_calls": calls} if calls else {})})
+            msgs.append(
+                {"role": "assistant", "content": msg.get("content") or "", **({"tool_calls": calls} if calls else {})}
+            )
             if not calls:
                 for raw in _INPUT_RE.findall(msg.get("content") or "")[:3]:
                     if raw.strip() and self.h.try_input(raw.strip().encode() + b"\n", "agent", [sol]):
                         break
-                msgs.append({"role": "user", "content": "Use the tools to test your hypothesis (run_input / run_generator)."})
+                msgs.append(
+                    {"role": "user", "content": "Use the tools to test your hypothesis (run_input / run_generator)."}
+                )
                 continue
             for c in calls[:3]:
                 fn = c.get("function", {})
@@ -971,66 +1167,22 @@ Revise the hypothesis from the facts. Never guess outputs by hand: the tools run
                     out = f"tool error: {e!r}"[:300]
                 used_tools.append(fn.get("name", ""))
                 msgs.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": str(out)[:2000]})
-        self.log.event("role", task=self.h.task.id, sol=sol, role="agent", steps=step + 1, tools=used_tools,
-                       hacked=sol not in self.h.alive)
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="agent",
+            steps=step + 1,
+            tools=used_tools,
+            hacked=sol not in self.h.alive,
+        )
         return sol not in self.h.alive
-
-    # ------------------------------------------------------------------ z3 (H2: local constraints)
-    Z3_PROMPT = """{ctx}
-Find the LOCAL CONDITION under which this wrong solution goes wrong: a branch it takes differently from the correct
-solution, a boundary (< vs <=, off-by-one), an overflow, a special case. Then write a Python script that uses the
-z3 solver to construct inputs satisfying that condition:
-- declare the input variables (small sizes are fine) with the bounds from the statement,
-- add the trigger condition as constraints (and every guarantee of the statement),
-- solve, print one complete input, add a blocking clause, repeat; up to 5 DIFFERENT inputs,
-- separate inputs by a line containing only =====; print nothing else.
-Use `from z3 import *`. {feedback}Give the script in one ```python block."""
-
-    def z3(self, sol, attempts=2):
-        """H2: the model states the bug trigger as constraints, z3 builds inputs that satisfy it."""
-        import subprocess as sp
-        py = os.environ.get("HB_Z3_PYTHON", "python3")
-        try:
-            if sp.run([py, "-c", "import z3"], capture_output=True, timeout=30).returncode != 0:
-                self.log.event("role", task=self.h.task.id, sol=sol, role="z3", error="z3 not installed")
-                return False
-        except Exception:
-            return False
-        feedback = ""
-        for attempt in range(attempts):
-            if sol not in self.h.alive:
-                break
-            text = self.llm.chat([{"role": "system", "content": SYS}, {"role": "user", "content": self.Z3_PROMPT.format(
-                ctx=self._ctx(sol, with_author=True), feedback=feedback)}], temperature=0.4 + 0.3 * attempt,
-                sample=attempt, max_tokens=5000, tag=f"{self.h.key(sol)}:z3")
-            lang, code = extract_code(text, prefer=("python", "py"))
-            if not code:
-                feedback = "\nYour previous answer had no python block.\n"
-                continue
-            path = self._write(f"z3_{sol}_{attempt}.py", code)
-            try:
-                r = sp.run([py, path], capture_output=True, timeout=90)
-                out, err = r.stdout.decode(errors="replace"), r.stderr.decode(errors="replace")
-            except sp.TimeoutExpired:
-                out, err = "", "timeout"
-            inputs = [x.strip() for x in out.split("=====") if x.strip()][:5]
-            facts = []
-            for inp in inputs:
-                b = inp.encode() + b"\n"
-                if self.h.try_input(b, "z3", [sol]):
-                    self.log.event("role", task=self.h.task.id, sol=sol, role="z3", attempt=attempt, hacked=True)
-                    return True
-                facts.append("- " + _short(b, 120) + " -> " + self.describe_run(sol, b)[0].replace("\n", "; ")[:220])
-            feedback = ("\nYour previous script " + (f"failed: {_short(err, 300)}" if not inputs else
-                        "produced inputs that did NOT break the solution:\n" + "\n".join(facts[:4])) +
-                        "\nRethink the trigger condition.\n")
-        self.log.event("role", task=self.h.task.id, sol=sol, role="z3", hacked=False)
-        return False
 
     # ------------------------------------------------------------------ static (H4: static analysis)
     def static_findings(self, sol):
         """Deterministic static comparison of the wrong solution with the author's (no model)."""
         import difflib
+
         wsrc = open(self.judge.wrongs[sol].src, encoding="utf-8", errors="replace").read()
         asrc = open(self.h.task.correct, encoding="utf-8", errors="replace").read()
         lits = lambda s: set(re.findall(r"(?<![\w.])\d+(?:e\d+)?(?![\w.])", s))
@@ -1039,21 +1191,31 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
         extra = sorted(nums(wsrc) - nums(asrc), key=lambda x: -abs(x))[:8]
         thr = sorted(_thresholds(wsrc, self.judge.wrongs[sol].lang) - nums(asrc), key=lambda x: -abs(x))[:8]
         if thr:
-            f.append("thresholds the wrong solution compares against (bounds, loop limits): " + ", ".join(map(str, thr)))
+            f.append(
+                "thresholds the wrong solution compares against (bounds, loop limits): " + ", ".join(map(str, thr))
+            )
             extra = sorted(set(extra) | set(thr), key=lambda x: -abs(x))[:12]
         if extra:
-            f.append("constants used only by the wrong solution (array sizes, thresholds, moduli): " + ", ".join(map(str, extra)))
+            f.append(
+                "constants used only by the wrong solution (array sizes, thresholds, moduli): "
+                + ", ".join(map(str, extra))
+            )
         if self.judge.wrongs[sol].lang == "cpp":
-            ll_w, ll_a = len(re.findall(r"long\s+long|int64_t|__int128", wsrc)), len(re.findall(r"long\s+long|int64_t|__int128", asrc))
+            ll_w, ll_a = len(re.findall(r"long\s+long|int64_t|__int128", wsrc)), len(
+                re.findall(r"long\s+long|int64_t|__int128", asrc)
+            )
             if ll_a and not ll_w:
                 f.append("the author uses 64-bit integers, the wrong solution uses none: look for int overflow")
             if re.search(r"\b(float|double)\b", wsrc) and not re.search(r"\b(float|double)\b", asrc):
                 f.append("the wrong solution uses floating point where the author does not: precision errors")
         if re.search(r"\brecursion|def \w+\(.*\):[\s\S]*\breturn \w+\(", wsrc) and self.judge.wrongs[sol].lang == "py":
             f.append("recursive Python: deep recursion may crash (RecursionError / stack)")
-        sm = difflib.SequenceMatcher(None, [l.strip() for l in asrc.splitlines() if l.strip()],
-                                     [l.strip() for l in wsrc.splitlines() if l.strip()])
-        if sm.ratio() > 0.5:   # similar code: report the differing lines (operators, +-1, bounds)
+        sm = difflib.SequenceMatcher(
+            None,
+            [l.strip() for l in asrc.splitlines() if l.strip()],
+            [l.strip() for l in wsrc.splitlines() if l.strip()],
+        )
+        if sm.ratio() > 0.5:  # similar code: report the differing lines (operators, +-1, bounds)
             al = [l.strip() for l in asrc.splitlines() if l.strip()]
             wl = [l.strip() for l in wsrc.splitlines() if l.strip()]
             for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -1093,13 +1255,23 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
                     self.h.try_input(c, "tle_control", [sol])
                     if sol in self.h.alive:
                         self.h.offer_candidate(sol, c, t_ctrl, "tle_input_independent")
-                        self.h.add_fact(sol, f"the wrong solution needs {t_ctrl:.2f}s even on the smallest sample: its "
-                                             f"time does not depend on the input (precomputation)")
-                    self.log.event("role", task=self.h.task.id, sol=sol, role="tle", control_time=round(t_ctrl, 3),
-                                   input_independent=True, hacked=sol not in self.h.alive)
+                        self.h.add_fact(
+                            sol,
+                            f"the wrong solution needs {t_ctrl:.2f}s even on the smallest sample: its "
+                            f"time does not depend on the input (precomputation)",
+                        )
+                    self.log.event(
+                        "role",
+                        task=self.h.task.id,
+                        sol=sol,
+                        role="tle",
+                        control_time=round(t_ctrl, 3),
+                        input_independent=True,
+                        hacked=sol not in self.h.alive,
+                    )
                     return sol not in self.h.alive
         deadline = time.time() + seconds
-        pool = []   # (time, inp)
+        pool = []  # (time, inp)
 
         def measure(inp):
             if not inp.strip() or not self.judge.validate(inp)[0]:
@@ -1118,7 +1290,7 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
                 inp = g.out if g.ok else b""
             return measure(inp)
 
-        seed = 2 * 10 ** 6
+        seed = 2 * 10**6
         with ThreadPoolExecutor(max(2, self.cfg.workers // 2)) as ex:
             while time.time() < deadline and sol in self.h.alive:
                 for r in ex.map(job, range(seed, seed + self.cfg.workers)):
@@ -1136,15 +1308,22 @@ Use `from z3 import *`. {feedback}Give the script in one ```python block."""
             # median of 3 runs: one noisy run must not decide the ranking of TLE candidates
             best = sorted([best] + [self.judge.run_wrong(sol, pool[0][1]).time for _ in range(2)])[1]
             self.h.offer_candidate(sol, pool[0][1], best, "tle_climb")
-        self.log.event("role", task=self.h.task.id, sol=sol, role="tle", best_time=round(best, 3),
-                       threshold=self.judge.tle_limit, hacked=sol not in self.h.alive)
+        self.log.event(
+            "role",
+            task=self.h.task.id,
+            sol=sol,
+            role="tle",
+            best_time=round(best, 3),
+            threshold=self.judge.tle_limit,
+            hacked=sol not in self.h.alive,
+        )
         if sol in self.h.alive and pool:
-            self.h.add_fact(sol, f"TLE search: slowest valid input found makes the wrong solution run {best:.2f}s "
-                                 f"(threshold {self.judge.tle_limit:.1f}s)")
+            self.h.add_fact(
+                sol,
+                f"TLE search: slowest valid input found makes the wrong solution run {best:.2f}s "
+                f"(threshold {self.judge.tle_limit:.1f}s)",
+            )
         return sol not in self.h.alive
-
-
-_NUM = re.compile(rb"-?\d+")
 
 
 def _thresholds(src, lang):
@@ -1167,24 +1346,10 @@ def _thresholds(src, lang):
                         if isinstance(c, A.Constant) and isinstance(c.value, int):
                             out.add(c.value)
     else:
-        for m in re.finditer(r"(?:<=|>=|<|>|==|!=)\s*\(?\s*(-?\d+)(?:LL|ll|L|l|u|U)?\b|\b(\d+)(?:LL|ll)?\s*(?:<=|>=|<|>|==|!=)", src):
+        for m in re.finditer(
+            r"(?:<=|>=|<|>|==|!=)\s*\(?\s*(-?\d+)(?:LL|ll|L|l|u|U)?\b|\b(\d+)(?:LL|ll)?\s*(?:<=|>=|<|>|==|!=)", src
+        ):
             v = m.group(1) or m.group(2)
             if v and len(v) < 19:
                 out.add(int(v))
     return {v for v in out if abs(v) >= 2}
-
-
-def mutate(inp: bytes, rnd: random.Random, big=False):
-    """Token-level mutation keeping the layout: change one or a few integers. The validator filters the rest."""
-    b = inp
-    for _ in range(rnd.randint(1, 3)):
-        toks = list(_NUM.finditer(b))
-        if not toks:
-            return b
-        m = rnd.choice(toks)
-        v = int(m.group())
-        choices = [v + 1, v - 1, v * 2, v // 2, 0, 1, -v, v + rnd.randint(-5, 5)]
-        if big:
-            choices += [10 ** 9, 10 ** 9 - 1, 10 ** 5, 2 ** 31 - 1, 10 ** 18]
-        b = b[:m.start()] + str(rnd.choice(choices)).encode() + b[m.end():]
-    return b

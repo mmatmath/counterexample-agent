@@ -2,14 +2,17 @@
 import difflib
 import json
 import os
+import random
 import re
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from . import prompts as P
+from .config import setting
+from .mutate import NUM, raw_vocabulary, mutate_raw
 from .execute import compile_program, run
-from .llm import BudgetExceeded, extract_code, extract_json
+from .llm import extract_code, extract_json
 
 
 class State:
@@ -263,13 +266,10 @@ class Hunter:
         valid-but-weird inputs (contradictory data, degenerate values). Here we keep the token LAYOUT of samples /
         small generated tests and re-draw the integers from a small/boundary distribution; the validator decides
         what is allowed. Pure CPU, no LLM."""
-        import random as _r
-        import re as _re
-        if self.judge.validator is None and not os.environ.get("HB_DEADLINE"):
+        if self.judge.validator is None and not setting("HB_DEADLINE"):
             return      # jury mode (deadline set): no validator from the model -> the author is the validity check
-        num = _re.compile(rb"-?\d+")
         if use_corpus is None:
-            use_corpus = os.environ.get("HB_CORPUS", "1") != "0"   # switch for ablations
+            use_corpus = setting("HB_CORPUS")   # switch for ablations
         seeds = [] if corpus_only else list(self.prep.sample_inputs())
         if use_corpus:
             with self.lock:
@@ -279,74 +279,21 @@ class Hunter:
                 g = run(self.gen, b"", tl=10, ml_mb=2048, args=(str(900000 + s + 1000 * self.cfg.seed), ("tiny", "small")[s % 2]))
                 if g.ok and g.out.strip() and len(g.out) < 4000:
                     seeds.append(g.out)
-        seeds = [s for s in seeds if num.search(s)]
+        seeds = [s for s in seeds if NUM.search(s)]
         if not seeds:
             return
-        # value vocabulary: small numbers + every number seen in the seeds (+-1): bounds like n, 10^6 show up there
-        seen = set()
-        for s in seeds:
-            seen.update(int(m.group()) for m in num.finditer(s))
-        special = {2**31 - 1, 2**31, 2**32, 2**53 + 1, 2**63 - 1, 10**9 + 7, 10**18}   # overflow / float precision
-        vocab = sorted({v + d for v in seen for d in (-1, 0, 1)} | set(range(0, 7)) | special |
-                       getattr(self, "extra_vocab", set()))
-        rnd = _r.Random(1234 + 7919 * self.cfg.seed)
-        # boundary LENGTHS: 32/64-bit type limits, the CPython 4300-digit int<->str limit, and every length bound
-        # stated in THIS statement ("не более K цифр", "at most K digits") -- nothing task-specific in the code
-        lengths = [10, 11, 19, 20, 4301] + sorted({k + d for k in length_bounds(self.statement) for d in (-1, 0)
-                                                   if 1 < k + d <= 200000})
-
-        def draw(v):
-            x = rnd.random()
-            if x < 0.04:
-                L = rnd.choice(lengths + [2 * len(str(abs(v))) + 1])
-                return int(str(rnd.randint(1, 9)) + "".join(rnd.choice("0123456789") for _ in range(L - 1)))
-            if x < 0.45:
-                return rnd.randint(1, 5)
-            if x < 0.6:
-                return rnd.choice(vocab)
-            if x < 0.75:
-                return v + rnd.choice((-1, 1))
-            if x < 0.85:
-                return rnd.randint(0, max(2, 2 * abs(v)))
-            return v
-
-        def mutate(b):
-            toks = list(num.finditer(b))
-            p = rnd.choice((0.2, 0.5, 1.0))
-            out, last = [], 0
-            changed = False
-            for m in toks:
-                v = int(m.group())
-                nv = draw(v) if rnd.random() < p else v
-                changed |= nv != v
-                out.append(b[last:m.start()] + str(nv).encode())
-                last = m.end()
-            out.append(b[last:])
-            res = b"".join(out)
-            if len(toks) >= 2 and rnd.random() < 0.34:
-                # relations between fields: copy one field's value (or +-1) into another field
-                t2 = list(num.finditer(res))
-                if len(t2) >= 2:
-                    k = rnd.randint(1, 3)
-                    for _ in range(k):
-                        t2 = list(num.finditer(res))
-                        src, dst = rnd.sample(range(len(t2)), 2)
-                        if rnd.random() < 0.5:     # prefer nearby fields (same line / record)
-                            dst = min(len(t2) - 1, max(0, src + rnd.choice((-2, -1, 1, 2))))
-                            if dst == src:
-                                continue
-                        v = int(t2[src].group()) + rnd.choice((0, 0, 0, -1, 1))
-                        m = t2[dst]
-                        res = res[:m.start()] + str(v).encode() + res[m.end():]
-                    changed = changed or res != b
-            return res if changed and res != b else None
+        vocab = raw_vocabulary(seeds, getattr(self, "extra_vocab", ()))
+        rnd = random.Random(1234 + 7919 * self.cfg.seed)
+        lengths = [10, 11, 19, 20, 4301] + sorted(
+            {k + d for k in length_bounds(self.statement) for d in (-1, 0) if 1 < k + d <= 200000}
+        )
 
         deadline = time.time() + seconds
         stats = {"tests": 0, "invalid": 0, "dup": 0}
         seen_inp = set()
 
         def job(_):
-            inp = mutate(rnd.choice(seeds))
+            inp = mutate_raw(rnd.choice(seeds), rnd, vocab, lengths)
             if inp is None or inp in seen_inp:
                 return "dup", None, []
             seen_inp.add(inp)
@@ -360,8 +307,8 @@ class Hunter:
             for s in list(self.alive):
                 if s not in hit_sols and self.judge.strict_env_failure(s, inp):
                     # breaks only in the strict environment -> server-checked candidate (top priority)
-                    # prefer the LONGEST number: the judge's limit is unknown (a 4526-digit probe was not enough)
-                    longest = max(len(m.group()) for m in num.finditer(inp))
+                    # prefer the LONGEST number: the judge's limit is unknown
+                    longest = max(len(m.group()) for m in NUM.finditer(inp))
                     self.offer_candidate(s, inp, self.judge.tle_limit * (1 + longest / 1e5), "env_strict_int_digits",
                                         slot="env_candidates")
             return "ok", inp, hits

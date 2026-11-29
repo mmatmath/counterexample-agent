@@ -14,6 +14,8 @@ import threading
 import time
 from dataclasses import dataclass
 
+from .config import setting
+
 LANG_BY_EXT = {
     ".cpp": "cpp", ".cc": "cpp", ".cxx": "cpp", ".c++": "cpp", ".c": "c",
     ".py": "py", ".py3": "py", ".java": "java",
@@ -61,7 +63,8 @@ class RunResult:
 def compile_program(src_path, build_dir, name=None, sanitize=False):
     """Returns Program. Binaries are cached by source hash."""
     os.makedirs(build_dir, exist_ok=True)
-    text = open(src_path, encoding="utf-8", errors="replace").read()
+    with open(src_path, encoding="utf-8", errors="replace") as source:
+        text = source.read()
     lang = detect_lang(src_path, text)
     h = hashlib.sha1((text + str(sanitize)).encode()).hexdigest()[:12]
     name = name or os.path.basename(src_path)
@@ -110,7 +113,7 @@ def compile_program(src_path, build_dir, name=None, sanitize=False):
     if not os.path.exists(py):
         with open(py, "w") as f:
             f.write(text)
-    interp = shutil.which("pypy3") if os.environ.get("HB_USE_PYPY") else None
+    interp = shutil.which("pypy3") if setting("HB_USE_PYPY") else None
     return Program(name, "py", [interp or "python3", "-B", py], src_path)
 
 
@@ -132,7 +135,7 @@ def _limits(ml_mb, stack_mb, lang):
 
 
 # Server-like environment. Python >= 3.11 limits int<->str conversion to 4300 digits; the judge does not
-# (hack 9-3 was RE locally on a 4526-digit number but NOT_HACKED on the server), so disable the limit.
+# Disable the local conversion cap when comparing programs under the contest configuration.
 _RUN_ENV = dict(os.environ, PYTHONINTMAXSTRDIGITS="0", LANG="C.UTF-8")   # as published by the organisers
 # "Strict" alternative environment: CPython defaults (4300-digit int<->str limit). The judge's exact setup is
 # unknown, so inputs that break a solution only here become server-checked CANDIDATES, not hacks.

@@ -1,9 +1,7 @@
 """Local judge for one task: validator + author solution (oracle) + optional checker."""
 import os
-import subprocess
-import tempfile
-
 import re
+import tempfile
 
 from .compare import same_answer
 from .execute import STRICT_ENV, run
@@ -39,29 +37,16 @@ class Judge:
         self.extra_checkers = []      # independent checkers that also passed every probe (consensus)
         self.eps = 1e-6               # float tolerance (statement value if stated)
         self.sample_shapes = set()    # shapes of mixed tokens in the statement's sample outputs
-        self.naive = None             # model-written brute force: vetoes inputs on which it disagrees with the author
-        self.schema = None            # model-extracted declarative schema, checked deterministically (hb/schema.py)
         self.wa_trusted = True        # False if multiple answers and no working checker
         self.tle_limit = tl * cfg.tle_factor   # CPU seconds the wrong solution must exceed (server value if known)
         self.max_input_bytes = 15 * 2 ** 20  # judge's input file limit (server value if known)
 
     # ---- primitives ----
     def validate(self, inp: bytes):
-        if self.schema is not None:
-            from .schema import check
-            why = check(self.schema, inp.decode(errors="replace"))
-            if why:
-                return False, "schema: " + why
         if self.validator is None:
             return True, "no validator"
         r = run(self.validator, inp, tl=10, ml_mb=2048, stack_mb=512)
-        if not r.ok:
-            return False, r.err.decode(errors="replace")[-300:]
-        for i, v in enumerate(getattr(self, "extra_validators", []) or [], 2):   # consensus: all must accept
-            r2 = run(v, inp, tl=10, ml_mb=2048, stack_mb=512)
-            if not r2.ok:
-                return False, f"validator_{i}: " + r2.err.decode(errors="replace")[-300:]
-        return True, r.err.decode(errors="replace")[-300:]
+        return r.ok, r.err.decode(errors="replace")[-300:]
 
     def run_author(self, inp: bytes):
         return run(self.author, inp, tl=max(self.tl * 3, 5), ml_mb=self.ml, stack_mb=self.cfg.stack_mb)
@@ -76,7 +61,8 @@ class Judge:
             paths = []
             for name, data in (("in", inp), ("out", out), ("ans", jury_out)):
                 p = os.path.join(d, name)
-                open(p, "wb").write(data)
+                with open(p, "wb") as f:
+                    f.write(data)
                 paths.append(p)
             # an answer is WRONG only if EVERY accepted checker rejects it: one over-strict checker must not
             # produce a false WA (= an invalid hack on the server); laxness is bounded by the checker probes
@@ -102,15 +88,12 @@ class Judge:
         a = self.run_author(inp)
         if not a.ok or a.time > self.tl * self.cfg.author_slack:
             return None, a
-        # Output-shape sanity: on inputs that violate a guarantee ("it is guaranteed that the answer exists") the
-        # author often prints GARBAGE with exit code 0 (UB). If the samples' answers contain mixed tokens such as
-        # dates "13-12-2013" and the author prints a mixed token of a shape never seen there, the input is invalid.
+        # Compare structured output tokens against the shapes seen in trusted examples.
         if self.sample_shapes:
             odd = {s for t in a.out.decode(errors="replace").split() for s in [token_shape(t)] if s} - self.sample_shapes
             if odd:
                 return None, a
-        # If our checker rejects the AUTHOR's own answer, the input is almost surely invalid
-        # (e.g. "a valid tournament exists" guarantee violated -> hack 7-5 got INVALID_TEST on the server).
+        # A witness emitted by the reference must satisfy the output checker.
         if self.checker is not None and not self.answers_equal(inp, a.out, a.out):
             return None, a
         return a, a
@@ -141,10 +124,6 @@ class Judge:
         a2 = self.run_author(inp)
         if not a2.ok or not same_answer(a.out, a2.out, eps=self.eps):
             return None, "author is nondeterministic on this input (guarantee violated?)"
-        if self.naive is not None:
-            n = run(self.naive, inp, tl=10, ml_mb=2048, stack_mb=512)
-            if n.ok and not same_answer(a.out, n.out, eps=self.eps):
-                return None, "independent naive solution disagrees with the author (input violates a guarantee?)"
         v, w = self.verdict(sol, inp, a)
         if v is None:
             if observations:

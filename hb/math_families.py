@@ -8,6 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .config import setting
 from .execute import compile_program, run
 from .llm import BudgetExceeded, extract_code
 
@@ -78,11 +79,11 @@ def family_search(roles, sol):
     if n < 1 or not h.llm or h.cfg.targeted_seconds <= 0 or sol not in h.alive:
         return False
     judge = h.judge
-    if judge.validator is None and judge.schema is None:
+    if judge.validator is None:
         return False
     key = h.key(sol)
     context = roles._ctx(sol, with_author=True)
-    deadline = float(os.environ.get("HB_DEADLINE") or "inf")
+    deadline = setting("HB_DEADLINE") or float("inf")
     workers = max(1, min(n, h.cfg.workers))
     cpu = threading.Semaphore(workers)
     seen = set()

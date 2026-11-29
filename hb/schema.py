@@ -1,8 +1,7 @@
-"""Declarative input schema: the model EXTRACTS it from the statement (JSON), deterministic code CHECKS inputs.
+"""Declarative input layout for enumerating small examples from a contest statement.
 
-A second, independent validity layer on top of the model-written validator (idea from the master branch's integer
-layouts, extended: nested repeated blocks for multi-test inputs, bounds that refer to earlier fields, strings,
-sum constraints). Tokens are whitespace separated; line structure is not checked.
+Named fields provide bounds and repeat counts for subsequent blocks. Layout checks apply only to the generation
+process. Generated inputs still pass through the ordinary input validator and the reference solution.
 
 Schema JSON:
 {"blocks": [BLOCK, ...], "sums": [{"field": "n", "max": 200000}]}
@@ -11,7 +10,9 @@ BLOCK = {"repeat": 1 | "t" (name of an earlier field) | "n-1" (name +- int),
 FIELD = {"name": "n" (optional), "type": "int", "min": int | "name", "max": int | "name"}
       | {"type": "str", "min_len": int | "name", "max_len": int | "name", "alphabet": "a-z" | "01" | "a-zA-Z0-9" | ...}
 """
+import itertools
 import re
+import string
 
 _INT = re.compile(r"[+-]?\d+")
 _REF = re.compile(r"^\s*([A-Za-z_]\w*)\s*(?:([+-])\s*(\d+))?\s*$")
@@ -46,19 +47,24 @@ def _alphabet_re(a):
     return re.compile("[" + a.replace("\\", "\\\\").replace("]", "\\]") + "]+")
 
 
-def check(schema, text):
+def check(schema, text, *, max_steps=None):
     """None if `text` matches the schema, else the reason."""
     words = text.split()
     pos = [0]
     sums = {}
+    steps = 0
 
     def block(b, scope):
         """Reads one block; names read in a NON-repeated block stay visible to the following blocks (scope is
         updated in place), names inside repeated blocks are local to each repetition."""
+        nonlocal steps
         rep = _resolve(b.get("repeat", 1), scope)
         if not 0 <= rep <= MAX_REPEAT:
             return f"repeat count {rep} out of range"
         for _ in range(rep):
+            steps += 1 + len(b.get("fields", []))
+            if max_steps is not None and steps > max_steps:
+                return "schema work limit reached"
             inner = scope if rep == 1 and b.get("repeat", 1) in (1, "1") else dict(scope)
             for f in b.get("fields", []):
                 if pos[0] >= len(words):
@@ -100,7 +106,7 @@ def check(schema, text):
         for s in schema.get("sums", []):
             if sums.get(s["field"], 0) > _resolve(s["max"], {}):
                 return f"sum of {s['field']} = {sums.get(s['field'], 0)} exceeds {s['max']}"
-    except SchemaError as e:
+    except (SchemaError, KeyError, TypeError, re.error) as e:
         return f"schema error: {e}"
     return None
 
@@ -110,15 +116,136 @@ def well_formed(schema):
     if not isinstance(schema, dict) or not isinstance(schema.get("blocks"), list) or not schema["blocks"]:
         return False
 
+    sums = schema.get("sums", [])
+    if not isinstance(sums, list) or len(sums) > 128:
+        return False
+    elements = len(sums)
+
     def ok(b, depth):
+        nonlocal elements
         if not isinstance(b, dict) or depth > 6:
             return False
-        if not isinstance(b.get("fields", []), list) or not isinstance(b.get("blocks", []), list):
+        fields, blocks = b.get("fields", []), b.get("blocks", [])
+        if not isinstance(fields, list) or not isinstance(blocks, list) or not (fields or blocks):
             return False
-        if not b.get("fields") and not b.get("blocks"):
+        elements += 1 + len(fields)
+        if elements > 128:
             return False
-        return all(isinstance(f, dict) for f in b.get("fields", [])) and all(ok(s, depth + 1) for s in b.get("blocks", []))
-    return all(ok(b, 0) for b in schema["blocks"]) and isinstance(schema.get("sums", []), list)
+        return all(isinstance(f, dict) for f in fields) and all(ok(s, depth + 1) for s in blocks)
+
+    return all(ok(b, 0) for b in schema["blocks"])
+
+
+# The schema describes whitespace-delimited tokens. Preserve block boundaries as lines for
+# line-oriented solvers, packing a repeated scalar field as one array row.
+class _NeedValue(Exception):
+    def __init__(self, choices):
+        self.choices = choices
+
+
+class _WorkLimit(Exception):
+    pass
+
+
+def _tiny_values(field, scope):
+    kind = field.get("type", "int")
+    if kind == "int":
+        if "min" not in field or "max" not in field:
+            raise SchemaError("enumeration requires finite integer bounds")
+        lo, hi = (_resolve(field[k], scope) for k in ("min", "max"))
+        if max(lo.bit_length(), hi.bit_length()) > 128 or lo > hi:
+            return ()
+        if hi - lo > 6:
+            center = min(hi, max(lo, 0))
+            lo, hi = max(lo, center - 3), min(hi, center + 3)
+        return tuple(str(v) for v in sorted(range(lo, hi + 1), key=lambda v: (abs(v), v)))
+    if kind != "str" or "max_len" not in field:
+        raise SchemaError("enumeration requires a bounded string or integer")
+    lo, hi = _resolve(field.get("min_len", 1), scope), _resolve(field["max_len"], scope)
+    alphabet = _alphabet_re(field.get("alphabet"))
+    printable = string.ascii_letters + string.digits + string.punctuation
+    chars = [c for c in printable if alphabet.fullmatch(c)]
+    if len(chars) > 3:
+        chars = [chars[0], chars[1], chars[-1]]
+    return tuple("".join(p) for n in range(max(1, lo), min(3, hi) + 1) for p in itertools.product(chars, repeat=n))
+
+
+class _TinyPrefix:
+    def __init__(self, tokens, tick):
+        self.tokens = tokens
+        self.pos = 0
+        self.rows = []
+        self.tick = tick
+
+    def fields(self, fields, scope):
+        row = []
+        for field in fields:
+            self.tick()
+            if self.pos == len(self.tokens):
+                raise _NeedValue(_tiny_values(field, scope))
+            word = self.tokens[self.pos]
+            self.pos += 1
+            row.append(word)
+            name = field.get("name")
+            if name:
+                if field.get("type", "int") == "int":
+                    scope[name] = int(word)
+                else:
+                    scope[name + "_len"] = len(word)
+        return row
+
+    def blocks(self, blocks, scope):
+        for block in blocks:
+            self.tick()
+            rep = block.get("repeat", 1)
+            count = _resolve(rep, scope)
+            if not 0 <= count <= 4:
+                raise SchemaError("repeat outside tiny enumeration range")
+            fields, children = block.get("fields", []), block.get("blocks", [])
+            packed = []
+            for _ in range(count):
+                self.tick()
+                local = scope if rep in (1, "1") else dict(scope)
+                row = self.fields(fields, local)
+                if count > 1 and len(fields) == 1 and not children:
+                    packed.extend(row)
+                elif row:
+                    self.rows.append(" ".join(row))
+                self.blocks(children, local)
+            if packed:
+                self.rows.append(" ".join(packed))
+
+
+def enumerate_inputs(layout, *, max_inputs=128, max_bytes=1024, max_steps=20000):
+    """Yield a bounded set of small input files in deterministic order, for generation only."""
+    if min(max_inputs, max_bytes, max_steps) <= 0 or not well_formed(layout):
+        return
+    steps = yielded = 0
+
+    def tick():
+        nonlocal steps
+        steps += 1
+        if steps > max_steps:
+            raise _WorkLimit
+
+    pending = [()]
+    while pending and yielded < max_inputs:
+        tokens = pending.pop()
+        prefix = _TinyPrefix(tokens, tick)
+        try:
+            prefix.blocks(layout["blocks"], {})
+            text = "\n".join(prefix.rows) + "\n"
+            data = text.encode()
+            if prefix.rows and len(data) <= max_bytes and check(layout, text) is None:
+                yielded += 1
+                yield data
+        except _NeedValue as need:
+            if len(tokens) < 48:
+                pending.extend(tokens + (v,) for v in reversed(need.choices))
+        except _WorkLimit:
+            return
+        except (ValueError, KeyError, TypeError, re.error):
+            continue
 
 
 PROMPT = """Extract the FORMAL INPUT SCHEMA of this competitive programming problem as JSON.

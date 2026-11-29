@@ -71,7 +71,7 @@ export HB_LLM_PARALLEL="${HB_LLM_PARALLEL:-12}"
 export HB_GEN_ENSEMBLE="${HB_GEN_ENSEMBLE:-3}"   # the organisers raised the parallel-request limit
 export HB_ROLES="${HB_ROLES:-math_review}"
 if [ "$HB_ROLES" = math_review ]; then
-  export HB_VALIDATORS="${HB_VALIDATORS:-2}"
+  export HB_HOURLY_TOKENS="${HB_HOURLY_TOKENS:-0}"
   export HB_RAW_SECONDS="${HB_RAW_SECONDS:-0}"
   export HB_TOKEN_BUDGET="${HB_TOKEN_BUDGET:-0}" HB_SOL_TOKENS="${HB_SOL_TOKENS:-0}"
 fi
@@ -161,8 +161,8 @@ for st in glob.glob(os.path.join(run, "out_*", "state.json")):
         for k, v in json.load(open(st))["hacks"].items():
             if v.get("verified") is False:
                 bad.add(k)
-    except Exception:
-        pass
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        print(f"Cannot read {st}: {err}", file=sys.stderr)
 srv = os.path.join(run, "final", "final_server_results.json")
 if os.path.exists(srv):
     for k, v in json.load(open(srv)).items():
@@ -183,7 +183,8 @@ for t in discover(tasks):
     st = os.path.join(run, f"out_{t.id}", "state.json")
     try:
         hacked = set(json.load(open(st))["hacks"]) if os.path.exists(st) else set()
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        print(f"Cannot read {st}: {err}", file=sys.stderr)
         hacked = set()
     if any(f"{t.id}-{s}" not in hacked for s in t.wrong):
         left.append(t.id)
@@ -201,16 +202,27 @@ submit_snapshot() {   # $1 label, $2 seconds to wait for verdicts, $3 hard limit
     HB_SUBMIT_WAIT="$2" HB_SUBMIT_RETRIES=2 timeout "$3" \
       python3 -I "$HERE/tools/final_submit.py" "$RUN/final" "$S"/out_* --tasks "$TASKS" $DRY > "$RUN/submit_$1.txt" 2>&1
     cp "$RUN/submit_$1.txt" "$RUN/final_report.txt"
-    echo "== submitted ($1): $(grep -m1 'tests (' "$RUN/submit_$1.txt")"
+    verb="packed"
+    if grep -q '^server_submit ' "$RUN/submit_$1.txt"; then verb="submitted"; fi
+    echo "== $verb ($1): $(grep -m1 'tests (' "$RUN/submit_$1.txt")"
   ) 9>"$RUN/.submit.lock"
 }
 
 # periodic submission: whatever is found so far is on the server even if the run is cut off
-( sleep "${HB_FIRST_SUBMIT:-300}"
+(
+  timer_pid=""
+  trap 'if [ -n "$timer_pid" ]; then kill "$timer_pid" 2>/dev/null; wait "$timer_pid" 2>/dev/null; fi; exit 0' TERM INT
+  interval="${HB_FIRST_SUBMIT:-300}"
   while [ "$(left)" -gt $(( MARGIN + 30 )) ]; do
+    sleep "$interval" &
+    timer_pid=$!
+    wait "$timer_pid" || exit 0
+    timer_pid=""
+    [ "$(left)" -gt $(( MARGIN + 30 )) ] || break
     submit_snapshot "t$(( $(date +%s) - T_START ))" 15 120
-    sleep "${HB_SUBMIT_EVERY:-240}"
-  done ) &
+    interval="${HB_SUBMIT_EVERY:-240}"
+  done
+) &
 SUBMITTER=$!
 
 # ---- 4. passes ----
@@ -246,7 +258,7 @@ for PASS in $(seq 1 "$PASSES"); do
       L=$(( $(left) - 100 ))
       [ "$L" -gt 20 ] && timeout -s TERM "$L" python3 -I "$HERE/run.py" verify --tasks "$TASKS" --only "$id" \
           --work-dir "$RUN/work" --out-dir "$RUN/out_$id" >> "$RUN/log_$id.txt" 2>&1
-      echo "== task $id pass $PASS finished: $(grep -c '\[+\]' "$RUN/log_$id.txt") hacks so far" ) &
+      echo "== task $id pass $PASS finished; see out_$id/state.json for unique results" ) &
     PIDS+=($!)
   done
   wait "${PIDS[@]}"

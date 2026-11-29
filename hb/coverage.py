@@ -7,12 +7,12 @@ queue and are mutated further; every valid mutant is also checked as a hack.
 """
 import os
 import random
-import re
 import subprocess
 import tempfile
 import threading
 
 from .execute import Program, run
+from .mutate import NUM
 
 MAPSZ = 65536
 RT_C = r"""
@@ -113,9 +113,6 @@ def features(cov_prog, inp, tl, ml_mb):
         os.unlink(path)
 
 
-_NUM = re.compile(rb"-?\d+")
-
-
 def mutate(b, rnd, vocab):
     """Token-level integer mutations (small / boundary / +-1 / seen values) and line-level ops."""
     lines = b.split(b"\n")
@@ -128,7 +125,7 @@ def mutate(b, rnd, vocab):
     if op < 0.30 and len(lines) > 3:                       # swap two lines
         i, j = rnd.randrange(len(lines) - 1), rnd.randrange(len(lines) - 1)
         lines[i], lines[j] = lines[j], lines[i]; return b"\n".join(lines)
-    toks = list(_NUM.finditer(b))
+    toks = list(NUM.finditer(b))
     if not toks:
         return None
     out, last = [], 0

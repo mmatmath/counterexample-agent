@@ -1,6 +1,9 @@
 """Unit tests of the deterministic schema checker (no model)."""
-import os, sys
-sys.path.insert(0, os.path.expanduser("~/hack/hackbot"))
+import unittest
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from hb.schema import check, well_formed
 
 multi = {"blocks": [{"fields": [{"name": "t", "type": "int", "min": 1, "max": 10000}]},
@@ -26,11 +29,21 @@ cases = [
     (strs, "2\nab\ncDe\n", "characters outside"),
     (strs, "2\nab\nabcdef\n", "length"),
 ]
-fail = 0
-for sch, inp, expect in cases:
-    r = check(sch, inp)
-    ok = (r is None) if expect is None else (r is not None and expect in r)
-    fail += not ok
-    print("OK  " if ok else "FAIL", repr(inp[:30]), "->", r)
-print("well_formed:", well_formed(multi), well_formed({"blocks": []}), well_formed({"x": 1}))
-print("ALL PASSED" if fail == 0 else f"{fail} FAILED")
+class SchemaTests(unittest.TestCase):
+    def test_token_layout_and_constraints(self):
+        for schema, data, expected_error in cases:
+            with self.subTest(data=data):
+                error = check(schema, data)
+                if expected_error is None:
+                    self.assertIsNone(error)
+                else:
+                    self.assertIn(expected_error, error or "")
+
+    def test_schema_structure(self):
+        self.assertTrue(well_formed(multi))
+        self.assertFalse(well_formed({"blocks": []}))
+        self.assertFalse(well_formed({"x": 1}))
+
+
+if __name__ == "__main__":
+    unittest.main()
