@@ -121,6 +121,145 @@ def well_formed(schema):
     return all(ok(b, 0) for b in schema["blocks"]) and isinstance(schema.get("sums", []), list)
 
 
+
+def _alphabet_chars(a):
+    """First two characters of an alphabet spec like 'a-z', '01', 'A-Za-z0-9'."""
+    out = []
+    a = a or "a-z"
+    i = 0
+    while i < len(a) and len(out) < 2:
+        if i + 2 < len(a) and a[i + 1] == "-":
+            lo, hi = a[i], a[i + 2]
+            out += [lo] + ([chr(ord(lo) + 1)] if ord(lo) < ord(hi) else [])
+            i += 3
+        else:
+            out.append(a[i])
+            i += 1
+    return (out + out)[:2] or ["a", "b"]
+
+
+def enumerate_inputs(schema, limit=300, max_tokens=24, pool=4000):
+    """Exhaustive TINY inputs of the schema, used for GENERATION ONLY (the validator still decides validity).
+    After master/native.py layout_candidates: every integer field takes boundary values (min, min+1, max-1, max
+    and 0..2 when allowed); a field used as a repeat count takes small values (1, 2, 3, 0) so that inputs stay
+    tiny; strings get lengths min..min+2 over the first two letters of the alphabet. One line per block
+    repetition. Returns up to `limit` distinct inputs: the first ones in enumeration order, then an even
+    spread over the rest. Never raises: a schema it cannot handle gives []."""
+    counts = set()
+
+    def collect(blocks):
+        for b in blocks:
+            r = b.get("repeat", 1)
+            if isinstance(r, str):
+                m = _REF.match(r)
+                if m:
+                    counts.add(m.group(1))
+            collect(b.get("blocks", []))
+    try:
+        collect(schema.get("blocks", []))
+    except Exception:
+        return []
+
+    def int_choices(f, scope):
+        lo = _resolve(f.get("min", -10 ** 18), scope)
+        hi = _resolve(f.get("max", 10 ** 18), scope)
+        if lo > hi:
+            return []
+        if f.get("name") in counts:
+            vals = [1, 2, 3, 0, lo]
+        else:
+            vals = [lo, lo + 1, hi - 1, hi, 0, 1, 2]
+        return [v for v in dict.fromkeys(vals) if lo <= v <= hi]
+
+    def str_choices(f, scope):
+        lo = max(0, _resolve(f.get("min_len", 1), scope))
+        hi = _resolve(f.get("max_len", 10 ** 7), scope)
+        a, b = _alphabet_chars(f.get("alphabet"))
+        out = []
+        for L in range(lo, min(hi, lo + 2) + 1):
+            if L == 0:
+                continue
+            out += [a * L, (a + b) * (L // 2) + a * (L % 2)]
+        return list(dict.fromkeys(out))
+
+    def fields(fs, k, scope, words, ntok):
+        if k == len(fs):
+            yield words, ntok, scope
+            return
+        f = fs[k]
+        if ntok + 1 > max_tokens:
+            return
+        if f.get("type", "int") == "int":
+            for v in int_choices(f, scope):
+                sc = dict(scope)
+                if f.get("name"):
+                    sc[f["name"]] = v
+                yield from fields(fs, k + 1, sc, words + [str(v)], ntok + 1)
+        else:
+            for w in str_choices(f, scope):
+                sc = dict(scope)
+                if f.get("name"):
+                    sc[f["name"] + "_len"] = len(w)
+                yield from fields(fs, k + 1, sc, words + [w], ntok + 1)
+
+    def one(b, scope, lines, ntok):
+        """One repetition of block b: its fields on one line, then its nested blocks."""
+        for words, n2, sc in fields(b.get("fields", []), 0, scope, [], ntok):
+            l2 = lines + ([" ".join(words)] if words else [])
+            yield from seq(b.get("blocks", []), 0, sc, l2, n2)
+
+    def reps(b, rep, scope, lines, ntok, single):
+        if rep == 0:
+            yield lines, ntok, scope
+            return
+        for l2, n2, sc in one(b, scope if single else dict(scope), lines, ntok):
+            yield from reps(b, rep - 1, sc if single else scope, l2, n2, single)
+
+    def inline_reps(f, rep, scope, words, ntok):
+        """'n integers': all repetitions of a one-field integer block on ONE line, as real tests have it
+        (one value per line would make solutions that read a line with input().split() fail falsely)."""
+        if rep == 0:
+            yield words, ntok
+            return
+        for w2, n2, _ in fields([f], 0, dict(scope), words, ntok):
+            yield from inline_reps(f, rep - 1, scope, w2, n2)
+
+    def seq(blocks, idx, scope, lines, ntok):
+        if idx == len(blocks):
+            yield lines, ntok, scope
+            return
+        b = blocks[idx]
+        rep = _resolve(b.get("repeat", 1), scope)
+        if not 0 <= rep <= 6:      # tiny inputs only
+            return
+        single = rep == 1 and b.get("repeat", 1) in (1, "1")
+        if (not single and len(b.get("fields", [])) == 1 and not b.get("blocks")
+                and b["fields"][0].get("type", "int") == "int"):   # n integers: one line; n strings: one per line
+            for words, n2 in inline_reps(b["fields"][0], rep, scope, [], ntok):
+                yield from seq(blocks, idx + 1, scope, lines + ([" ".join(words)] if words else []), n2)
+            return
+        for l2, n2, sc in reps(b, rep, scope, lines, ntok, single):
+            yield from seq(blocks, idx + 1, sc, l2, n2)
+
+    found = []
+    seen = set()
+    try:
+        for lines, _, _ in seq(schema.get("blocks", []), 0, {}, [], 0):
+            text = "\n".join(lines) + "\n"
+            if text not in seen and lines:
+                seen.add(text)
+                found.append(text)
+                if len(found) >= pool:
+                    break
+    except (SchemaError, RecursionError, TypeError, ValueError, KeyError, AttributeError):
+        pass
+    if len(found) <= limit:
+        return found
+    head = found[:limit // 3]
+    rest = found[limit // 3:]
+    step = len(rest) / (limit - len(head))
+    return head + [rest[int(i * step)] for i in range(limit - len(head))]
+
 PROMPT = """Extract the FORMAL INPUT SCHEMA of this competitive programming problem as JSON.
 
 === STATEMENT ===

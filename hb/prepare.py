@@ -365,17 +365,22 @@ class Prep:
         return good / max(total, 1), problems
 
     # ---------------- declarative input schema (deterministic second validator) ----------------
-    def get_schema(self):
+    def get_schema(self, force=False):
         """The model extracts a formal schema (counts, bounds, nested test cases, sums); deterministic code checks
-        it. Kept only if every trusted sample matches it. Returns the schema dict or None."""
+        it. Kept only if every trusted sample matches it. Returns the schema dict or None.
+        force=False: the schema as a second VALIDATOR (veto), only with HB_SCHEMA=1 (measured: loses valid hacks).
+        force=True: the schema only as a source of tiny inputs (HB_TINY, phase-1 step tiny_enum); the flag is
+        checked before the cache so that a schema extracted for generation never silently becomes a veto."""
         from . import schema as S
+        if not force and os.environ.get("HB_SCHEMA", "0") != "1":
+            return None
         cached = os.path.join(self.wdir, "schema.json")
         if os.path.exists(cached):
             try:
                 return json.load(open(cached))
             except Exception:
                 return None
-        if not self.llm or os.environ.get("HB_SCHEMA", "0") != "1":
+        if not self.llm:
             return None
         samples = self.sample_inputs()
         if not samples:

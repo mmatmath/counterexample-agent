@@ -226,6 +226,43 @@ class Hunter:
                        alive_after=sorted(self.alive), best_slowdown={k: round(v, 1) for k, v in best_ratio.items()}, **stats)
 
     # ---------------- strategy: format-level fuzzing (anti generator bias) ----------------
+    def tiny_enum(self, seconds, limit=None, strategy="tiny_enum"):
+        """Exhaustive tiny inputs from the declarative schema (after master/native.py): boundary values of every
+        field, repeat counts 0..3. The schema is only a GENERATOR here; validity is decided by the validator and the
+        author (author_ok), as for every other strategy. Pure CPU after the one-time schema extraction."""
+        from . import schema as S
+        sch = getattr(self, "tiny_schema", None)
+        if sch is None or self.judge.validator is None or not self.alive:
+            return
+        limit = limit or int(os.environ.get("HB_TINY_MAX", 400))
+        cands = [c.encode() for c in S.enumerate_inputs(sch, limit=limit)]
+        deadline = time.time() + seconds
+        stats = {"tests": 0, "invalid": 0, "candidates": len(cands)}
+
+        def job(inp):
+            if time.time() > deadline or not self.alive:
+                return "skip", inp, []
+            if not self.judge.validate(inp)[0]:
+                return "invalid", inp, []
+            a, _ = self.judge.author_ok(inp)
+            if a is None:
+                return "invalid", inp, []
+            self.add_corpus(inp)
+            return "ok", inp, [(s, v) for s in list(self.alive) for v in [self.judge.verdict(s, inp, a)[0]] if v]
+
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            for st, inp, hits in ex.map(job, cands):
+                if st != "skip":
+                    stats["tests" if st == "ok" else st] += 1
+                for s, v in hits:
+                    if s in self.alive:
+                        cv, info = self.judge.confirm(s, inp)
+                        if cv:
+                            self.record(s, inp, cv, strategy, info)
+        self.stress_summary.append((strategy, ["schema"], stats["tests"], None))
+        self.log.event("stress", task=self.task.id, strategy=strategy, seconds=seconds, alive_after=sorted(self.alive),
+                       **stats)
+
     def stress_raw(self, seconds, strategy="raw_fuzz", use_corpus=None, corpus_only=False):
         """LLM generators sample 'meaningful' instances (consistent buildings, connected nice graphs ...) and miss
         valid-but-weird inputs (contradictory data, degenerate values). Here we keep the token LAYOUT of samples /
